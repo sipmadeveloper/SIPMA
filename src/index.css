@@ -59,7 +59,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 .animate-tab-pane {
   animation: tabTransition 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
