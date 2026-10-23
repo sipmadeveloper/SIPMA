@@ -535,66 +535,49 @@ export const AdminProfileModal: React.FC<Props> = ({
         {/* ================= TAB 2: CHANGE / RESET PASSWORD ================= */}
         {activeTab === 'password' && (
           <div className="space-y-5 text-xs">
-            {/* FITUR RESET PASSWORD OTOMATIS AKUN SENDIRI */}
-            <div className="p-4 bg-emerald-50/80 border-2 border-emerald-300/80 rounded-2xl space-y-3 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="p-2.5 bg-amber-600 text-white rounded-xl shadow-xs shrink-0 mt-0.5">
-                    <KeyRound className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <KeyRound className="w-4 h-4 text-amber-700 inline-block" />
-                      <span>Reset Kata Sandi Akun Sendiri (Otomatis)</span>
-                      <span className="text-[10px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full">1-Klik</span>
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Sistem akan membuat kata sandi baru yang aman secara otomatis, menggantikan kata sandi lama Anda di database secara langsung, dan menampilkannya di layar.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetOwnPassword}
-                  disabled={isResettingOwnPassword}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow-xs transition-colors shrink-0 cursor-pointer disabled:opacity-50"
-                  title="Reset Kata Sandi Akun Sendiri Otomatis"
-                >
-                  {isResettingOwnPassword ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <KeyRound className="w-4 h-4" />
-                  )}
-                  <span>{isResettingOwnPassword ? 'Memproses...' : 'Reset Sandi Otomatis'}</span>
-                </button>
-              </div>
-
-              {/* HASIL RESET KATA SANDI BARU */}
-              {resetResultPassword && (
-                <div className="p-4 bg-white border-2 border-emerald-400 rounded-xl space-y-2.5 mt-2 animate-in fade-in">
-                  <div className="flex items-center gap-2 text-emerald-900">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="font-bold text-xs">Kata Sandi Baru Akun Anda Siap Digunakan & Tersimpan:</span>
-                  </div>
-                  <div className="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-lg border border-slate-200">
-                    <span className="font-mono font-black text-emerald-800 text-base tracking-wider select-all">
-                      {resetResultPassword}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyResetPassword(resetResultPassword)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer"
-                    >
-                      {copiedResetPassword ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedResetPassword ? 'Disalin!' : 'Salin Sandi'}</span>
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-500 italic">
-                    * Harap catat kata sandi baru di atas. Kata sandi lama di database telah berhasil diperbarui.
-                  </p>
-                </div>
-              )}
+            {/* Tombol Reset Password */}
+            <div className="flex items-center justify-start">
+              <button
+                type="button"
+                onClick={handleResetOwnPassword}
+                disabled={isResettingOwnPassword}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-xl text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                title="Reset Password"
+              >
+                {isResettingOwnPassword ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <KeyRound className="w-3.5 h-3.5" />
+                )}
+                <span>{isResettingOwnPassword ? 'Memproses Reset...' : 'Reset Password'}</span>
+              </button>
             </div>
+
+            {/* HASIL RESET KATA SANDI BARU */}
+            {resetResultPassword && (
+              <div className="p-3.5 bg-emerald-50 border-2 border-emerald-400 rounded-xl space-y-2 animate-in fade-in">
+                <div className="flex items-center gap-2 text-emerald-900">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="font-bold text-xs">Kata Sandi Baru Akun Anda Siap Digunakan:</span>
+                </div>
+                <div className="flex items-center justify-between bg-white px-3.5 py-2 rounded-lg border border-slate-200">
+                  <span className="font-mono font-black text-emerald-800 text-sm sm:text-base tracking-wider select-all">
+                    {resetResultPassword}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyResetPassword(resetResultPassword)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer"
+                  >
+                    {copiedResetPassword ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedResetPassword ? 'Disalin!' : 'Salin Sandi'}</span>
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-500 italic">
+                  * Harap catat kata sandi baru di atas. Kata sandi lama di database telah berhasil diperbarui.
+                </p>
+              </div>
+            )}
 
             {/* DIVIDER */}
             <div className="relative flex py-1 items-center">

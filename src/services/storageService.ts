@@ -120,6 +120,8 @@ class StorageService {
   private sseSyncDebounceTimer: any = null;
   private sseWatchdogTimer: any = null;
   private sseReconnectAttempts: number = 0;
+  private activeSyncPromise: Promise<boolean> | null = null;
+  private activeGasPullPromise: Promise<ApiResponse> | null = null;
 
   // High-speed in-memory cache for instant (<0.0001s) data reads and zero parsing lag
   private memCache: {
@@ -770,12 +772,17 @@ class StorageService {
    * Loads locked database configurations and shared state from server.ts and Google Sheets
    */
   async syncWithServer(forcePullGas: boolean = false): Promise<boolean> {
-    try {
-      const url = forcePullGas ? '/api/data?force_pull_gas=true' : '/api/data';
-      const headers: Record<string, string> = {};
-      if (this.serverETag && !forcePullGas) {
-        headers['If-None-Match'] = this.serverETag;
-      }
+    if (!forcePullGas && this.activeSyncPromise) {
+      return this.activeSyncPromise;
+    }
+
+    const task = (async () => {
+      try {
+        const url = forcePullGas ? '/api/data?force_pull_gas=true' : '/api/data';
+        const headers: Record<string, string> = {};
+        if (this.serverETag && !forcePullGas) {
+          headers['If-None-Match'] = this.serverETag;
+        }
       const dataRes = await fetch(url, { headers });
       if (dataRes.status === 304) {
         return true; // No changes on server - instant return in <1ms!
@@ -1060,10 +1067,19 @@ class StorageService {
         }
       }
 
-      return true;
-    } catch {
-      return false;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.activeSyncPromise = null;
+      }
+    })();
+
+    if (!forcePullGas) {
+      this.activeSyncPromise = task;
     }
+
+    return task;
   }
 
   // ================= SETTINGS =================
@@ -6175,6 +6191,10 @@ class StorageService {
   }
 
   async pullAllFromGAS(): Promise<ApiResponse> {
+    if (this.activeGasPullPromise) {
+      return this.activeGasPullPromise;
+    }
+
     const settings = this.getSettings();
     if (!settings.gas_web_app_url || !settings.gas_web_app_url.startsWith('http')) {
       return {
@@ -6183,7 +6203,9 @@ class StorageService {
       };
     }
 
-    let result: any = null;
+    const pullTask = (async () => {
+      try {
+        let result: any = null;
 
     // 1. Try server pull-now first (server directly talks to GAS and updates server_db.json)
     try {
@@ -6502,7 +6524,16 @@ class StorageService {
       }).catch(() => {});
     }
 
-    return result || { success: false, message: 'Gagal mengambil data' };
+        return result || { success: false, message: 'Gagal mengambil data' };
+      } catch (err: any) {
+        return { success: false, message: err?.message || 'Gagal mengambil data' };
+      } finally {
+        this.activeGasPullPromise = null;
+      }
+    })();
+
+    this.activeGasPullPromise = pullTask;
+    return pullTask;
   }
 
   // ================= BACKUP EXPORT & IMPORT =================

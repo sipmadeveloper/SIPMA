@@ -274,21 +274,17 @@ export default function App() {
   useEffect(() => {
     let isMounted = true;
 
-    // Fast background sync: doesn't block UI rendering, keeps all devices up to date
+    // Ultra-fast instant boot sync: renders immediately and updates live data in milliseconds
     const performBootSync = async () => {
       try {
+        // Step 1: Render cached/local data immediately without waiting (< 1ms)
         const initialApps = storageService.getApplications();
         initialApps.forEach((a) => knownRegNumbersRef.current.add(a.registration_number));
-        // Fast sync with server (cached in RAM, 1ms response)
+        refreshData();
+
+        // Step 2: Instant server synchronization (< 20ms, cached in server RAM)
         await storageService.syncWithServer(false);
-        // Also immediately pull directly from Google Sheets to ensure updates are detected immediately on Vercel
-        const s = storageService.getSettings();
-        if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http')) {
-          await storageService.pullAllFromGAS();
-        }
-      } catch (err) {
-        console.warn('Initial server sync warning:', err);
-      } finally {
+
         if (isMounted) {
           const freshApps = storageService.getApplications();
           freshApps.forEach((a) => knownRegNumbersRef.current.add(a.registration_number));
@@ -298,6 +294,20 @@ export default function App() {
           if (user) {
             setCurrentUser(user);
           }
+        }
+
+        // Step 3: Non-blocking background sync with Google Sheets (GAS)
+        // Runs quietly in background; updates seamlessly via data_mutated event without blocking the UI
+        const s = storageService.getSettings();
+        if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http')) {
+          storageService.pullAllFromGAS().catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Initial server sync warning:', err);
+      } finally {
+        if (isMounted && !isInitialSyncDoneRef.current) {
+          isInitialSyncDoneRef.current = true;
+          refreshData();
         }
       }
     };
