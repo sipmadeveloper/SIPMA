@@ -133,7 +133,6 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
       setProgress((prev) => {
         if (prev <= step) {
           clearInterval(timer);
-          onDismiss(activeItem.id);
           return 0;
         }
         return prev - step;
@@ -141,7 +140,14 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [activeItem, isHovered, autoDismissDuration, onDismiss]);
+  }, [activeItem, isHovered, autoDismissDuration]);
+
+  // Dismiss active notification cleanly outside state updater when progress reaches 0
+  useEffect(() => {
+    if (activeItem && progress <= 0) {
+      onDismiss(activeItem.id);
+    }
+  }, [progress, activeItem, onDismiss]);
 
   const toggleSound = (e: React.MouseEvent) => {
     e.stopPropagation();

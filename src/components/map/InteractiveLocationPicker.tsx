@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapPin, Navigation, Search, CheckCircle2, AlertCircle, School as SchoolIcon, ZoomIn, ZoomOut } from 'lucide-react';
-import { calculateHaversineDistance, checkZoningCompliance, formatDistanceIndonesian, formatCoordinates, reverseGeocode } from '../../utils/geo';
+import { calculateHaversineDistance, checkZoningCompliance, formatDistanceIndonesian, formatCoordinates, DetailedGeoAddress, reverseGeocodeDetailed } from '../../utils/geo';
 import { School } from '../../types/sipma';
 import { useFeedback } from '../../context/FeedbackContext';
 
@@ -10,7 +10,15 @@ interface Props {
   initialLat?: number;
   initialLng?: number;
   readOnly?: boolean;
-  onLocationChange?: (lat: number, lng: number, distanceKm: number, isCompliant: boolean, address?: string) => void;
+  onLocationChange?: (
+    lat: number,
+    lng: number,
+    distanceKm: number,
+    isCompliant: boolean,
+    address?: string,
+    details?: DetailedGeoAddress,
+    isUserTriggered?: boolean
+  ) => void;
 }
 
 export const InteractiveLocationPicker: React.FC<Props> = ({
@@ -105,7 +113,7 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
   }, [initialLat, initialLng, safeSchool.latitude, safeSchool.longitude, safeSchool.zoning_radius_km]);
 
   // Update distance, compliance and notify parent
-  const updatePosition = async (lat: number, lng: number, updateMap = false) => {
+  const updatePosition = async (lat: number, lng: number, updateMap = false, isUserTriggered = true) => {
     setCurrentLat(lat);
     setCurrentLng(lng);
 
@@ -139,15 +147,15 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
     // Immediately notify parent with calculated distance & compliance (do not block on reverse geocode)
     const fallbackAddr = detectedAddress || formatCoordinates(lat, lng);
     if (onLocationChange) {
-      onLocationChange(lat, lng, dist, compliant, fallbackAddr);
+      onLocationChange(lat, lng, dist, compliant, fallbackAddr, undefined, false);
     }
 
-    // Asynchronous reverse geocode in background
+    // Asynchronous detailed reverse geocode in background
     try {
-      const addr = await reverseGeocode(lat, lng);
-      setDetectedAddress(addr);
+      const details = await reverseGeocodeDetailed(lat, lng);
+      setDetectedAddress(details.displayName);
       if (onLocationChange) {
-        onLocationChange(lat, lng, dist, compliant, addr);
+        onLocationChange(lat, lng, dist, compliant, details.displayName, details, isUserTriggered);
       }
     } catch {
       // ignore
@@ -270,11 +278,11 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
       onLocationChange(defaultLat, defaultLng, initDist, initCompliant, detectedAddress || formatCoordinates(defaultLat, defaultLng));
     }
 
-    // Initial reverse geocode in background
-    reverseGeocode(defaultLat, defaultLng).then((addr) => {
-      setDetectedAddress(addr);
+    // Initial detailed reverse geocode in background (non-overwriting)
+    reverseGeocodeDetailed(defaultLat, defaultLng).then((details) => {
+      setDetectedAddress(details.displayName);
       if (onLocationChange) {
-        onLocationChange(defaultLat, defaultLng, initDist, initCompliant, addr);
+        onLocationChange(defaultLat, defaultLng, initDist, initCompliant, details.displayName, details, false);
       }
     }).catch(() => {
       // ignore
@@ -380,10 +388,10 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
             type="button"
             onClick={handleGetDeviceLocation}
             disabled={isLocating}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
             <Navigation className={`w-4 h-4 text-emerald-600 ${isLocating ? 'animate-spin' : ''}`} />
-            <span>{isLocating ? 'Mendeteksi GPS...' : 'Lokasi Saya'}</span>
+            <span>{isLocating ? 'Mendeteksi Lokasi...' : 'Gunakan Lokasi Sekarang'}</span>
           </button>
         </div>
       )}

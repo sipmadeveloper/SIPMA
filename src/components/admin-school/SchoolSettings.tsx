@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Save, School as SchoolIcon, Upload, Image as ImageIcon, Trash2, Calendar, Clock, MapPin, FileCheck, Info, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Check, Save, School as SchoolIcon, Upload, Image as ImageIcon, Trash2, Calendar, Clock, MapPin, FileCheck, Info, RefreshCw, CheckCircle2, Navigation, FileText } from 'lucide-react';
 import { School } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError, compressAndResizeImage } from '../../utils/imageUrl';
 import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
+import { DetailedGeoAddress, reverseGeocodeDetailed } from '../../utils/geo';
 import { storageService } from '../../services/storageService';
 import { SchoolLocationSettingMap } from '../map/SchoolLocationSettingMap';
 import { useFeedback } from '../../context/FeedbackContext';
@@ -43,6 +44,75 @@ export const SchoolSettings: React.FC<Props> = ({ school, onSave }) => {
   const [formData, setFormData] = useState<School>({ ...safeSchool });
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
+  const [isLocatingSchool, setIsLocatingSchool] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (school?.school_id) {
+      setFormData({ ...school });
+    }
+  }, [school?.school_id]);
+
+  const applyDetectedSchoolAddress = (
+    details: DetailedGeoAddress | undefined,
+    lat: number,
+    lng: number
+  ) => {
+    setFormData((prev) => {
+      const fullAddrParts = [
+        details?.streetAddress,
+        details?.village,
+        details?.district,
+        details?.city,
+        details?.province,
+      ].filter(Boolean);
+      const formattedAddress =
+        fullAddrParts.length > 0
+          ? fullAddrParts.join(', ')
+          : details?.displayName || prev.address;
+      return {
+        ...prev,
+        latitude: lat,
+        longitude: lng,
+        address: formattedAddress,
+        village: details?.village || prev.village || '',
+        district: details?.district || prev.district || '',
+        city: details?.city || prev.city || '',
+        province: details?.province || prev.province || '',
+      };
+    });
+  };
+
+  const handleDetectCurrentSchoolLocation = () => {
+    if (!navigator.geolocation) {
+      showAlert('Geolokasi Tidak Didukung', 'Browser Anda tidak mendukung deteksi lokasi GPS.', 'warning');
+      return;
+    }
+    setIsLocatingSchool(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const details = await reverseGeocodeDetailed(lat, lng);
+        applyDetectedSchoolAddress(details, lat, lng);
+        setIsLocatingSchool(false);
+        showToast(
+          details.streetAddress || details.city
+            ? `Lokasi & alamat madrasah terdeteksi: ${details.streetAddress || details.displayName}`
+            : 'Koordinat lokasi madrasah berhasil dideteksi dari GPS!',
+          'success'
+        );
+      },
+      () => {
+        setIsLocatingSchool(false);
+        showAlert(
+          'Izin Lokasi Diperlukan',
+          'Gagal membaca GPS perangkat. Pastikan izin lokasi browser telah diaktifkan.',
+          'error'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
 
   useEffect(() => {
     const handleDriveMissing = (e: any) => {
@@ -299,12 +369,57 @@ export const SchoolSettings: React.FC<Props> = ({ school, onSave }) => {
             </div>
           </div>
 
-          <div className="sm:col-span-2 md:col-span-3">
-            <label className="block font-semibold text-slate-700 mb-1">Alamat Lengkap Madrasah</label>
+          <div className="sm:col-span-2 md:col-span-3 space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <label className="block font-semibold text-slate-700">Alamat Lengkap Madrasah</label>
+              <button
+                type="button"
+                onClick={handleDetectCurrentSchoolLocation}
+                disabled={isLocatingSchool}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Navigation className={`w-3.5 h-3.5 text-blue-600 ${isLocatingSchool ? 'animate-spin' : ''}`} />
+                <span>{isLocatingSchool ? 'Mendeteksi Alamat...' : 'Gunakan Lokasi Sekarang'}</span>
+              </button>
+            </div>
             <input
               type="text"
               value={formData.address}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+              placeholder="Alamat lengkap madrasah (otomatis terisi saat menggunakan lokasi sekarang)"
+              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Kelurahan / Desa</label>
+            <input
+              type="text"
+              value={formData.village || ''}
+              onChange={(e) => setFormData({ ...formData, village: e.target.value })}
+              placeholder="Kelurahan / Desa"
+              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Kecamatan</label>
+            <input
+              type="text"
+              value={formData.district || ''}
+              onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+              placeholder="Kecamatan"
+              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+            <input
+              type="text"
+              value={formData.city || ''}
+              onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+              placeholder="Kabupaten / Kota"
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
@@ -474,6 +589,132 @@ export const SchoolSettings: React.FC<Props> = ({ school, onSave }) => {
           </div>
         </div>
 
+        {/* Section: Pengaturan Isi Kop Surat Madrasah */}
+        <div className="pt-4 border-t border-slate-200/80 space-y-4">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+              <FileText className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Pengaturan Isi Kop Surat Resmi Madrasah
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Kustomisasi baris kop surat untuk <strong>Bukti Pendaftaran</strong>, <strong>Surat Dispensasi</strong>, dan <strong>Surat Keterangan Diterima</strong>. Kosongkan bila ingin menggunakan format standar otomatis.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50/80 p-4 sm:p-5 rounded-xl border border-slate-200">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Baris Atas Kop Surat (Kementerian / Yayasan)
+              </label>
+              <input
+                type="text"
+                value={formData.kop_header_line1 || ''}
+                onChange={(e) => setFormData({ ...formData, kop_header_line1: e.target.value })}
+                placeholder="KEMENTERIAN AGAMA REPUBLIK INDONESIA"
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Baris Sub-Header Kop Surat (Panitia / Unit)
+              </label>
+              <input
+                type="text"
+                value={formData.kop_header_line2 || ''}
+                onChange={(e) => setFormData({ ...formData, kop_header_line2: e.target.value })}
+                placeholder="PANITIA PENERIMAAN MURID BARU (PPDB)"
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-slate-700 mb-1">
+                Nama Utama Madrasah di Kop Surat
+              </label>
+              <input
+                type="text"
+                value={formData.kop_title || ''}
+                onChange={(e) => setFormData({ ...formData, kop_title: e.target.value })}
+                placeholder={formData.school_name || 'Nama Madrasah (Otomatis menggunakan Nama Madrasah jika kosong)'}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-slate-700 mb-1">
+                Alamat, Telepon, &amp; Email di Kop Surat
+              </label>
+              <input
+                type="text"
+                value={formData.kop_subtitle || ''}
+                onChange={(e) => setFormData({ ...formData, kop_subtitle: e.target.value })}
+                placeholder={`${formData.address || 'Jl. Madrasah No. 1'} • Telp: ${formData.contact_phone || '-'}`}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-slate-700 mb-1">
+                Baris Identitas Tambahan (NSM / NPSN / Akreditasi / Website)
+              </label>
+              <input
+                type="text"
+                value={formData.kop_meta || ''}
+                onChange={(e) => setFormData({ ...formData, kop_meta: e.target.value })}
+                placeholder={`NSM: ${formData.nsm || '-'} | NPSN: ${formData.npsn || '-'}`}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Live Kop Surat Preview */}
+          <div className="p-4 bg-white border-2 border-slate-300 rounded-xl shadow-2xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              Pratinjau Kop Surat Resmi:
+            </div>
+            <div className="flex items-center gap-4 border-b-2 border-double border-slate-900 pb-3">
+              <div className="w-14 h-14 flex items-center justify-center shrink-0">
+                {formData.logo_url ? (
+                  <img
+                    src={normalizeImageUrl(formData.logo_url)}
+                    alt="Logo Kop"
+                    className="w-14 h-14 object-contain"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => handleImageError(e, '/logo.png')}
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 text-[10px] font-bold">
+                    LOGO
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 text-center font-serif text-slate-900">
+                <div className="text-[11px] font-bold uppercase tracking-wide">
+                  {formData.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA'}
+                </div>
+                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-700">
+                  {formData.kop_header_line2 || 'PANITIA PENERIMAAN MURID BARU (PPDB)'}
+                </div>
+                <div className="text-sm sm:text-base font-black uppercase tracking-wide mt-0.5">
+                  {formData.kop_title || formData.school_name || 'NAMA MADRASAH'}
+                </div>
+                <div className="text-[10px] text-slate-600 mt-0.5">
+                  {formData.kop_subtitle ||
+                    `${formData.address || 'Alamat Lengkap Madrasah'}${formData.contact_phone ? ` • Telp: ${formData.contact_phone}` : ''}${formData.contact_email ? ` • Email: ${formData.contact_email}` : ''}`}
+                </div>
+                <div className="text-[9.5px] text-slate-500 font-mono">
+                  {formData.kop_meta || `NSM: ${formData.nsm || '-'} | NPSN: ${formData.npsn || '-'}`}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="pt-4 border-t border-slate-100 flex justify-end">
           <button
             type="submit"
@@ -496,12 +737,30 @@ export const SchoolSettings: React.FC<Props> = ({ school, onSave }) => {
 
         <SchoolLocationSettingMap
           school={formData}
-          onSaveLocation={(lat, lng, radius) => {
-            const updated = {
+          onAddressDetected={(details, lat, lng) => {
+            applyDetectedSchoolAddress(details, lat, lng);
+          }}
+          onSaveLocation={(lat, lng, radius, detectedAddress) => {
+            const fullAddrParts = [
+              detectedAddress?.streetAddress,
+              detectedAddress?.village,
+              detectedAddress?.district,
+              detectedAddress?.city,
+              detectedAddress?.province,
+            ].filter(Boolean);
+            const updated: School = {
               ...formData,
               latitude: lat,
               longitude: lng,
               zoning_radius_km: radius,
+              address:
+                fullAddrParts.length > 0
+                  ? fullAddrParts.join(', ')
+                  : detectedAddress?.displayName || formData.address,
+              village: detectedAddress?.village || formData.village || '',
+              district: detectedAddress?.district || formData.district || '',
+              city: detectedAddress?.city || formData.city || '',
+              province: detectedAddress?.province || formData.province || '',
             };
             setFormData(updated);
             onSave(updated);

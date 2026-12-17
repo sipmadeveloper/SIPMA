@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Edit, Check, X, MapPin, Search, School as SchoolIcon, Trash2, AlertTriangle, Users, FileText, ShieldAlert, Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Plus, Edit, Check, X, MapPin, Search, School as SchoolIcon, Trash2, AlertTriangle, Users, FileText, ShieldAlert, Upload, Image as ImageIcon, Loader2, Navigation } from 'lucide-react';
 import { School } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError, compressAndResizeImage } from '../../utils/imageUrl';
 import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
+import { reverseGeocodeDetailed } from '../../utils/geo';
 import { storageService } from '../../services/storageService';
 import { useFeedback } from '../../context/FeedbackContext';
 
@@ -20,6 +21,59 @@ export const SchoolManagement: React.FC<Props> = ({ schools, onSaveSchool, onDel
   const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState<string>('');
   const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
+  const [isLocatingSchool, setIsLocatingSchool] = useState<boolean>(false);
+
+  const handleDetectCurrentLocationForModal = () => {
+    if (!editingSchool) return;
+    if (!navigator.geolocation) {
+      showToast('Browser Anda tidak mendukung deteksi geolokasi GPS.', 'warning');
+      return;
+    }
+    setIsLocatingSchool(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const details = await reverseGeocodeDetailed(lat, lng);
+        const fullAddrParts = [
+          details.streetAddress,
+          details.village,
+          details.district,
+          details.city,
+          details.province,
+        ].filter(Boolean);
+        setEditingSchool((prev) =>
+          prev
+            ? {
+                ...prev,
+                latitude: lat,
+                longitude: lng,
+                address:
+                  fullAddrParts.length > 0
+                    ? fullAddrParts.join(', ')
+                    : details.displayName || prev.address,
+                village: details.village || prev.village || '',
+                district: details.district || prev.district || '',
+                city: details.city || prev.city || '',
+                province: details.province || prev.province || '',
+              }
+            : null
+        );
+        setIsLocatingSchool(false);
+        showToast(
+          details.streetAddress || details.city
+            ? `Lokasi & alamat otomatis terdeteksi: ${details.streetAddress || details.displayName}`
+            : 'Koordinat lokasi GPS berhasil diambil!',
+          'success'
+        );
+      },
+      () => {
+        setIsLocatingSchool(false);
+        showToast('Gagal mengambil GPS perangkat. Pastikan izin lokasi browser aktif.', 'error');
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
 
   const handleUploadLogo = async (file: File) => {
     if (!file || !editingSchool) return;
@@ -411,9 +465,20 @@ export const SchoolManagement: React.FC<Props> = ({ schools, onSaveSchool, onDel
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Titik Koordinat (Latitude)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-700">
+                      Titik Koordinat (Latitude)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleDetectCurrentLocationForModal}
+                      disabled={isLocatingSchool}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-[10px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <Navigation className={`w-3 h-3 ${isLocatingSchool ? 'animate-spin' : ''}`} />
+                      <span>{isLocatingSchool ? 'Mendeteksi...' : 'Gunakan Lokasi Sekarang'}</span>
+                    </button>
+                  </div>
                   <input
                     type="number"
                     step="any"
@@ -593,6 +658,66 @@ export const SchoolManagement: React.FC<Props> = ({ schools, onSaveSchool, onDel
                     onChange={(e) => setEditingSchool({ ...editingSchool, quota_mutasi: parseInt(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
+                </div>
+
+                {/* Pengaturan Isi Kop Surat Madrasah */}
+                <div className="sm:col-span-2 pt-3 border-t border-slate-200">
+                  <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-blue-700" />
+                    <span>Pengaturan Isi Kop Surat Madrasah</span>
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-blue-50/40 p-3.5 rounded-xl border border-blue-200/80">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Baris Atas Kop Surat (Kementerian / Yayasan)</label>
+                      <input
+                        type="text"
+                        placeholder="KEMENTERIAN AGAMA REPUBLIK INDONESIA"
+                        value={editingSchool.kop_header_line1 || ''}
+                        onChange={(e) => setEditingSchool({ ...editingSchool, kop_header_line1: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Sub-Header Kop Surat (Panitia / Unit)</label>
+                      <input
+                        type="text"
+                        placeholder="PANITIA PENERIMAAN MURID BARU (PPDB)"
+                        value={editingSchool.kop_header_line2 || ''}
+                        onChange={(e) => setEditingSchool({ ...editingSchool, kop_header_line2: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-slate-700 mb-1">Judul Utama Madrasah di Kop Surat</label>
+                      <input
+                        type="text"
+                        placeholder={editingSchool.school_name || 'Otomatis memakai Nama Madrasah jika dikosongkan'}
+                        value={editingSchool.kop_title || ''}
+                        onChange={(e) => setEditingSchool({ ...editingSchool, kop_title: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-slate-700 mb-1">Alamat &amp; Kontak di Kop Surat</label>
+                      <input
+                        type="text"
+                        placeholder={`${editingSchool.address || 'Alamat Madrasah'}${editingSchool.contact_phone ? ` • Telp: ${editingSchool.contact_phone}` : ''}`}
+                        value={editingSchool.kop_subtitle || ''}
+                        onChange={(e) => setEditingSchool({ ...editingSchool, kop_subtitle: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-slate-700 mb-1">Baris Identitas Tambahan (NSM / NPSN / Akreditasi)</label>
+                      <input
+                        type="text"
+                        placeholder={`NSM: ${editingSchool.nsm || '-'} | NPSN: ${editingSchool.npsn || '-'}`}
+                        value={editingSchool.kop_meta || ''}
+                        onChange={(e) => setEditingSchool({ ...editingSchool, kop_meta: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Re-registration Schedule */}

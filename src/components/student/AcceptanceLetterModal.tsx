@@ -22,6 +22,9 @@ import { formatDistanceIndonesian } from '../../utils/geo';
 import { normalizeImageUrl } from '../../utils/imageUrl';
 import { storageService } from '../../services/storageService';
 import { downloadElementAsPdf } from '../../utils/pdfGenerator';
+import { escapeHtml } from '../../utils/htmlEscape';
+
+const sentAcceptanceEmailRegs = new Set<string>();
 
 interface Props {
   isOpen?: boolean;
@@ -172,6 +175,14 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
   const schoolPrincipalNip = school?.headmaster_nip || '197205121998031002';
   const schoolCodeSafe = school?.school_code || (school?.school_id ? school.school_id.replace(/^SCH-/, '') : 'MAN01');
 
+  const kopLine1Safe = school?.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
+  const kopLine2Safe = school?.kop_header_line2 || 'PANITIA PENERIMAAN PESERTA DIDIK BARU (PPDB)';
+  const kopTitleSafe = school?.kop_title || schoolNameSafe;
+  const kopSubtitleSafe =
+    school?.kop_subtitle ||
+    `${schoolAddressSafe} | Telp: ${schoolPhoneSafe} | Email: ${schoolEmailSafe}`;
+  const kopMetaSafe = school?.kop_meta || `NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}`;
+
   const formatIndonesianDate = (dateStr?: string) => {
     if (!dateStr) return '';
     try {
@@ -249,6 +260,14 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
     }
   };
 
+  const triggerAcceptanceEmailOnce = () => {
+    if (!regNum || sentAcceptanceEmailRegs.has(regNum)) return;
+    sentAcceptanceEmailRegs.add(regNum);
+    storageService.notifyStudentRegistrationEvent(regNum, 'acceptance_letter', 'lulus', {
+      notes: `Surat Keterangan Diterima resmi (${letterNumberSafe}) telah diterbitkan/diunduh.`,
+    });
+  };
+
   const handleDownloadWordDoc = () => {
     const blob = new Blob([docContentHtml], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -259,6 +278,7 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    triggerAcceptanceEmailOnce();
   };
 
   const handleDownloadPdf = async () => {
@@ -267,6 +287,8 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
       const success = await downloadElementAsPdf('sipma-acceptance-sheet', `Surat_Keterangan_Diterima_${regNum}.pdf`);
       if (!success) {
         handleDownloadWordDoc();
+      } else {
+        triggerAcceptanceEmailOnce();
       }
     } catch {
       handleDownloadWordDoc();
@@ -300,12 +322,15 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
     }
   };
 
-  const docContentHtml = `
+  const docContentHtml = (() => {
+    const e = escapeHtml;
+    const citySafe = school?.address ? school.address.split(',')[0] : 'Madrasah';
+    return `
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <title>Surat Keterangan Diterima - ${regNum}</title>
+  <title>Surat Keterangan Diterima - ${e(regNum)}</title>
   <style>
     @page { size: A4 portrait; margin: 15mm 18mm 15mm 18mm; }
     body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.35; color: #000; padding: 15px; }
@@ -331,36 +356,36 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
 </head>
 <body>
   <div class="kop">
-    <div class="kop-kemenag">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
-    <div style="font-size: 10pt; font-weight: bold;">PANITIA PENERIMAAN PESERTA DIDIK BARU (PPDB)</div>
-    <div class="kop-title">${schoolNameSafe.toUpperCase()}</div>
-    <div class="kop-sub">${schoolAddressSafe} | Telp: ${schoolPhoneSafe} | Email: ${schoolEmailSafe}</div>
-    <div class="kop-sub" style="font-family: monospace;">NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}</div>
+    <div class="kop-kemenag">${e(kopLine1Safe.toUpperCase())}</div>
+    <div style="font-size: 10pt; font-weight: bold;">${e(kopLine2Safe.toUpperCase())}</div>
+    <div class="kop-title">${e(kopTitleSafe.toUpperCase())}</div>
+    <div class="kop-sub">${e(kopSubtitleSafe)}</div>
+    <div class="kop-sub" style="font-family: monospace;">${e(kopMetaSafe)}</div>
   </div>
 
   <div class="title">SURAT KETERANGAN PENERIMAAN / KELULUSAN SELEKSI PPDB</div>
-  <div class="nomor">Nomor: ${letterNumberSafe}</div>
+  <div class="nomor">Nomor: ${e(letterNumberSafe)}</div>
 
   <p style="text-align: justify; margin-bottom: 8px; font-size: 10.5pt;">
-    Berdasarkan hasil verifikasi berkas administrasi dan sidang pleno penetapan kelulusan Penerimaan Peserta Didik Baru (PPDB) Madrasah Tahun Ajaran ${academicYearSafe}, Kepala <strong>${schoolNameSafe}</strong> dengan ini menerangkan bahwa:
+    Berdasarkan hasil verifikasi berkas administrasi dan sidang pleno penetapan kelulusan Penerimaan Peserta Didik Baru (PPDB) Madrasah Tahun Ajaran ${e(academicYearSafe)}, Kepala <strong>${e(schoolNameSafe)}</strong> dengan ini menerangkan bahwa:
   </p>
 
   <table class="table-data">
-    <tr><td class="lbl">Nama Lengkap Siswa</td><td class="sep">:</td><td><strong>${studentNameSafe}</strong></td></tr>
-    <tr><td class="lbl">Nomor Pendaftaran</td><td class="sep">:</td><td><strong style="font-family: monospace;">${regNum}</strong></td></tr>
-    <tr><td class="lbl">NIK / NISN</td><td class="sep">:</td><td>${studentNikSafe} / ${studentNisnSafe}</td></tr>
-    <tr><td class="lbl">Tempat, Tanggal Lahir</td><td class="sep">:</td><td>${studentBirthSafe}</td></tr>
-    <tr><td class="lbl">Jenis Kelamin</td><td class="sep">:</td><td>${studentGenderSafe}</td></tr>
-    <tr><td class="lbl">Asal Sekolah / Madrasah</td><td class="sep">:</td><td>${originSchoolSafe}</td></tr>
-    <tr><td class="lbl">Nama Orang Tua / Ayah</td><td class="sep">:</td><td>${fatherNameSafe}</td></tr>
-    <tr><td class="lbl">Jalur Penerimaan</td><td class="sep">:</td><td><strong>Jalur ${pathwayUpper}</strong></td></tr>
+    <tr><td class="lbl">Nama Lengkap Siswa</td><td class="sep">:</td><td><strong>${e(studentNameSafe)}</strong></td></tr>
+    <tr><td class="lbl">Nomor Pendaftaran</td><td class="sep">:</td><td><strong style="font-family: monospace;">${e(regNum)}</strong></td></tr>
+    <tr><td class="lbl">NIK / NISN</td><td class="sep">:</td><td>${e(studentNikSafe)} / ${e(studentNisnSafe)}</td></tr>
+    <tr><td class="lbl">Tempat, Tanggal Lahir</td><td class="sep">:</td><td>${e(studentBirthSafe)}</td></tr>
+    <tr><td class="lbl">Jenis Kelamin</td><td class="sep">:</td><td>${e(studentGenderSafe)}</td></tr>
+    <tr><td class="lbl">Asal Sekolah / Madrasah</td><td class="sep">:</td><td>${e(originSchoolSafe)}</td></tr>
+    <tr><td class="lbl">Nama Orang Tua / Ayah</td><td class="sep">:</td><td>${e(fatherNameSafe)}</td></tr>
+    <tr><td class="lbl">Jalur Penerimaan</td><td class="sep">:</td><td><strong>Jalur ${e(pathwayUpper)}</strong></td></tr>
   </table>
 
   <div class="box-decision">
     <div style="font-size: 10pt; font-weight: bold; color: #1e293b; margin-bottom: 2px;">DENGAN INI DINYATAKAN:</div>
     <div class="decision-title">LULUS & DITERIMA</div>
-    <div style="font-size: 10pt; color: #334155; margin-top: 2px;">Sebagai Calon Peserta Didik Baru di <strong>${schoolNameSafe}</strong></div>
-    <div style="font-size: 8.5pt; color: #047857; margin-top: 2px;">Tahun Ajaran ${academicYearSafe}</div>
+    <div style="font-size: 10pt; color: #334155; margin-top: 2px;">Sebagai Calon Peserta Didik Baru di <strong>${e(schoolNameSafe)}</strong></div>
+    <div style="font-size: 8.5pt; color: #047857; margin-top: 2px;">Tahun Ajaran ${e(academicYearSafe)}</div>
   </div>
 
   <div style="font-weight: bold; font-size: 10pt; margin-top: 10px; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px;">JADWAL & KETENTUAN DAFTAR ULANG:</div>
@@ -368,23 +393,23 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
     <tr>
       <td style="width: 160px; font-weight: bold; vertical-align: top; padding: 2px 0;">• Periode Pelaksanaan</td>
       <td style="width: 10px; vertical-align: top; padding: 2px 0;">:</td>
-      <td style="vertical-align: top; padding: 2px 0; font-weight: bold; color: #047857;">${reregScheduleText}</td>
+      <td style="vertical-align: top; padding: 2px 0; font-weight: bold; color: #047857;">${e(reregScheduleText)}</td>
     </tr>
     <tr>
       <td style="font-weight: bold; vertical-align: top; padding: 2px 0;">• Waktu Pelayanan</td>
       <td style="vertical-align: top; padding: 2px 0;">:</td>
-      <td style="vertical-align: top; padding: 2px 0;">${reregTimeText}</td>
+      <td style="vertical-align: top; padding: 2px 0;">${e(reregTimeText)}</td>
     </tr>
     <tr>
       <td style="font-weight: bold; vertical-align: top; padding: 2px 0;">• Tempat / Ruangan</td>
       <td style="vertical-align: top; padding: 2px 0;">:</td>
-      <td style="vertical-align: top; padding: 2px 0;">${reregLocationText}</td>
+      <td style="vertical-align: top; padding: 2px 0;">${e(reregLocationText)}</td>
     </tr>
     ${reregNotesText ? `
     <tr>
       <td style="font-weight: bold; vertical-align: top; padding: 2px 0;">• Ketentuan Tambahan</td>
       <td style="vertical-align: top; padding: 2px 0;">:</td>
-      <td style="vertical-align: top; padding: 2px 0;">${reregNotesText}</td>
+      <td style="vertical-align: top; padding: 2px 0;">${e(reregNotesText)}</td>
     </tr>
     ` : ''}
   </table>
@@ -392,24 +417,24 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
   <ol class="info-list">
     <li>Membawa cetakan resmi Surat Keterangan Diterima ini dan Bukti Pendaftaran ber-QR Code.</li>
     <li>Membawa berkas fisik asli dan fotokopi legalisir: Ijazah / SKL, Akta Kelahiran, Kartu Keluarga, dan pas foto 3x4 (3 lembar).</li>
-    <li>Pelaksanaan daftar ulang bertempat di ${reregLocationText}.</li>
+    <li>Pelaksanaan daftar ulang bertempat di ${e(reregLocationText)}.</li>
     <li>Apabila sampai batas waktu yang ditentukan calon murid tidak melakukan daftar ulang tanpa konfirmasi tertulis, maka hak penerimaan dianggap gugur / mengundurkan diri.</li>
   </ol>
 
   <table class="sig-table">
     <tr>
       <td style="width: 35%;">
-        ${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR Verification" style="width: 105px; height: 105px; border: 1px solid #ddd; padding: 2px;" />` : ''}
+        ${qrDataUrl ? `<img src="${e(qrDataUrl)}" alt="QR Verification" style="width: 105px; height: 105px; border: 1px solid #ddd; padding: 2px;" />` : ''}
         <div style="font-size: 8pt; color: #64748b; font-family: monospace; margin-top: 2px;">QR Verifikasi Resmi SIPMA</div>
       </td>
       <td style="width: 65%;">
-        <div>Ditetapkan di: ${school?.address ? school.address.split(',')[0] : 'Madrasah'}</div>
-        <div>Pada tanggal: ${todayStr}</div>
+        <div>Ditetapkan di: ${e(citySafe)}</div>
+        <div>Pada tanggal: ${e(todayStr)}</div>
         <div style="font-weight: bold; margin-top: 2px;">Kepala Madrasah,</div>
         <div class="stamp">✓ DITERIMA RESMI PPDB</div>
         <div style="height: 10px;"></div>
-        <div class="name-line">${schoolPrincipalSafe}</div>
-        <div style="font-size: 8.5pt; color: #555;">NIP. ${schoolPrincipalNip}</div>
+        <div class="name-line">${e(schoolPrincipalSafe)}</div>
+        <div style="font-size: 8.5pt; color: #555;">NIP. ${e(schoolPrincipalNip)}</div>
       </td>
     </tr>
   </table>
@@ -420,6 +445,7 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
 </body>
 </html>
   `;
+  })();
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static">
@@ -491,19 +517,19 @@ export const AcceptanceLetterModal: React.FC<Props> = ({
 
             <div className="text-center flex-1 px-4">
               <div className="text-[11px] font-bold text-emerald-800 tracking-wider uppercase">
-                KEMENTERIAN AGAMA REPUBLIK INDONESIA
+                {kopLine1Safe}
               </div>
               <div className="text-xs font-bold text-slate-700 uppercase">
-                PANITIA PENERIMAAN PESERTA DIDIK BARU (PPDB)
+                {kopLine2Safe}
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase mt-0.5">
-                {schoolNameSafe}
+                {kopTitleSafe}
               </h1>
               <p className="text-xs text-slate-600 mt-1 max-w-xl mx-auto">
-                {schoolAddressSafe} | Telp: {schoolPhoneSafe} | Email: {schoolEmailSafe}
+                {kopSubtitleSafe}
               </p>
               <p className="text-[11px] text-slate-500 font-mono">
-                NSM: {schoolNsmSafe} | NPSN: {schoolNpsnSafe}
+                {kopMetaSafe}
               </p>
             </div>
 

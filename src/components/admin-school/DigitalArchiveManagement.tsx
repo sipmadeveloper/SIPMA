@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Archive,
   Search,
@@ -49,6 +49,7 @@ import { storageService } from '../../services/storageService';
 import { useFeedback } from '../../context/FeedbackContext';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { downloadDocumentFile } from '../../utils/fileDownload';
+import { TablePagination } from '../common/TablePagination';
 
 interface Props {
   school: School;
@@ -111,6 +112,12 @@ export const DigitalArchiveManagement: React.FC<Props> = ({
   const [cloudStatusFilter, setCloudStatusFilter] = useState<'all' | 'drive' | 'local'>('all');
   const [verifyFilter, setVerifyFilter] = useState<'all' | VerificationStatus>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'name' | 'reg' | 'size'>('newest');
+
+  // Pagination States
+  const [detectionPage, setDetectionPage] = useState<number>(1);
+  const [detectionPageSize, setDetectionPageSize] = useState<number>(25);
+  const [filesPage, setFilesPage] = useState<number>(1);
+  const [filesPageSize, setFilesPageSize] = useState<number>(25);
 
   // Modal States
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -318,6 +325,17 @@ export const DigitalArchiveManagement: React.FC<Props> = ({
     });
   }, [studentDetectionList, completenessFilter, pathwayFilter, searchStudentQuery]);
 
+  useEffect(() => {
+    setDetectionPage(1);
+  }, [completenessFilter, pathwayFilter, searchStudentQuery, selectedYearFilter]);
+
+  const detectionTotalPages = Math.max(1, Math.ceil(filteredDetectionList.length / detectionPageSize));
+  const safeDetectionPage = Math.min(detectionPage, detectionTotalPages);
+  const paginatedDetectionList = useMemo(() => {
+    const start = (safeDetectionPage - 1) * detectionPageSize;
+    return filteredDetectionList.slice(start, start + detectionPageSize);
+  }, [filteredDetectionList, safeDetectionPage, detectionPageSize]);
+
   // =========================================================================
   // GALERI BERKAS ARSIP FILTER
   // =========================================================================
@@ -401,6 +419,17 @@ export const DigitalArchiveManagement: React.FC<Props> = ({
     }
     return list;
   }, [filteredFiles, sortOrder, students]);
+
+  useEffect(() => {
+    setFilesPage(1);
+  }, [activeCategory, selectedStudentFilter, cloudStatusFilter, verifyFilter, searchFileQuery, sortOrder, selectedYearFilter]);
+
+  const filesTotalPages = Math.max(1, Math.ceil(sortedFiles.length / filesPageSize));
+  const safeFilesPage = Math.min(filesPage, filesTotalPages);
+  const paginatedFiles = useMemo(() => {
+    const start = (safeFilesPage - 1) * filesPageSize;
+    return sortedFiles.slice(start, start + filesPageSize);
+  }, [sortedFiles, safeFilesPage, filesPageSize]);
 
   // Export CSV of Completeness Detection
   const handleExportCompletenessCsv = () => {
@@ -598,7 +627,7 @@ _Panitia PPDB ${school.school_name}_`;
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
               <div className="divide-y divide-slate-100">
-                {filteredDetectionList.map((item) => {
+                {paginatedDetectionList.map((item) => {
                   const s = item.student;
                   const app = item.app;
                   const avatarUrl = s?.photo_url || item.docFoto?.file_data_base64 || item.docFoto?.drive_url;
@@ -767,6 +796,14 @@ _Panitia PPDB ${school.school_name}_`;
                   );
                 })}
               </div>
+              <TablePagination
+                totalItems={filteredDetectionList.length}
+                currentPage={safeDetectionPage}
+                pageSize={detectionPageSize}
+                onPageChange={setDetectionPage}
+                onPageSizeChange={setDetectionPageSize}
+                itemLabel="calon murid"
+              />
             </div>
           )}
         </div>
@@ -948,7 +985,7 @@ _Panitia PPDB ${school.school_name}_`;
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {sortedFiles.map((doc, idx) => {
+                    {paginatedFiles.map((doc, idx) => {
                       const student = students[doc.registration_number];
                       const cat = getDocCategory(doc.document_type);
                       const hasDrive = Boolean(doc.drive_file_id && doc.drive_file_id !== 'LOCAL_STORAGE');
@@ -960,7 +997,7 @@ _Panitia PPDB ${school.school_name}_`;
                       return (
                         <tr key={doc.document_id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3.5 px-4 text-center font-mono text-slate-400 font-bold">
-                            {idx + 1}
+                            {(safeFilesPage - 1) * filesPageSize + idx + 1}
                           </td>
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-slate-900">{student?.name || 'Calon Murid'}</div>
@@ -1078,6 +1115,14 @@ _Panitia PPDB ${school.school_name}_`;
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                totalItems={sortedFiles.length}
+                currentPage={safeFilesPage}
+                pageSize={filesPageSize}
+                onPageChange={setFilesPage}
+                onPageSizeChange={setFilesPageSize}
+                itemLabel="berkas"
+              />
             </div>
           )}
         </div>

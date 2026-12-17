@@ -31,6 +31,7 @@ import {
   XCircle,
   RefreshCw,
   ExternalLink,
+  Navigation,
 } from 'lucide-react';
 import {
   StudentProfile,
@@ -45,8 +46,11 @@ import {
 import { storageService } from '../../services/storageService';
 import { useFeedback } from '../../context/FeedbackContext';
 import { InteractiveLocationPicker } from '../map/InteractiveLocationPicker';
-import { formatDistanceIndonesian, formatCoordinates, checkZoningCompliance, evaluateApplicationZoning } from '../../utils/geo';
+import { formatDistanceIndonesian, formatCoordinates, checkZoningCompliance, evaluateApplicationZoning, calculateHaversineDistance, DetailedGeoAddress, reverseGeocodeDetailed } from '../../utils/geo';
 import { DispensationLetterModal } from './DispensationLetterModal';
+import { escapeHtml } from '../../utils/htmlEscape';
+
+const sentWizardDispensationEmailRegs = new Set<string>();
 import { downloadDocumentFile, formatStandardDocumentFileName } from '../../utils/fileDownload';
 import { compressAndResizeImage, normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
@@ -85,6 +89,7 @@ export const RegistrationWizard: React.FC<Props> = ({
   const [isAutosaving, setIsAutosaving] = useState<boolean>(false);
   const [saveMessage, setSaveMessage] = useState<string>('');
   const [showDispensationModal, setShowDispensationModal] = useState<boolean>(false);
+  const [isLocatingStep4, setIsLocatingStep4] = useState<boolean>(false);
 
   // Main Entities with Safe Fallbacks
   const [student, setStudent] = useState<StudentProfile>(() => {
@@ -575,10 +580,24 @@ export const RegistrationWizard: React.FC<Props> = ({
     });
   };
 
+  const triggerWizardDispensationEmailOnce = (regSafe: string) => {
+    if (!regSafe || sentWizardDispensationEmailRegs.has(regSafe)) return;
+    sentWizardDispensationEmailRegs.add(regSafe);
+    storageService.notifyStudentRegistrationEvent(regSafe, 'dispensation_letter', 'pengajuan_dispensasi', {
+      notes: application?.dispensation_reason || 'Surat Pernyataan & Permohonan Dispensasi telah diunduh.',
+    });
+  };
+
   const handleDownloadDispensationTemplateDoc = () => {
+    const e = escapeHtml;
     const regSafe = activeRegNumber || registrationNumber || 'REG-SIPMA';
     const targetSchoolName = effectiveSchool?.school_name || 'Madrasah Pilihan';
-    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Template Surat Dispensasi - ${regSafe}</title><style>body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; padding: 20px; } .kop { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 16px; font-weight: bold; } .title { text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 15px; } table { width: 100%; border-collapse: collapse; margin-bottom: 12px; } td { padding: 4px 0; vertical-align: top; } .lbl { width: 220px; font-weight: bold; }</style></head><body><div class="kop">PANITIA PENERIMAAN MURID BARU (PPDB)<br>${targetSchoolName.toUpperCase()}</div><div class="title">SURAT PERNYATAAN & PERMOHONAN DISPENSASI PENDAFTARAN</div><p>Yang bertanda tangan di bawah ini:</p><table><tr><td class="lbl">Nama Orang Tua / Wali</td><td>: ${parent?.father_name || parent?.mother_name || '...........................................'}</td></tr><tr><td class="lbl">NIK Orang Tua / Wali</td><td>: ${parent?.father_nik || parent?.mother_nik || '...........................................'}</td></tr><tr><td class="lbl">Nomor HP / WhatsApp</td><td>: ${parent?.father_phone || parent?.mother_phone || student?.phone || '...........................................'}</td></tr></table><p>Dengan ini mengajukan permohonan dispensasi pendaftaran PPDB untuk calon murid:</p><table><tr><td class="lbl">Nama Calon Murid</td><td>: <b>${student?.name || '...........................................'}</b></td></tr><tr><td class="lbl">Nomor Pendaftaran</td><td>: <b>${regSafe}</b></td></tr><tr><td class="lbl">Madrasah Tujuan</td><td>: <b>${targetSchoolName}</b></td></tr></table><p>Demikian surat permohonan dispensasi ini kami buat dengan sebenar-benarnya untuk digunakan sebagaimana mestinya.</p><br><table style="width: 100%;"><tr><td style="width: 50%; text-align: center;">Menyetujui,<br>Calon Murid Baru<br><br><br><br>( ${student?.name || '................................'} )</td><td style="width: 50%; text-align: center;">Pemohon,<br>Orang Tua / Wali<br>[Materai 10.000]<br><br><br>( ${parent?.father_name || parent?.mother_name || '................................'} )</td></tr></table></body></html>`;
+    const kopLine1 = effectiveSchool?.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
+    const kopLine2 = effectiveSchool?.kop_header_line2 || 'PANITIA PENERIMAAN MURID BARU (PPDB)';
+    const kopTitle = (effectiveSchool?.kop_title || targetSchoolName).toUpperCase();
+    const kopSub = effectiveSchool?.kop_subtitle || `${effectiveSchool?.address || 'Alamat Madrasah Pilihan'}${effectiveSchool?.contact_phone ? ` | Telp: ${effectiveSchool.contact_phone}` : ''}`;
+    const kopMeta = effectiveSchool?.kop_meta || `NSM: ${effectiveSchool?.nsm || '-'} | NPSN: ${effectiveSchool?.npsn || '-'}`;
+    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Template Surat Dispensasi - ${e(regSafe)}</title><style>body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; padding: 20px; } .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; } .title { text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 15px; } table { width: 100%; border-collapse: collapse; margin-bottom: 12px; } td { padding: 4px 0; vertical-align: top; } .lbl { width: 220px; font-weight: bold; }</style></head><body><div class="kop"><div style="font-size:10pt;font-weight:bold;">${e(kopLine1)}</div><div style="font-size:10pt;font-weight:bold;">${e(kopLine2)}</div><div style="font-size:14pt;font-weight:bold;">${e(kopTitle)}</div><div style="font-size:9pt;">${e(kopSub)}</div><div style="font-size:8.5pt;font-family:monospace;">${e(kopMeta)}</div></div><div class="title">SURAT PERNYATAAN & PERMOHONAN DISPENSASI PENDAFTARAN</div><p>Yang bertanda tangan di bawah ini:</p><table><tr><td class="lbl">Nama Orang Tua / Wali</td><td>: ${e(parent?.father_name || parent?.mother_name || '...........................................')}</td></tr><tr><td class="lbl">NIK Orang Tua / Wali</td><td>: ${e(parent?.father_nik || parent?.mother_nik || '...........................................')}</td></tr><tr><td class="lbl">Nomor HP / WhatsApp</td><td>: ${e(parent?.father_phone || parent?.mother_phone || student?.phone || '...........................................')}</td></tr></table><p>Dengan ini mengajukan permohonan dispensasi pendaftaran PPDB untuk calon murid:</p><table><tr><td class="lbl">Nama Calon Murid</td><td>: <b>${e(student?.name || '...........................................')}</b></td></tr><tr><td class="lbl">Nomor Pendaftaran</td><td>: <b>${e(regSafe)}</b></td></tr><tr><td class="lbl">Madrasah Tujuan</td><td>: <b>${e(targetSchoolName)}</b></td></tr></table><p>Demikian surat permohonan dispensasi ini kami buat dengan sebenar-benarnya untuk digunakan sebagaimana mestinya.</p><br><table style="width: 100%;"><tr><td style="width: 50%; text-align: center;">Menyetujui,<br>Calon Murid Baru<br><br><br><br>( ${e(student?.name || '................................')} )</td><td style="width: 50%; text-align: center;">Pemohon,<br>Orang Tua / Wali<br>[Materai 10.000]<br><br><br>( ${e(parent?.father_name || parent?.mother_name || '................................')} )</td></tr></table></body></html>`;
     const blob = new Blob([docHtml], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -588,6 +607,7 @@ export const RegistrationWizard: React.FC<Props> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    triggerWizardDispensationEmailOnce(regSafe);
     showToast('Template Surat Dispensasi berhasil diunduh.', 'success');
   };
 
@@ -600,6 +620,7 @@ export const RegistrationWizard: React.FC<Props> = ({
       const fileName = `Surat_Dispensasi_${regSafe}.pdf`;
       const success = await downloadElementAsPdf('sipma-dispensasi-sheet-wizard', fileName);
       if (success) {
+        triggerWizardDispensationEmailOnce(regSafe);
         showToast('Surat Dispensasi berhasil diunduh.', 'success');
       } else {
         handleDownloadDispensationTemplateDoc();
@@ -616,13 +637,18 @@ export const RegistrationWizard: React.FC<Props> = ({
     setIsDownloadingBuktiPdf(true);
     showToast('Menyiapkan berkas Bukti Pendaftaran (PDF)...', 'info');
     try {
+      const e = escapeHtml;
       const regSafe = registrationNumber || application.registration_number || 'SIPMA';
       const fileName = `Bukti_Pendaftaran_${regSafe}.pdf`;
       const success = await downloadElementAsPdf('sipma-print-sheet-wizard', fileName);
       if (success) {
         showToast('Bukti Pendaftaran berhasil diunduh.', 'success');
       } else {
-        const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Bukti Pendaftaran - ${regSafe}</title></head><body><h1>BUKTI PENDAFTARAN RESMI PPDB</h1><p>Nomor Pendaftaran: <b>${regSafe}</b></p><p>Nama Calon Murid: <b>${student?.name}</b></p><p>NIK: ${student?.nik || '-'}</p><p>NISN: ${student?.nisn || '-'}</p><p>Madrasah Tujuan: <b>${effectiveSchool?.school_name || '-'}</b></p><p>Jalur: ${(application?.pathway || 'ZONASI').toUpperCase()}</p></body></html>`;
+        const kopLine1 = effectiveSchool?.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
+        const kopLine2 = effectiveSchool?.kop_header_line2 || 'PANITIA PENERIMAAN MURID BARU (PPDB)';
+        const kopTitle = (effectiveSchool?.kop_title || effectiveSchool?.school_name || 'Madrasah Pilihan').toUpperCase();
+        const kopSub = effectiveSchool?.kop_subtitle || `${effectiveSchool?.address || '-'}${effectiveSchool?.contact_phone ? ` | Telp: ${effectiveSchool.contact_phone}` : ''}`;
+        const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Bukti Pendaftaran - ${e(regSafe)}</title></head><body style="font-family:Arial,sans-serif;"><div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px;"><div style="font-size:10pt;font-weight:bold;">${e(kopLine1)}</div><div style="font-size:10pt;font-weight:bold;">${e(kopLine2)}</div><div style="font-size:14pt;font-weight:bold;">${e(kopTitle)}</div><div style="font-size:9pt;">${e(kopSub)}</div></div><h2 style="text-align:center;">BUKTI PENDAFTARAN RESMI PPDB</h2><p>Nomor Pendaftaran: <b>${e(regSafe)}</b></p><p>Nama Calon Murid: <b>${e(student?.name)}</b></p><p>NIK: ${e(student?.nik || '-')}</p><p>NISN: ${e(student?.nisn || '-')}</p><p>Madrasah Tujuan: <b>${e(effectiveSchool?.school_name || '-')}</b></p><p>Jalur: ${e((application?.pathway || 'ZONASI').toUpperCase())}</p></body></html>`;
         const blob = new Blob([docHtml], { type: 'application/msword;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2123,11 +2149,78 @@ export const RegistrationWizard: React.FC<Props> = ({
         {/* ================= STEP 4: ALAMAT DOMISILI ================= */}
         {currentStep === 4 && (
           <div className="space-y-6">
-            <div className="border-b border-slate-200 pb-3">
-              <h3 className="text-lg font-bold text-slate-900">Step 4: Alamat Domisili Sesuai KK</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Alamat ini menjadi rujukan resmi validasi dokumen Kartu Keluarga untuk sistem zonasi.
-              </p>
+            <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Step 4: Alamat Domisili Sesuai KK</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Alamat ini menjadi rujukan resmi validasi dokumen Kartu Keluarga untuk sistem zonasi.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isLocatingStep4}
+                onClick={() => {
+                  if (!navigator.geolocation) {
+                    showAlert('Geolokasi Tidak Didukung', 'Browser Anda tidak mendukung deteksi lokasi GPS.', 'warning');
+                    return;
+                  }
+                  setIsLocatingStep4(true);
+                  navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                      const lat = pos.coords.latitude;
+                      const lng = pos.coords.longitude;
+                      const details = await reverseGeocodeDetailed(lat, lng);
+                      const nextAddr: AddressData = {
+                        ...address,
+                        street_address: details.streetAddress || details.displayName || address.street_address,
+                        village: details.village || address.village,
+                        district: details.district || address.district,
+                        city: details.city || address.city,
+                        province: details.province || address.province,
+                        postal_code: details.postalCode || address.postal_code,
+                      };
+                      setAddress(nextAddr);
+                      storageService.saveAddressData(activeRegNumber, nextAddr);
+
+                      if (application) {
+                        const dist = calculateHaversineDistance(lat, lng, effectiveSchool.latitude, effectiveSchool.longitude);
+                        const compliant = checkZoningCompliance(dist, effectiveSchool.zoning_radius_km);
+                        const updatedApp: Application = {
+                          ...application,
+                          latitude: lat,
+                          longitude: lng,
+                          distance_km: dist,
+                          max_distance_km: effectiveSchool.zoning_radius_km,
+                          zoning_status: compliant ? 'memenuhi' : 'tidak_memenuhi',
+                        };
+                        setApplication(updatedApp);
+                        storageService.saveApplication(updatedApp);
+                      }
+
+                      setIsLocatingStep4(false);
+                      showToast(
+                        details.streetAddress || details.city
+                          ? `Alamat & titik lokasi otomatis terisi: ${details.streetAddress || details.displayName}`
+                          : 'Titik lokasi sekarang & alamat berhasil terdeteksi!',
+                        'success'
+                      );
+                    },
+                    () => {
+                      setIsLocatingStep4(false);
+                      showAlert(
+                        'Izin Lokasi Diperlukan',
+                        'Gagal mengakses GPS perangkat. Pastikan izin lokasi pada browser diaktifkan.',
+                        'error'
+                      );
+                    },
+                    { enableHighAccuracy: true, timeout: 12000 }
+                  );
+                }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                <Navigation className={`w-4 h-4 text-emerald-600 ${isLocatingStep4 ? 'animate-spin' : ''}`} />
+                <span>{isLocatingStep4 ? 'Mendeteksi Alamat...' : 'Gunakan Lokasi Sekarang'}</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -2281,7 +2374,7 @@ export const RegistrationWizard: React.FC<Props> = ({
               school={effectiveSchool}
               initialLat={application.latitude}
               initialLng={application.longitude}
-              onLocationChange={(lat, lng, dist, isCompliant) => {
+              onLocationChange={(lat, lng, dist, isCompliant, _detectedAddrStr, details: DetailedGeoAddress | undefined, isUserTriggered?: boolean) => {
                 if (application) {
                   const updated: Application = {
                     ...application,
@@ -2293,6 +2386,19 @@ export const RegistrationWizard: React.FC<Props> = ({
                   };
                   setApplication(updated);
                   storageService.saveApplication(updated);
+                }
+                if (isUserTriggered && details) {
+                  const nextAddr: AddressData = {
+                    ...address,
+                    street_address: details.streetAddress || details.displayName || address.street_address,
+                    village: details.village || address.village,
+                    district: details.district || address.district,
+                    city: details.city || address.city,
+                    province: details.province || address.province,
+                    postal_code: details.postalCode || address.postal_code,
+                  };
+                  setAddress(nextAddr);
+                  storageService.saveAddressData(activeRegNumber, nextAddr);
                 }
               }}
             />

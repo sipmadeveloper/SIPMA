@@ -604,14 +604,8 @@ export default function App() {
 
   // System settings
   const handleSaveSettings = (newSettings: SystemSettings) => {
-    showLoading('Menyimpan konfigurasi sistem...', 'Menyimpan konfigurasi sistem ke basis data server...', 'save');
-    setTimeout(() => {
-      storageService.saveSettings(newSettings);
-      setSettings(newSettings);
-      refreshData();
-      hideLoading();
-      showToast('Pengaturan sistem dan database berhasil disimpan!', 'success');
-    }, 400);
+    setSettings(newSettings);
+    refreshData();
   };
 
   // Export Excel (.xlsx) rapi & terstruktur
@@ -727,10 +721,8 @@ export default function App() {
   const sidebarStats: SidebarStats = useMemo(() => {
     const currentSchoolId = currentSchool?.school_id || currentUser?.school_id;
     const schoolApps = applications.filter((a) => a.school_id === currentSchoolId);
-    const schoolDocs = documents.filter((d) => {
-      const app = applications.find((a) => a.registration_number === d.registration_number);
-      return app?.school_id === currentSchoolId;
-    });
+    const schoolAppRegSet = new Set(schoolApps.map((a) => a.registration_number));
+    const schoolDocs = documents.filter((d) => schoolAppRegSet.has(d.registration_number));
     const allUsers = storageService.getUsers();
     const schoolOperators = allUsers.filter(
       (u) => u.school_id === currentSchoolId && (u.role === 'operator_sekolah' || u.role === 'admin_sekolah')

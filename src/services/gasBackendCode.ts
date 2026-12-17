@@ -172,7 +172,8 @@ var DB_SCHEMA = {
     "level", "address", "village", "district", "city", "province", 
     "latitude", "longitude", "zoning_radius_km", "quota_total", 
     "quota_zonasi", "quota_afirmasi", "quota_prestasi", "quota_mutasi", 
-    "status", "principal_name", "contact_phone", "contact_email", "logo_url"
+    "status", "principal_name", "contact_phone", "contact_email", "logo_url",
+    "kop_header_line1", "kop_header_line2", "kop_title", "kop_subtitle", "kop_meta"
   ],
   "Settings": [
     "setting_key", "setting_value", "description", "updated_at"
@@ -600,7 +601,8 @@ function handleSyncAllData(payload) {
         sch.level || "MA", sch.address || "", sch.village || "", sch.district || "", sch.city || "", sch.province || "",
         sch.latitude || 0, sch.longitude || 0, sch.zoning_radius_km || 5.0, sch.quota_total || 0,
         sch.quota_zonasi || 0, sch.quota_afirmasi || 0, sch.quota_prestasi || 0, sch.quota_mutasi || 0,
-        sch.status || "active", sch.principal_name || "", formatPhoneForSheetGAS(sch.contact_phone), sch.contact_email || "", sch.logo_url || ""
+        sch.status || "active", sch.principal_name || "", formatPhoneForSheetGAS(sch.contact_phone), sch.contact_email || "", sch.logo_url || "",
+        sch.kop_header_line1 || "", sch.kop_header_line2 || "", sch.kop_title || "", sch.kop_subtitle || "", sch.kop_meta || ""
       ];
     }));
   }
@@ -2064,9 +2066,12 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   var schoolPhone = (data.school_phone || schoolInfo.school_phone || "").trim();
   var schoolAddress = (data.school_address || schoolInfo.school_address || "").trim();
 
-  // Validasi email penerima
-  if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
-    return { success: false, message: "Alamat email penerima tidak valid: " + email };
+  // Validasi email penerima (siswa & madrasah tujuan diproses independen agar tetap terkirim ke sekolah jika email siswa kosong)
+  var hasValidStudentEmail = !!(email && email.indexOf("@") > -1 && email.indexOf(".") > -1);
+  var hasValidSchoolEmail = !!(schoolEmail && schoolEmail.indexOf("@") > -1 && schoolEmail.indexOf(".") > -1);
+
+  if (!hasValidStudentEmail && !hasValidSchoolEmail) {
+    return { success: false, message: "Alamat email penerima (siswa maupun madrasah) tidak valid." };
   }
 
   var subject = "";
@@ -2075,27 +2080,34 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   var headline = "";
   var detailHtml = "";
 
+  var safeStudentName = escapeHtmlGAS(studentName);
+  var safeRegNumber = escapeHtmlGAS(regNumber);
+  var safeSchoolName = escapeHtmlGAS(schoolName);
+  var safeNotes = escapeHtmlGAS(notes);
+  var safeTitle = escapeHtmlGAS(data.title || "");
+  var safeAnnouncementContent = escapeHtmlGAS(data.announcement_content || "");
+
   // 1. TAHAP PENDAFTARAN BERHASIL DISERAHKAN
   if (eventType === "registration_submitted" || eventType === "submission") {
     subject = "[PPDB " + schoolName + "] Bukti Pengajuan Pendaftaran: " + studentName + " (" + regNumber + ")";
     statusBadge = "PENDAFTARAN BERHASIL DIAJUKAN";
     badgeColor = "#059669"; // Emerald
-    headline = "Formulir pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + schoolName + ".";
+    headline = "Formulir pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + safeSchoolName + ".";
     detailHtml = "<p>Data biodata diri, data orang tua/wali, titik lokasi tempat tinggal, serta dokumen berkas persyaratan Anda telah tercatat di sistem panitia pemeriksa.</p>" +
       "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:14px;margin:14px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
-      "<b>Langkah Selanjutnya:</b> Panitia PPDB " + schoolName + " akan memverifikasi kelengkapan dan keabsahan berkas yang Anda unggah. Pantau status berkas secara berkala melalui akun portal pendaftaran Anda." +
+      "<b>Langkah Selanjutnya:</b> Panitia PPDB " + safeSchoolName + " akan memverifikasi kelengkapan dan keabsahan berkas yang Anda unggah. Pantau status berkas secara berkala melalui akun portal pendaftaran Anda." +
       "</div>" +
-      "<p style='margin-top:10px;'>Nomor registrasi resmi Anda: <b>" + regNumber + "</b>.</p>";
+      "<p style='margin-top:10px;'>Nomor registrasi resmi Anda: <b>" + safeRegNumber + "</b>.</p>";
   }
   // 1b. TAHAP PERBAIKAN BERKAS DISERAHKAN ULANG
   else if (eventType === "revision_submitted") {
     subject = "[PPDB " + schoolName + "] Bukti Penyerahan Berkas Perbaikan: " + studentName + " (" + regNumber + ")";
     statusBadge = "BERKAS PERBAIKAN DITERIMA";
     badgeColor = "#2563eb"; // Blue
-    headline = "Perbaikan berkas dan data pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + schoolName + ".";
+    headline = "Perbaikan berkas dan data pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + safeSchoolName + ".";
     detailHtml = "<p>Dokumen revisi yang Anda unggah telah tercatat di sistem dan masuk kembali ke antrean verifikasi panitia pemeriksa.</p>" +
       "<div style='background-color:#eff6ff;border-left:4px solid #3b82f6;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#1e40af;'>" +
-      "<b>Status Saat Ini:</b> Menunggu peninjauan ulang oleh Panitia PPDB " + schoolName + ". Anda akan menerima email notifikasi segera setelah berkas selesai diverifikasi." +
+      "<b>Status Saat Ini:</b> Menunggu peninjauan ulang oleh Panitia PPDB " + safeSchoolName + ". Anda akan menerima email notifikasi segera setelah berkas selesai diverifikasi." +
       "</div>";
   }
   // 2. TAHAP VERIFIKASI BERKAS
@@ -2104,7 +2116,7 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       subject = "[PPDB " + schoolName + "] Hasil Verifikasi Berkas: Terverifikasi (Lengkap) - " + studentName + " (" + regNumber + ")";
       statusBadge = "BERKAS TERVERIFIKASI (VALID)";
       badgeColor = "#059669"; // Emerald
-      headline = "Kabar Baik: Seluruh berkas persyaratan pendaftaran Anda telah selesai diverifikasi oleh Panitia PPDB " + schoolName + ".";
+      headline = "Kabar Baik: Seluruh berkas persyaratan pendaftaran Anda telah selesai diverifikasi oleh Panitia PPDB " + safeSchoolName + ".";
       detailHtml = "<p>Seluruh dokumen dan berkas persyaratan yang Anda unggah telah diperiksa oleh panitia dan dinyatakan <b>LENGKAP, VALID & MEMENUHI SYARAT</b>.</p>" +
         "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
         "<b>Tahap Berikutnya:</b> Nama calon peserta didik kini secara resmi masuk ke tahap perangkingan dan seleksi penerimaan murid baru sesuai kuota jalur yang dipilih." +
@@ -2114,9 +2126,9 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       statusBadge = "PERLU PERBAIKAN BERKAS";
       badgeColor = "#d97706"; // Amber
       headline = "Perhatian: Terdapat berkas pendaftaran yang memerlukan perbaikan dari Anda.";
-      detailHtml = "<p>Panitia pemeriksa berkas di <b>" + schoolName + "</b> memberikan catatan pada dokumen pendaftaran:</p>" +
+      detailHtml = "<p>Panitia pemeriksa berkas di <b>" + safeSchoolName + "</b> memberikan catatan pada dokumen pendaftaran:</p>" +
         "<div style='background-color:#fef3c7;border-left:4px solid #f59e0b;padding:14px;margin:12px 0;border-radius:6px;font-size:14px;color:#92400e;line-height:1.5;'>" +
-        "<b>Catatan Panitia:</b><br/>" + (notes || "Mohon periksa kembali kelengkapan dokumen dan unggah berkas pengganti yang lebih jelas.") +
+        "<b>Catatan Panitia:</b><br/>" + (safeNotes || "Mohon periksa kembali kelengkapan dokumen dan unggah berkas pengganti yang lebih jelas.") +
         "</div>" +
         "<p><b>Tindakan Diperlukan:</b> Akses formulir pendaftaran Anda pada portal SIPMA, masuk ke menu unggah dokumen, lalu klik tombol <b>Ganti File</b> untuk mengunggah dokumen revisi agar pendaftaran Anda dapat segera disetujui.</p>";
     } else if (newStatus === "ditolak") {
@@ -2124,11 +2136,17 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       statusBadge = "BERKAS DITOLAK";
       badgeColor = "#dc2626"; // Red
       headline = "Pemberitahuan hasil pemeriksaan berkas persyaratan administrasi pendaftaran.";
-      detailHtml = "<p>Mohon maaf, berdasarkan verifikasi panitia di <b>" + schoolName + "</b>, berkas persyaratan yang diajukan belum dapat kami terima dengan catatan:</p>" +
+      detailHtml = "<p>Mohon maaf, berdasarkan verifikasi panitia di <b>" + safeSchoolName + "</b>, berkas persyaratan yang diajukan belum dapat kami terima dengan catatan:</p>" +
         "<div style='background-color:#fee2e2;border-left:4px solid #ef4444;padding:12px;margin:12px 0;border-radius:6px;font-size:14px;color:#991b1b;'>" +
-        "<b>Alasan Penolakan:</b> " + (notes || "Tidak memenuhi ketentuan kriteria administrasi yang dipersyaratkan.") +
+        "<b>Alasan Penolakan:</b> " + (safeNotes || "Tidak memenuhi ketentuan kriteria administrasi yang dipersyaratkan.") +
         "</div>" +
         "<p>Akun pendaftaran Anda telah dibuka kembali. Anda dapat memperbaiki data atau memilih madrasah alternatif lain yang sesuai melalui portal SIPMA.</p>";
+    } else {
+      subject = "[PPDB " + schoolName + "] Status Verifikasi: Menunggu Pemeriksaan - " + studentName + " (" + regNumber + ")";
+      statusBadge = "MENUNGGU VERIFIKASI BERKAS";
+      badgeColor = "#64748b";
+      headline = "Status verifikasi berkas pendaftaran Anda saat ini dalam antrean pemeriksaan Panitia PPDB " + safeSchoolName + ".";
+      detailHtml = "<p>" + (safeNotes || "Berkas Anda sedang dalam antrean peninjauan panitia pemeriksa.") + "</p>";
     }
   }
   // 3. TAHAP SELEKSI AKHIR & KELULUSAN
@@ -2140,19 +2158,19 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       headline = "Alhamdulillah! Anda secara resmi dinyatakan LULUS dalam seleksi penerimaan murid baru.";
       detailHtml = "<p>Panitia PPDB mengumumkan bahwa calon peserta didik:</p>" +
         "<div style='background-color:#ecfdf5;border:1px solid #a7f3d0;padding:14px 16px;border-radius:8px;margin:12px 0;font-size:14px;color:#065f46;'>" +
-        "Nama Calon Murid: <b>" + studentName + "</b><br/>" +
-        "Nomor Registrasi: <b>" + regNumber + "</b><br/>" +
-        "Madrasah Diterima: <b>" + schoolName + "</b>" +
-        (pathway ? ("<br/>Jalur: <b>" + pathway.toUpperCase() + "</b>") : "") +
+        "Nama Calon Murid: <b>" + safeStudentName + "</b><br/>" +
+        "Nomor Registrasi: <b>" + safeRegNumber + "</b><br/>" +
+        "Madrasah Diterima: <b>" + safeSchoolName + "</b>" +
+        (pathway ? ("<br/>Jalur: <b>" + escapeHtmlGAS(pathway.toUpperCase()) + "</b>") : "") +
         "</div>" +
-        "<p><b>Instruksi Daftar Ulang:</b> Silakan masuk ke akun portal SIPMA Anda untuk mengunduh dan mencetak <b>Bukti Tanda Lulus Seleksi</b> serta melihat jadwal pelaksanaan daftar ulang di " + schoolName + ".</p>";
+        "<p><b>Instruksi Daftar Ulang:</b> Silakan masuk ke akun portal SIPMA Anda untuk mengunduh dan mencetak <b>Bukti Tanda Lulus Seleksi</b> serta melihat jadwal pelaksanaan daftar ulang di " + safeSchoolName + ".</p>";
     } else if (newStatus === "tidak_lulus") {
       subject = "[PPDB " + schoolName + "] Pengumuman Hasil Seleksi: Belum Masuk Kuota - " + studentName + " (" + regNumber + ")";
       statusBadge = "TIDAK LULUS SELEKSI";
       badgeColor = "#64748b"; // Slate
       headline = "Pengumuman Hasil Seleksi Akhir PPDB Madrasah.";
-      detailHtml = "<p>Terima kasih atas partisipasi Anda dalam proses seleksi penerimaan murid baru di <b>" + schoolName + "</b>.</p>" +
-        "<p>Berdasarkan kuota daya tampung dan perangkingan seleksi akhir saat ini, calon peserta didik atas nama <b>" + studentName + "</b> (" + regNumber + ") belum masuk dalam kuota penerimaan di madrasah ini.</p>" +
+      detailHtml = "<p>Terima kasih atas partisipasi Anda dalam proses seleksi penerimaan murid baru di <b>" + safeSchoolName + "</b>.</p>" +
+        "<p>Berdasarkan kuota daya tampung dan perangkingan seleksi akhir saat ini, calon peserta didik atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") belum masuk dalam kuota penerimaan di madrasah ini.</p>" +
         "<div style='background-color:#f1f5f9;border-left:4px solid #64748b;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#334155;'>" +
         "<b>Rekomendasi Lanjutan:</b> Sistem SIPMA menyediakan fitur pencarian madrasah alternatif terdekat yang masih memiliki sisa kuota. Silakan login ke portal SIPMA untuk melihat pilihan rekomendasi madrasah lain." +
         "</div>";
@@ -2161,8 +2179,14 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       statusBadge = "STATUS CADANGAN (WAITING LIST)";
       badgeColor = "#d97706"; // Amber
       headline = "Status Seleksi: Anda Masuk Daftar Cadangan / Waiting List.";
-      detailHtml = "<p>Calon peserta didik atas nama <b>" + studentName + "</b> berada di daftar cadangan kuota penerimaan di <b>" + schoolName + "</b>.</p>" +
+      detailHtml = "<p>Calon peserta didik atas nama <b>" + safeStudentName + "</b> berada di daftar cadangan kuota penerimaan di <b>" + safeSchoolName + "</b>.</p>" +
         "<p>Apabila terdapat peserta utama yang tidak melakukan daftar ulang hingga batas waktu yang ditentukan, panitia akan memanggil peserta dari daftar cadangan sesuai urutan perangkingan.</p>";
+    } else {
+      subject = "[PPDB " + schoolName + "] Status Seleksi: Menunggu Keputusan - " + studentName + " (" + regNumber + ")";
+      statusBadge = "SELEKSI MENUNGGU KEPUTUSAN";
+      badgeColor = "#64748b";
+      headline = "Status seleksi Anda di " + safeSchoolName + " diperbarui menjadi Menunggu Keputusan.";
+      detailHtml = "<p>" + (safeNotes || "Panitia PPDB sedang memproses pemeringkatan dan seleksi akhir sesuai kuota jalur.") + "</p>";
     }
   }
   // 4. PENGUMUMAN RESMI DARI MADRASAH
@@ -2170,9 +2194,9 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     subject = "[PPDB " + schoolName + "] Pengumuman Resmi: " + (data.title || "Pemberitahuan Pendaftar");
     statusBadge = "PENGUMUMAN RESMI";
     badgeColor = "#2563eb"; // Blue
-    headline = data.title || ("Pemberitahuan Resmi dari Panitia PPDB " + schoolName);
+    headline = safeTitle || ("Pemberitahuan Resmi dari Panitia PPDB " + safeSchoolName);
     detailHtml = "<div style='background-color:#eff6ff;border-left:4px solid #3b82f6;padding:14px;margin:12px 0;border-radius:6px;font-size:14px;color:#1e40af;line-height:1.6;'>" +
-      (notes || data.announcement_content || "Terdapat pengumuman resmi terbaru terkait pelaksanaan PPDB di madrasah pilihan Anda.") +
+      (safeNotes || safeAnnouncementContent || "Terdapat pengumuman resmi terbaru terkait pelaksanaan PPDB di madrasah pilihan Anda.") +
       "</div>" +
       "<p>Informasi selengkapnya dapat dilihat langsung pada papan pengumuman di portal SIPMA.</p>";
   }
@@ -2182,9 +2206,9 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     statusBadge = "BERKAS DIALIHKAN";
     badgeColor = "#7c3aed"; // Purple
     headline = "Berkas pendaftaran Anda telah berhasil dialihkan ke madrasah tujuan baru.";
-    detailHtml = "<p>Pendaftaran Anda atas nama <b>" + studentName + "</b> (" + regNumber + ") telah dialihkan ke <b>" + schoolName + "</b>.</p>" +
+    detailHtml = "<p>Pendaftaran Anda atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") telah dialihkan ke <b>" + safeSchoolName + "</b>.</p>" +
       "<div style='background-color:#f5f3ff;border-left:4px solid #8b5cf6;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#5b21b6;'>" +
-      (notes || "Berkas pendaftaran siap ditinjau oleh Panitia PPDB madrasah tujuan baru.") +
+      (safeNotes || "Berkas pendaftaran siap ditinjau oleh Panitia PPDB madrasah tujuan baru.") +
       "</div>";
   }
   // 6. PENERBITAN SURAT BUKTI KELULUSAN / TANDA DITERIMA
@@ -2192,21 +2216,21 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     subject = "[PPDB " + schoolName + "] Surat Tanda Diterima Resmi: " + studentName + " (" + regNumber + ")";
     statusBadge = "SURAT BUKTI DITERIMA RESMI";
     badgeColor = "#059669"; // Emerald
-    headline = "Surat Tanda Diterima resmi calon murid baru telah diterbitkan oleh Panitia PPDB " + schoolName + ".";
-    detailHtml = "<p>Dokumen Surat Keputusan Penerimaan Murid Baru atas nama <b>" + studentName + "</b> (" + regNumber + ") dengan verifikasi QR-Code resmi telah siap.</p>" +
+    headline = "Surat Tanda Diterima resmi calon murid baru telah diterbitkan oleh Panitia PPDB " + safeSchoolName + ".";
+    detailHtml = "<p>Dokumen Surat Keputusan Penerimaan Murid Baru atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") dengan verifikasi QR-Code resmi telah siap.</p>" +
       "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
-      (notes || "Silakan login ke portal SIPMA untuk mengunduh dan mencetak dokumen Tanda Bukti Diterima resmi sebagai syarat daftar ulang.") +
+      (safeNotes || "Silakan login ke portal SIPMA untuk mengunduh dan mencetak dokumen Tanda Bukti Diterima resmi sebagai syarat daftar ulang.") +
       "</div>";
   }
   // 7. SURAT DISPENSASI RESMI
   else if (eventType === "dispensation_letter") {
-    subject = "[PPDB " + schoolName + "] Surat Dispensasi Pendaftaran Disetujui: " + studentName + " (" + regNumber + ")";
+    subject = "[PPDB " + schoolName + "] Surat Dispensasi Pendaftaran: " + studentName + " (" + regNumber + ")";
     statusBadge = "SURAT DISPENSASI RESMI";
     badgeColor = "#d97706"; // Amber
-    headline = "Surat dispensasi resmi telah disetujui dan diterbitkan oleh Panitia PPDB " + schoolName + ".";
-    detailHtml = "<p>Permohonan dispensasi untuk pendaftaran atas nama <b>" + studentName + "</b> (" + regNumber + ") telah diverifikasi dan disetujui panitia.</p>" +
+    headline = "Surat dispensasi resmi untuk pendaftaran di PPDB " + safeSchoolName + " telah diterbitkan/diproses.";
+    detailHtml = "<p>Permohonan dispensasi untuk pendaftaran atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") telah tercatat pada sistem panitia.</p>" +
       "<div style='background-color:#fef3c7;border-left:4px solid #f59e0b;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#92400e;'>" +
-      (notes || "Surat dispensasi telah tercatat dalam sistem dan dapat diunduh pada portal SIPMA.") +
+      (safeNotes || "Surat dispensasi telah tercatat dalam sistem dan dapat diunduh pada portal SIPMA.") +
       "</div>";
   }
   // 8. RESET PASSWORD / INFORMASI AKUN
@@ -2214,10 +2238,10 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     subject = "[PPDB " + schoolName + "] Informasi Kredensial & Reset Kata Sandi Akun - " + studentName + " (" + regNumber + ")";
     statusBadge = "KATA SANDI AKUN DIPERBARUI";
     badgeColor = "#2563eb"; // Blue
-    headline = "Kata sandi akun portal pendaftaran Anda telah berhasil diperbarui oleh Panitia PPDB " + schoolName + ".";
+    headline = "Kata sandi akun portal pendaftaran Anda telah berhasil diperbarui oleh Panitia PPDB " + safeSchoolName + ".";
     detailHtml = "<p>Berikut adalah informasi pembaruan akun pendaftaran Anda:</p>" +
       "<div style='background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin:12px 0;font-size:14px;color:#1e40af;'>" +
-      (notes || "Silakan login ke portal SIPMA dengan kata sandi baru Anda dan simpan dengan aman.") +
+      (safeNotes || "Silakan login ke portal SIPMA dengan kata sandi baru Anda dan simpan dengan aman.") +
       "</div>" +
       "<p style='font-size:13px;color:#64748b;'>Demi keamanan akun Anda, segera ganti kata sandi setelah berhasil login.</p>";
   }
@@ -2227,7 +2251,7 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     subject = "[PPDB " + schoolName + "] Pemberitahuan Pendaftaran - " + studentName + " (" + regNumber + ")";
     statusBadge = (newStatus || "PEMBERITAHUAN").toUpperCase();
     headline = "Terdapat pembaruan status pendaftaran Anda di sistem SIPMA.";
-    detailHtml = "<p>" + (notes || "Silakan cek akun portal pendaftaran Anda untuk informasi lebih lengkap.") + "</p>";
+    detailHtml = "<p>" + (safeNotes || "Silakan cek akun portal pendaftaran Anda untuk informasi lebih lengkap.") + "</p>";
   }
 
   var htmlBody = buildNotificationEmailHtml({
@@ -2247,125 +2271,179 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   });
 
   // Plain-text alternative (Anti-Spam standard: avoids MIME_HTML_ONLY penalty)
-  var plainTextBody = (appName || "SIPMA PPDB Madrasah") + "\\n" +
-    "Panitia PPDB: " + schoolName + "\\n\\n" +
-    "Yth. " + studentName + " (No. Reg: " + regNumber + ")\\n" +
-    "Status: " + statusBadge + "\\n\\n" +
-    headline + "\\n\\n" +
-    (notes ? ("Catatan Panitia: " + notes + "\\n\\n") : "") +
-    "Jika ada pertanyaan atau ingin menanggapi pesan ini, Anda dapat LANGSUNG MEMBALAS (REPLY) email ini ke panitia di: " + (schoolEmail || "-") + "\\n\\n" +
-    "Untuk informasi selengkapnya, silakan kunjungi portal SIPMA.\\n\\n" +
-    "Panitia Penerimaan Peserta Didik Baru (PPDB)\\n" +
-    schoolName + "\\n" +
-    (schoolAddress ? ("Alamat: " + schoolAddress + "\\n") : "") +
-    (schoolEmail ? ("Email: " + schoolEmail + "\\n") : "") +
-    (schoolPhone ? ("Telp/WA: " + schoolPhone + "\\n") : "");
+  var plainTextBody = (appName || "SIPMA PPDB Madrasah") + "\n" +
+    "Panitia PPDB: " + schoolName + "\n\n" +
+    "Yth. " + studentName + " (No. Reg: " + regNumber + ")\n" +
+    "Status: " + statusBadge + "\n\n" +
+    headline + "\n\n" +
+    (notes ? ("Catatan Panitia: " + notes + "\n\n") : "") +
+    "Jika ada pertanyaan atau ingin menanggapi pesan ini, Anda dapat LANGSUNG MEMBALAS (REPLY) email ini ke panitia di: " + (schoolEmail || "-") + "\n\n" +
+    "Untuk informasi selengkapnya, silakan kunjungi portal SIPMA.\n\n" +
+    "Panitia Penerimaan Peserta Didik Baru (PPDB)\n" +
+    schoolName + "\n" +
+    (schoolAddress ? ("Alamat: " + schoolAddress + "\n") : "") +
+    (schoolEmail ? ("Email: " + schoolEmail + "\n") : "") +
+    (schoolPhone ? ("Telp/WA: " + schoolPhone + "\n") : "");
 
   // Konfigurasi pengirim email:
   // Nama Pengirim: Panitia PPDB [Nama Madrasah]
   // Reply-To: [Email Madrasah yang dipilih saat mendaftar] -> Pendaftar bisa langsung membalas ke email madrasah
   var senderDisplayName = schoolName ? ("Panitia PPDB " + schoolName) : (appName || "SIPMA PPDB Madrasah");
-  var mailOptions = {
-    to: email,
-    subject: subject,
-    body: plainTextBody,
-    htmlBody: htmlBody,
-    name: senderDisplayName
-  };
 
-  if (schoolEmail && schoolEmail.indexOf("@") > -1) {
-    mailOptions.replyTo = schoolEmail;
-    try {
-      var aliases = GmailApp.getAliases();
-      if (aliases && aliases.indexOf(schoolEmail) > -1) {
-        mailOptions.from = schoolEmail;
-      }
-    } catch (aliasErr) {}
-  }
-
-  // Kirim dengan perlindungan error bertingkat (MailApp -> GmailApp -> error safe return)
   var studentSendSuccess = false;
   var studentSendMsg = "";
-  try {
-    MailApp.sendEmail(mailOptions);
-    studentSendSuccess = true;
-    studentSendMsg = "Email notifikasi berhasil dikirim via MailApp ke " + email;
-  } catch (errMail) {
-    try {
-      var gmailOptions = {
-        htmlBody: htmlBody,
-        name: senderDisplayName,
-        replyTo: (schoolEmail && schoolEmail.indexOf("@") > -1) ? schoolEmail : undefined
-      };
+  if (hasValidStudentEmail) {
+    var mailOptions = {
+      to: email,
+      subject: subject,
+      body: plainTextBody,
+      htmlBody: htmlBody,
+      name: senderDisplayName
+    };
+
+    if (hasValidSchoolEmail) {
+      mailOptions.replyTo = schoolEmail;
       try {
-        var gAliases = GmailApp.getAliases();
-        if (schoolEmail && gAliases && gAliases.indexOf(schoolEmail) > -1) {
-          gmailOptions.from = schoolEmail;
+        var aliases = GmailApp.getAliases();
+        if (aliases && aliases.indexOf(schoolEmail) > -1) {
+          mailOptions.from = schoolEmail;
         }
-      } catch (e2) {}
+      } catch (aliasErr) {}
+    }
 
-      GmailApp.sendEmail(email, subject, plainTextBody, gmailOptions);
+    try {
+      MailApp.sendEmail(mailOptions);
       studentSendSuccess = true;
-      studentSendMsg = "Email notifikasi berhasil dikirim via GmailApp ke " + email;
-    } catch (errGmail) {
-      studentSendSuccess = false;
-      studentSendMsg = "Gagal mengirim email: " + (errMail ? errMail.toString() : errGmail ? errGmail.toString() : "Unknown error");
+      studentSendMsg = "Email notifikasi berhasil dikirim via MailApp ke " + email;
+    } catch (errMail) {
+      try {
+        var gmailOptions = {
+          htmlBody: htmlBody,
+          name: senderDisplayName,
+          replyTo: hasValidSchoolEmail ? schoolEmail : undefined
+        };
+        try {
+          var gAliases = GmailApp.getAliases();
+          if (hasValidSchoolEmail && gAliases && gAliases.indexOf(schoolEmail) > -1) {
+            gmailOptions.from = schoolEmail;
+          }
+        } catch (e2) {}
+
+        GmailApp.sendEmail(email, subject, plainTextBody, gmailOptions);
+        studentSendSuccess = true;
+        studentSendMsg = "Email notifikasi berhasil dikirim via GmailApp ke " + email;
+      } catch (errGmail) {
+        studentSendSuccess = false;
+        studentSendMsg = "Gagal mengirim email siswa: " + (errMail ? errMail.toString() : errGmail ? errGmail.toString() : "Unknown error");
+      }
     }
+  } else {
+    studentSendMsg = "Email siswa tidak valid/kosong, dilewati";
   }
 
-  // OTOMATIS: Kirim pesan email notifikasi ke email madrasah tujuan saat ada pendaftar baru
+  // OTOMATIS UNTUK SETIAP STATUS: Kirim email notifikasi ke madrasah tujuan untuk SEMUA perubahan status/event
   var schoolAlertResult = null;
-  if ((eventType === "registration_submitted" || eventType === "submission" || data.notify_school === true) && schoolEmail && schoolEmail.indexOf("@") > -1) {
-    try {
-      schoolAlertResult = handleNotifySchoolNewApplicant({
-        registration_number: regNumber,
-        student_name: studentName,
-        student_email: email,
-        pathway: pathway,
-        school_id: data.school_id,
-        school_name: schoolName,
-        school_email: schoolEmail,
-        school_phone: schoolPhone,
-        school_address: schoolAddress,
-        nik: data.nik || "",
-        nisn: data.nisn || "",
-        school_origin: data.school_origin || data.previous_school || "",
-        parent_name: data.parent_name || "",
-        student_phone: data.student_phone || data.phone || "",
-        distance_km: data.distance_km || 0,
-        submission_date: data.submission_date,
-        app_name: appName,
-        app_logo_url: appLogoUrl
-      }, targetSpreadsheetId);
-    } catch (schErr) {
-      Logger.log("Auto notify school error: " + schErr.toString());
+  var shouldNotifySchool = data.notify_school !== false && hasValidSchoolEmail;
+  if (shouldNotifySchool) {
+    if (eventType === "registration_submitted" || eventType === "submission") {
+      try {
+        schoolAlertResult = handleNotifySchoolNewApplicant({
+          registration_number: regNumber,
+          student_name: studentName,
+          student_email: email,
+          pathway: pathway,
+          school_id: data.school_id,
+          school_name: schoolName,
+          school_email: schoolEmail,
+          school_phone: schoolPhone,
+          school_address: schoolAddress,
+          nik: data.nik || "",
+          nisn: data.nisn || "",
+          school_origin: data.school_origin || data.previous_school || "",
+          parent_name: data.parent_name || "",
+          student_phone: data.student_phone || data.phone || "",
+          distance_km: data.distance_km || 0,
+          submission_date: data.submission_date,
+          app_name: appName,
+          app_logo_url: appLogoUrl
+        }, targetSpreadsheetId);
+      } catch (schErr) {
+        Logger.log("Auto notify school new applicant error: " + schErr.toString());
+        schoolAlertResult = { success: false, message: schErr.toString() };
+      }
+    } else {
+      try {
+        var schSubject = "[PPDB Info Status - " + schoolName + "] " + statusBadge + ": " + studentName + " (" + regNumber + ")";
+        var schPlain = "Yth. Kepala Madrasah & Panitia PPDB " + schoolName + ",\n\n" +
+          "Sistem SIPMA mencatat pembaruan status pada pendaftaran calon peserta didik berikut:\n\n" +
+          "- Nomor Registrasi : " + regNumber + "\n" +
+          "- Nama Calon Murid : " + studentName + "\n" +
+          "- Jalur PPDB       : " + (pathway || "-") + "\n" +
+          "- Jenis Aktivitas  : " + eventType + "\n" +
+          "- Status Terbaru   : " + statusBadge + "\n" +
+          (notes ? ("- Catatan / Info   : " + notes + "\n") : "") +
+          (hasValidStudentEmail ? ("- Email Pendaftar  : " + email + "\n") : "") +
+          "\nAnda dapat langsung membalas email ini untuk menghubungi pendaftar atau mengecek Dashboard Admin/Operator Madrasah SIPMA.\n\n" +
+          "--\nPemberitahuan Otomatis " + appName;
+
+        var schHtml = buildSchoolStatusUpdateEmailHtml({
+          appName: appName,
+          appLogoUrl: appLogoUrl,
+          schoolName: schoolName,
+          schoolEmail: schoolEmail,
+          studentName: studentName,
+          studentEmail: email,
+          regNumber: regNumber,
+          pathway: pathway,
+          eventType: eventType,
+          statusBadge: statusBadge,
+          badgeColor: badgeColor,
+          notes: notes || data.announcement_content || "",
+          headline: headline
+        });
+
+        var schMailOpts = {
+          to: schoolEmail,
+          subject: schSubject,
+          body: schPlain,
+          htmlBody: schHtml,
+          name: appName + " - Info Status PPDB"
+        };
+        if (hasValidStudentEmail) {
+          schMailOpts.replyTo = email;
+        }
+        try {
+          MailApp.sendEmail(schMailOpts);
+          schoolAlertResult = { success: true, message: "Notifikasi status dikirim ke madrasah (" + schoolEmail + ") via MailApp", school_email: schoolEmail };
+        } catch (errSchMail) {
+          try {
+            var gOptsSch = {
+              htmlBody: schHtml,
+              name: appName + " - Info Status PPDB"
+            };
+            if (hasValidStudentEmail) gOptsSch.replyTo = email;
+            GmailApp.sendEmail(schoolEmail, schSubject, schPlain, gOptsSch);
+            schoolAlertResult = { success: true, message: "Notifikasi status dikirim ke madrasah (" + schoolEmail + ") via GmailApp", school_email: schoolEmail };
+          } catch (errSchGmail) {
+            schoolAlertResult = { success: false, message: "Gagal kirim email ke madrasah: " + errSchGmail.toString(), school_email: schoolEmail };
+          }
+        }
+      } catch (schStatusErr) {
+        Logger.log("Auto notify school status error: " + schStatusErr.toString());
+        schoolAlertResult = { success: false, message: schStatusErr.toString() };
+      }
     }
   }
 
-  // Jika pendaftar menyerahkan perbaikan berkas, beri tahu panitia madrasah juga
-  if (eventType === "revision_submitted" && schoolEmail && schoolEmail.indexOf("@") > -1) {
-    try {
-      var revSubject = "[PPDB Berkas Revisi Masuk] Penyerahan Berkas Perbaikan: " + studentName + " (" + regNumber + ")";
-      var revPlain = "Yth. Panitia PPDB " + schoolName + ",\\n\\n" +
-        "Calon murid atas nama " + studentName + " (" + regNumber + ") telah menyerahkan perbaikan berkas pendaftaran melalui portal SIPMA.\\n\\n" +
-        "Silakan masuk ke Dashboard Admin/Operator Madrasah SIPMA untuk meninjau dan memverifikasi berkas perbaikan tersebut.\\n\\n" +
-        (notes ? ("Catatan: " + notes + "\\n\\n") : "") +
-        "Anda dapat langsung membalas email ini untuk berkomunikasi dengan pendaftar di: " + email;
-      var revMail = {
-        to: schoolEmail,
-        subject: revSubject,
-        body: revPlain,
-        name: "SIPMA PPDB - Berkas Revisi",
-        replyTo: (email && email.indexOf("@") > -1) ? email : undefined
-      };
-      try { MailApp.sendEmail(revMail); } catch (eRev) {}
-    } catch (eRev2) {}
-  }
+  var overallSuccess = studentSendSuccess || !!(schoolAlertResult && schoolAlertResult.success);
 
   return {
-    success: studentSendSuccess,
+    success: overallSuccess,
     message: studentSendMsg + (schoolAlertResult ? " | Notifikasi madrasah: " + schoolAlertResult.message : ""),
     recipient: email,
+    school_recipient: schoolEmail,
+    student_sent: studentSendSuccess,
+    school_sent: !!(schoolAlertResult && schoolAlertResult.success),
     sender_name: senderDisplayName,
     sender_email: schoolEmail || "default",
     status: newStatus,
@@ -2373,26 +2451,76 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   };
 }
 
+function escapeHtmlGAS(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildSchoolStatusUpdateEmailHtml(params) {
+  var appName = escapeHtmlGAS(params.appName || "SIPMA PPDB");
+  var appLogoUrl = params.appLogoUrl || "";
+  var schoolName = escapeHtmlGAS(params.schoolName || "Madrasah");
+  var schoolEmail = escapeHtmlGAS(params.schoolEmail || "");
+  var studentName = escapeHtmlGAS(params.studentName || "Calon Murid");
+  var studentEmail = escapeHtmlGAS(params.studentEmail || "-");
+  var regNumber = escapeHtmlGAS(params.regNumber || "-");
+  var pathway = params.pathway ? escapeHtmlGAS(String(params.pathway).toUpperCase()) : "-";
+  var statusBadge = escapeHtmlGAS(params.statusBadge || "PEMBARUAN STATUS");
+  var badgeColor = params.badgeColor || "#059669";
+  var notes = escapeHtmlGAS(params.notes || "-");
+
+  var logoCellHtml = appLogoUrl ?
+    '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + escapeHtmlGAS(appLogoUrl) + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
+    '<td width="56" valign="middle" style="padding-right:16px;"><div style="width:48px;height:48px;border-radius:12px;background-color:#047857;border:2px solid #10b981;color:#ffffff;font-size:22px;font-weight:800;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
+
+  return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Info Status PPDB - ' + schoolName + '</title></head>' +
+    '<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1e293b;">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">' +
+    '<tr><td style="background-color:#065f46;padding:22px 26px;color:#ffffff;"><table width="100%" cellspacing="0" cellpadding="0"><tr>' + logoCellHtml +
+    '<td valign="middle"><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a7f3d0;">Notifikasi Status PPDB untuk Madrasah</div>' +
+    '<h1 style="margin:4px 0 0 0;font-size:20px;font-weight:800;color:#ffffff;">' + appName + '</h1></td></tr></table></td></tr>' +
+    '<tr><td style="padding:24px 26px;">' +
+    '<div style="text-align:center;margin-bottom:18px;"><span style="display:inline-block;padding:8px 18px;border-radius:9999px;font-size:12px;font-weight:800;color:#ffffff;background-color:' + badgeColor + ';">' + statusBadge + '</span></div>' +
+    '<p style="margin:0 0 14px 0;font-size:14px;color:#334155;">Yth. <b>Panitia PPDB ' + schoolName + '</b>,<br/>Sistem mencatat pembaruan status pendaftaran calon peserta didik berikut:</p>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;margin-bottom:16px;">' +
+    '<tr><td width="38%" style="color:#64748b;border-bottom:1px solid #e2e8f0;">No. Registrasi</td><td style="font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + regNumber + '</td></tr>' +
+    '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Nama Calon Murid</td><td style="font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + studentName + '</td></tr>' +
+    '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Jalur PPDB</td><td style="font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + pathway + '</td></tr>' +
+    '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Email Pendaftar</td><td style="font-weight:600;color:#047857;border-bottom:1px solid #e2e8f0;">' + studentEmail + '</td></tr>' +
+    '<tr><td style="color:#64748b;">Catatan / Keterangan</td><td style="color:#334155;">' + notes + '</td></tr>' +
+    '</table>' +
+    '<p style="margin:0;font-size:12px;color:#64748b;">Anda dapat langsung membalas email ini untuk menghubungi pendaftar atau memeriksa detailnya melalui Dashboard Admin Madrasah SIPMA.</p>' +
+    '</td></tr>' +
+    '<tr><td style="background-color:#f8fafc;padding:16px 26px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">Notifikasi Otomatis ' + appName + ' • Terkirim ke ' + schoolEmail + '</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+
 /**
  * Format Template HTML Email Elegan, Rapi, & Kompatibel Semua Email Client
  * Bagian atas menampilkan Nama Aplikasi, Logo Aplikasi, serta Identitas Madrasah Pengirim
  */
 function buildNotificationEmailHtml(params) {
-  var appName = params.appName || "SIPMA";
-  var appLogoUrl = (params.appLogoUrl && params.appLogoUrl.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") === -1) ? params.appLogoUrl : "";
-  var schoolName = params.schoolName || "Madrasah";
-  var schoolEmail = params.schoolEmail || "";
-  var schoolPhone = params.schoolPhone || "";
-  var schoolAddress = params.schoolAddress || "";
-  var studentName = params.studentName || "Calon Murid";
-  var regNumber = params.regNumber || "";
+  var appName = escapeHtmlGAS(params.appName || "SIPMA");
+  var appLogoUrl = (params.appLogoUrl && params.appLogoUrl.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") === -1) ? escapeHtmlGAS(params.appLogoUrl) : "";
+  var schoolName = escapeHtmlGAS(params.schoolName || "Madrasah");
+  var schoolEmail = escapeHtmlGAS(params.schoolEmail || "");
+  var schoolPhone = escapeHtmlGAS(params.schoolPhone || "");
+  var schoolAddress = escapeHtmlGAS(params.schoolAddress || "");
+  var studentName = escapeHtmlGAS(params.studentName || "Calon Murid");
+  var regNumber = escapeHtmlGAS(params.regNumber || "");
   var pathway = params.pathway || "";
-  var statusBadge = params.statusBadge || "PEMBERITAHUAN";
+  var statusBadge = escapeHtmlGAS(params.statusBadge || "PEMBERITAHUAN");
   var badgeColor = params.badgeColor || "#059669";
   var headline = params.headline || "";
   var detailHtml = params.detailHtml || "";
 
-  var pathwayLabel = pathway ? (pathway === 'zonasi' ? 'Zonasi' : pathway === 'afirmasi' ? 'Afirmasi' : pathway === 'prestasi' ? 'Prestasi' : pathway === 'mutasi' ? 'Perpindahan Orang Tua' : pathway) : '-';
+  var pathwayLabel = escapeHtmlGAS(pathway ? (pathway === 'zonasi' ? 'Zonasi' : pathway === 'afirmasi' ? 'Afirmasi' : pathway === 'prestasi' ? 'Prestasi' : pathway === 'mutasi' ? 'Perpindahan Orang Tua' : pathway) : '-');
 
   var logoCellHtml = appLogoUrl ?
     '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
@@ -2678,21 +2806,21 @@ function handleNotifySchoolNewApplicant(data, spreadsheetId) {
  * Format Template HTML Email Khusus Notifikasi Pendaftar Baru untuk Admin/Operator Madrasah
  */
 function buildSchoolAlertEmailHtml(params) {
-  var appName = params.appName || "SIPMA PPDB";
-  var appLogoUrl = params.appLogoUrl || "";
-  var schoolName = params.schoolName || "Madrasah";
-  var targetSchoolEmail = params.targetSchoolEmail || "";
-  var regNum = params.regNum || "";
-  var studentName = params.studentName || "";
-  var studentEmail = params.studentEmail || "";
-  var pathwayName = params.pathwayName || "Zonasi";
-  var nik = params.nik || "-";
-  var nisn = params.nisn || "-";
-  var schoolOrigin = params.schoolOrigin || "-";
-  var parentName = params.parentName || "-";
-  var studentPhone = params.studentPhone || "-";
-  var distanceKm = params.distanceKm || "";
-  var submissionDate = params.submissionDate || "";
+  var appName = escapeHtmlGAS(params.appName || "SIPMA PPDB");
+  var appLogoUrl = escapeHtmlGAS(params.appLogoUrl || "");
+  var schoolName = escapeHtmlGAS(params.schoolName || "Madrasah");
+  var targetSchoolEmail = escapeHtmlGAS(params.targetSchoolEmail || "");
+  var regNum = escapeHtmlGAS(params.regNum || "");
+  var studentName = escapeHtmlGAS(params.studentName || "");
+  var studentEmail = escapeHtmlGAS(params.studentEmail || "");
+  var pathwayName = escapeHtmlGAS(params.pathwayName || "Zonasi");
+  var nik = escapeHtmlGAS(params.nik || "-");
+  var nisn = escapeHtmlGAS(params.nisn || "-");
+  var schoolOrigin = escapeHtmlGAS(params.schoolOrigin || "-");
+  var parentName = escapeHtmlGAS(params.parentName || "-");
+  var studentPhone = escapeHtmlGAS(params.studentPhone || "-");
+  var distanceKm = escapeHtmlGAS(params.distanceKm || "");
+  var submissionDate = escapeHtmlGAS(params.submissionDate || "");
 
   var logoCellHtml = appLogoUrl ?
     '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
@@ -2813,26 +2941,26 @@ function handleVerifyApplication(data, spreadsheetId) {
     }
   }
 
-  // Trigger automated email notification if email is provided
-  if (data.email) {
-    handleSendNotificationEmail({
-      email: data.email,
-      student_name: data.student_name,
-      registration_number: regNum,
-      school_name: data.school_name,
-      school_email: data.school_email,
-      school_phone: data.school_phone,
-      school_address: data.school_address,
-      event_type: "verification",
-      new_status: status,
-      notes: notes,
-      app_name: data.app_name || "SIPMA"
-    }, spreadsheetId);
-  }
+  // Trigger automated email notification (to both student and target school)
+  var mailRes = handleSendNotificationEmail({
+    email: data.email || "",
+    student_name: data.student_name,
+    registration_number: regNum,
+    school_id: data.school_id,
+    school_name: data.school_name,
+    school_email: data.school_email,
+    school_phone: data.school_phone,
+    school_address: data.school_address,
+    event_type: "verification",
+    new_status: status,
+    notes: notes,
+    notify_school: true,
+    app_name: data.app_name || "SIPMA"
+  }, spreadsheetId);
 
   return {
     success: true,
-    message: "Status verifikasi berhasil diperbarui" + (data.email ? " dan notifikasi email terkirim" : "") + "."
+    message: "Status verifikasi berhasil diperbarui" + (mailRes && mailRes.success ? " dan notifikasi email terkirim" : "") + "."
   };
 }
 
@@ -2860,26 +2988,26 @@ function handleProcessSelection(data, spreadsheetId) {
     }
   }
 
-  // Trigger automated email notification if email is provided
-  if (data.email) {
-    handleSendNotificationEmail({
-      email: data.email,
-      student_name: data.student_name,
-      registration_number: regNum,
-      school_name: data.school_name,
-      school_email: data.school_email,
-      school_phone: data.school_phone,
-      school_address: data.school_address,
-      event_type: "selection",
-      new_status: status,
-      notes: data.notes || "",
-      app_name: data.app_name || "SIPMA"
-    }, spreadsheetId);
-  }
+  // Trigger automated email notification (to both student and target school)
+  var selMailRes = handleSendNotificationEmail({
+    email: data.email || "",
+    student_name: data.student_name,
+    registration_number: regNum,
+    school_id: data.school_id,
+    school_name: data.school_name,
+    school_email: data.school_email,
+    school_phone: data.school_phone,
+    school_address: data.school_address,
+    event_type: "selection",
+    new_status: status,
+    notes: data.notes || "",
+    notify_school: true,
+    app_name: data.app_name || "SIPMA"
+  }, spreadsheetId);
 
   return {
     success: true,
-    message: "Status kelulusan berhasil diproses" + (data.email ? " dan notifikasi email terkirim" : "") + "."
+    message: "Status kelulusan berhasil diproses" + (selMailRes && selMailRes.success ? " dan notifikasi email terkirim" : "") + "."
   };
 }
 
@@ -3249,7 +3377,12 @@ function handleSaveSchool(schoolData, spreadsheetId) {
     schoolData.principal_name || "",
     formatPhoneForSheetGAS(schoolData.contact_phone),
     schoolData.contact_email || "",
-    schoolData.logo_url || ""
+    schoolData.logo_url || "",
+    schoolData.kop_header_line1 || "",
+    schoolData.kop_header_line2 || "",
+    schoolData.kop_title || "",
+    schoolData.kop_subtitle || "",
+    schoolData.kop_meta || ""
   ];
 
   if (rowIndex > 0) {

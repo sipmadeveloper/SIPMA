@@ -2,7 +2,32 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import zlib from 'zlib';
 import compression from 'compression';
+
+function isSafeGasUrl(rawUrl?: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const u = new URL(rawUrl.trim());
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    const h = u.hostname.toLowerCase();
+    if (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '::1' ||
+      h === '0.0.0.0' ||
+      h.startsWith('169.254.') ||
+      h.startsWith('10.') ||
+      h.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(h)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const currentDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
 
@@ -405,8 +430,44 @@ export function flushServerDbSync() {
   }
 }
 
+let dbVersion = 1;
+let cachedApiDataJson: string | null = null;
+let cachedApiDataGzip: Buffer | null = null;
+
+function stripRedundantDocBase64(doc: any) {
+  if (!doc || typeof doc !== 'object') return doc;
+  const hasExternalOrDiskRef = Boolean(
+    (doc.local_url && String(doc.local_url).startsWith('/uploads/')) ||
+    (doc.drive_url && String(doc.drive_url).startsWith('http'))
+  );
+  if (hasExternalOrDiskRef && doc.file_data_base64) {
+    const { file_data_base64: _stripped, ...rest } = doc;
+    return rest;
+  }
+  return doc;
+}
+
+// On startup, migrate any legacy base64-heavy document rows if they already have disk/Drive references
+if (serverDb.documents && Array.isArray(serverDb.documents)) {
+  let cleanedCount = 0;
+  serverDb.documents = serverDb.documents.map((d: any) => {
+    const cleaned = stripRedundantDocBase64(d);
+    if (cleaned !== d) cleanedCount++;
+    return cleaned;
+  });
+  if (cleanedCount > 0) {
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(serverDb), 'utf-8');
+    } catch {}
+  }
+}
+
 export function persistServerDb(broadcast: boolean = true) {
   serverDb.last_updated = new Date().toISOString();
+  dbVersion++;
+  cachedApiDataJson = null;
+  cachedApiDataGzip = null;
+
   if (isVercel) {
     try {
       fs.writeFileSync(DB_FILE, JSON.stringify(serverDb), 'utf-8');
@@ -436,7 +497,7 @@ async function parseGasJsonResponse(response: any): Promise<{ isJson: boolean; d
 
 // Helper function to pull full database directly from Google Apps Script
 async function pullDataFromGasDirectly(gasUrl: string, spreadsheetId: string): Promise<{ success: boolean; data?: any; message?: string }> {
-  if (!gasUrl || !gasUrl.startsWith('http')) {
+  if (!isSafeGasUrl(gasUrl)) {
     return { success: false, message: 'URL Google Apps Script tidak valid.' };
   }
 
@@ -496,10 +557,22 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
 
   if (gasData.users && Array.isArray(gasData.users) && gasData.users.length > 0) {
     const existingUsers = serverDb.users || [];
+    const usersById = new Map<string, any>();
+    const usersByEmail = new Map<string, any>();
+    const usersByReg = new Map<string, any>();
+    for (const eu of existingUsers) {
+      if (eu.user_id) usersById.set(eu.user_id, eu);
+      if (eu.email) usersByEmail.set(String(eu.email).toLowerCase(), eu);
+      if (eu.registration_number) usersByReg.set(eu.registration_number, eu);
+    }
+
     serverDb.users = gasData.users
       .filter((u: any) => u.role !== 'calon_murid' || !isDemoStudentRecord(u?.registration_number))
       .map((gu: any) => {
-        const ex = existingUsers.find((eu: any) => eu.user_id === gu.user_id || eu.email === gu.email || (eu.registration_number && eu.registration_number === gu.registration_number));
+        const ex =
+          (gu.user_id && usersById.get(gu.user_id)) ||
+          (gu.email && usersByEmail.get(String(gu.email).toLowerCase())) ||
+          (gu.registration_number && usersByReg.get(gu.registration_number));
         
         // Auto-heal shifted photo_url from created_at if spreadsheet columns were legacy-shifted
         let incomingPhoto = gu.photo_url;
@@ -579,17 +652,22 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
   if (gasData.documents && Array.isArray(gasData.documents)) {
     const cleanGasDocs = gasData.documents.filter((d: any) => !isDemoStudentRecord(d?.registration_number, d?.student_id));
     const existingDocs = serverDb.documents || [];
+    const exById = new Map<string, any>();
+    const exByRegType = new Map<string, any>();
+    for (const ed of existingDocs) {
+      if (ed.document_id) exById.set(ed.document_id, ed);
+      if (ed.registration_number) {
+        exByRegType.set(`${ed.registration_number}__${normalizeDocType(ed.document_type || '')}`, ed);
+      }
+    }
     const mergedDocsMap = new Map<string, any>();
 
     // Put incoming GAS documents into map first (authoritative list from cloud sheets)
     for (const gd of cleanGasDocs) {
       const normType = normalizeDocType(gd.document_type || '');
       const key = gd.document_id || `${gd.registration_number}_${normType}`;
-      const ex = existingDocs.find((ed: any) => 
-        ed.document_id === gd.document_id || 
-        (ed.registration_number === gd.registration_number && normalizeDocType(ed.document_type) === normType)
-      );
-      mergedDocsMap.set(key, {
+      const ex = (gd.document_id && exById.get(gd.document_id)) || exByRegType.get(`${gd.registration_number}__${normType}`);
+      mergedDocsMap.set(key, stripRedundantDocBase64({
         ...ex,
         ...gd,
         document_type: normType,
@@ -598,7 +676,7 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
         drive_file_id: gd.drive_file_id || ex?.drive_file_id || '',
         drive_url: gd.drive_url || ex?.drive_url || '',
         view_url: gd.drive_url || ex?.drive_url || ex?.local_url || gd.local_url || '',
-      });
+      }));
     }
 
     // Only keep local documents if created very recently (< 2 minutes ago) and not yet synced
@@ -609,7 +687,7 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
       if (!mergedDocsMap.has(key)) {
         const uploadTime = ex.upload_time ? new Date(ex.upload_time).getTime() : 0;
         if (now - uploadTime < 120000 && (ex.file_data_base64 || ex.local_url)) {
-          mergedDocsMap.set(key, ex);
+          mergedDocsMap.set(key, stripRedundantDocBase64(ex));
         } else {
           // Document was removed in cloud/Drive, clean local disk and RAM caches
           if (ex.drive_file_id || ex.local_url) {
@@ -624,9 +702,16 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
   }
   if (gasData.schools && Array.isArray(gasData.schools) && gasData.schools.length > 0) {
     const existingSchools = serverDb.schools || [];
+    const schById = new Map<string, any>();
+    const schByCode = new Map<string, any>();
+    for (const s of existingSchools) {
+      if (s.school_id) schById.set(s.school_id, s);
+      if (s.school_code) schByCode.set(s.school_code, s);
+    }
     serverDb.schools = gasData.schools.map((gs: any) => {
-      const ex = existingSchools.find((s: any) => s.school_id === gs.school_id || s.school_code === gs.school_code);
+      const ex = (gs.school_id && schById.get(gs.school_id)) || (gs.school_code && schByCode.get(gs.school_code));
       return {
+        ...ex,
         ...gs,
         logo_url: gs.logo_url !== undefined ? gs.logo_url : (ex?.logo_url || ''),
       };
@@ -652,9 +737,23 @@ function mergeGasDataIntoServerDb(gasData: any): boolean {
     if (finalLogo === DEPRECATED_OLD_LOGO) {
       finalLogo = '';
     }
-    serverDb.settings = { 
-      ...serverDb.settings, 
+
+    const curGasUrl = String(serverDb.settings?.gas_web_app_url || '').trim();
+    const curSsId = String(serverDb.settings?.spreadsheet_id || '').trim();
+    const curDriveId = String(serverDb.settings?.drive_root_folder_id || '').trim();
+
+    serverDb.settings = {
+      ...serverDb.settings,
       ...gasData.settings,
+      gas_web_app_url: curGasUrl.startsWith('http') ? curGasUrl : (gasData.settings.gas_web_app_url || curGasUrl),
+      spreadsheet_id:
+        curSsId && !curSsId.includes('SampleID') && !curSsId.includes('MASUKKAN')
+          ? curSsId
+          : (gasData.settings.spreadsheet_id || curSsId),
+      drive_root_folder_id:
+        curDriveId && !curDriveId.includes('SampleStorage') && !curDriveId.includes('MASUKKAN')
+          ? curDriveId
+          : (gasData.settings.drive_root_folder_id || curDriveId),
       app_logo: finalLogo,
     };
     mutated = true;
@@ -1128,21 +1227,41 @@ app.post('/api/settings', async (req: Request, res: Response) => {
         newSettings.open_new_academic_year === true ||
         (incomingYear && oldYear && String(incomingYear).trim() !== String(oldYear).trim());
 
+      const sanitizedIncoming = { ...newSettings };
+      if (typeof sanitizedIncoming.gas_web_app_url === 'string') {
+        sanitizedIncoming.gas_web_app_url = sanitizedIncoming.gas_web_app_url.trim();
+      }
+      if (typeof sanitizedIncoming.spreadsheet_id === 'string') {
+        sanitizedIncoming.spreadsheet_id = sanitizedIncoming.spreadsheet_id.trim();
+      }
+      if (typeof sanitizedIncoming.drive_root_folder_id === 'string') {
+        sanitizedIncoming.drive_root_folder_id = sanitizedIncoming.drive_root_folder_id.trim();
+      }
+
       if (isNewYearRollover) {
+        // Persist updated endpoint / non-year settings before executing rollover
+        const { application_year: _yr, academic_year_label: _lbl, open_new_academic_year: _open, ...restSettings } = sanitizedIncoming;
+        serverDb.settings = {
+          ...serverDb.settings,
+          ...restSettings,
+        };
         const rolloverResult = await executeAcademicYearRollover(
           incomingYear || oldYear || '2027',
-          newSettings.academic_year_label
+          sanitizedIncoming.academic_year_label
         );
         return res.json(rolloverResult);
       }
 
       serverDb.settings = {
         ...serverDb.settings,
-        ...newSettings,
+        ...sanitizedIncoming,
+        config_updated_at: new Date().toISOString(),
       };
+      // Prevent immediate background GAS pull from reverting newly edited settings
+      lastGasPullTimestamp = Date.now();
       persistServerDb();
 
-      // Forward new settings to GAS
+      // Forward new settings to GAS asynchronously
       forwardSyncAllToGas().catch(() => {});
 
       res.json({
@@ -1172,37 +1291,52 @@ app.post('/api/settings/open-new-academic-year', async (req: Request, res: Respo
   }
 });
 
-// 3. Global Data Sync (Shared database state for multi-device sync)
+// 3. Global Data Sync (Shared database state for multi-device sync - ultra-fast pre-serialized & pre-gzipped RAM cache)
 app.get('/api/data', async (req: Request, res: Response) => {
   const forcePull = req.query.force_pull_gas === 'true';
 
   // Always handle pull non-blockingly in the background so API responds in <2ms
   checkAndAutoPullFromGas(forcePull).catch(() => {});
 
-  const etag = `"${serverDb.last_updated || 'initial'}"`;
+  const etag = `"v-${dbVersion}"`;
   res.setHeader('ETag', etag);
   res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.setHeader('Vary', 'Accept-Encoding');
   if (req.headers['if-none-match'] === etag && !forcePull) {
     return res.status(304).end();
   }
 
-  res.json({
-    success: true,
-    data: {
-      settings: serverDb.settings,
-      users: serverDb.users,
-      students: serverDb.students,
-      parents: serverDb.parents,
-      school_origins: serverDb.school_origins,
-      addresses: serverDb.addresses,
-      applications: serverDb.applications,
-      documents: serverDb.documents,
-      schools: serverDb.schools,
-      announcements: serverDb.announcements,
-      audit_logs: serverDb.audit_logs,
-      last_updated: serverDb.last_updated,
-    },
-  });
+  if (!cachedApiDataJson) {
+    const compactDocs = (serverDb.documents || []).map(stripRedundantDocBase64);
+    cachedApiDataJson = JSON.stringify({
+      success: true,
+      data: {
+        settings: serverDb.settings,
+        users: serverDb.users,
+        students: serverDb.students,
+        parents: serverDb.parents,
+        school_origins: serverDb.school_origins,
+        addresses: serverDb.addresses,
+        applications: serverDb.applications,
+        documents: compactDocs,
+        schools: serverDb.schools,
+        announcements: serverDb.announcements,
+        audit_logs: (serverDb.audit_logs || []).slice(0, 100),
+        last_updated: serverDb.last_updated,
+      },
+    });
+    cachedApiDataGzip = zlib.gzipSync(Buffer.from(cachedApiDataJson, 'utf-8'), { level: 6 });
+  }
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (acceptEncoding.includes('gzip') && cachedApiDataGzip) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return res.send(cachedApiDataGzip);
+  }
+
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  return res.send(cachedApiDataJson);
 });
 
 // 3b. Real-Time Server-Sent Events (SSE) Stream: Broadcasts instant database mutations (< 50ms) to all connected clients
@@ -1260,10 +1394,10 @@ app.post('/api/gas/pull-now', async (req: Request, res: Response) => {
   const gasUrl = req.body?.gas_web_app_url || serverDb.settings?.gas_web_app_url;
   const ssId = req.body?.spreadsheet_id || serverDb.settings?.spreadsheet_id;
 
-  if (!gasUrl || !gasUrl.startsWith('http')) {
+  if (!isSafeGasUrl(gasUrl)) {
     return res.status(400).json({
       success: false,
-      message: 'URL Google Apps Script Web App belum dikonfigurasi.',
+      message: 'URL Google Apps Script Web App belum dikonfigurasi atau tidak valid.',
     });
   }
 
@@ -1317,10 +1451,22 @@ app.post('/api/data/sync', async (req: Request, res: Response) => {
     }
     if (payload.users !== undefined && Array.isArray(payload.users)) {
       const existingUsers = serverDb.users || [];
+      const usersById = new Map<string, any>();
+      const usersByEmail = new Map<string, any>();
+      const usersByReg = new Map<string, any>();
+      for (const eu of existingUsers) {
+        if (eu.user_id) usersById.set(eu.user_id, eu);
+        if (eu.email) usersByEmail.set(String(eu.email).toLowerCase(), eu);
+        if (eu.registration_number) usersByReg.set(eu.registration_number, eu);
+      }
+
       serverDb.users = payload.users
         .filter((u: any) => u.role !== 'calon_murid' || !isDemoStudentRecord(u?.registration_number))
         .map((pu: any) => {
-          const ex = existingUsers.find((eu: any) => eu.user_id === pu.user_id || (eu.email && pu.email && eu.email.toLowerCase() === pu.email.toLowerCase()) || (eu.registration_number && pu.registration_number && eu.registration_number === pu.registration_number));
+          const ex =
+            (pu.user_id && usersById.get(pu.user_id)) ||
+            (pu.email && usersByEmail.get(String(pu.email).toLowerCase())) ||
+            (pu.registration_number && usersByReg.get(pu.registration_number));
           return {
             ...pu,
             phone: pu.phone ? normalizeIndonesianPhone(pu.phone) : (ex?.phone ? normalizeIndonesianPhone(ex.phone) : ''),
@@ -1381,17 +1527,27 @@ app.post('/api/data/sync', async (req: Request, res: Response) => {
     }
     if (payload.documents !== undefined && Array.isArray(payload.documents)) {
       const existingDocs = serverDb.documents || [];
+      const exById = new Map<string, any>();
+      const exByRegType = new Map<string, any>();
+      for (const ed of existingDocs) {
+        if (ed.document_id) exById.set(ed.document_id, ed);
+        if (ed.registration_number) {
+          exByRegType.set(`${ed.registration_number}__${normalizeDocType(ed.document_type || '')}`, ed);
+        }
+      }
+
       const filtered = payload.documents.filter((d: any) => !isDemoStudentRecord(d?.registration_number, d?.student_id));
+      const mergedIds = new Set<string>();
+      const mergedRegTypes = new Set<string>();
       const mergedDocs = filtered.map((pd: any) => {
         const normType = normalizeDocType(pd.document_type || '');
-        const ex = existingDocs.find((ed: any) =>
-          ed.document_id === pd.document_id ||
-          (ed.registration_number === pd.registration_number && normalizeDocType(ed.document_type) === normType)
-        );
+        const ex = (pd.document_id && exById.get(pd.document_id)) || exByRegType.get(`${pd.registration_number}__${normType}`);
         const effectiveDriveId = (pd.drive_file_id && pd.drive_file_id !== 'LOCAL_STORAGE')
           ? pd.drive_file_id
           : (ex?.drive_file_id && ex.drive_file_id !== 'LOCAL_STORAGE' ? ex.drive_file_id : (pd.drive_file_id || ''));
-        return {
+        if (pd.document_id) mergedIds.add(pd.document_id);
+        if (pd.registration_number) mergedRegTypes.add(`${pd.registration_number}__${normType}`);
+        return stripRedundantDocBase64({
           ...pd,
           document_type: normType,
           drive_file_id: effectiveDriveId,
@@ -1399,26 +1555,32 @@ app.post('/api/data/sync', async (req: Request, res: Response) => {
           local_url: pd.local_url || ex?.local_url || '',
           view_url: pd.view_url || ex?.view_url || '',
           thumbnail_url: pd.thumbnail_url || ex?.thumbnail_url || '',
-        };
+        });
       });
       // Preserve any existing documents not in current incoming batch
       for (const ed of existingDocs) {
         const normEdType = normalizeDocType(ed.document_type || '');
-        const existsInMerged = mergedDocs.some((md: any) =>
-          md.document_id === ed.document_id ||
-          (md.registration_number === ed.registration_number && normalizeDocType(md.document_type) === normEdType)
-        );
+        const existsInMerged =
+          (ed.document_id && mergedIds.has(ed.document_id)) ||
+          (ed.registration_number && mergedRegTypes.has(`${ed.registration_number}__${normEdType}`));
         if (!existsInMerged) {
-          mergedDocs.push(ed);
+          mergedDocs.push(stripRedundantDocBase64(ed));
         }
       }
       serverDb.documents = deduplicateDocs(mergedDocs);
     }
     if (payload.schools !== undefined && Array.isArray(payload.schools)) {
       const existingSchools = serverDb.schools || [];
+      const schById = new Map<string, any>();
+      const schByCode = new Map<string, any>();
+      for (const s of existingSchools) {
+        if (s.school_id) schById.set(s.school_id, s);
+        if (s.school_code) schByCode.set(s.school_code, s);
+      }
       serverDb.schools = payload.schools.map((ps: any) => {
-        const ex = existingSchools.find((s: any) => s.school_id === ps.school_id || s.school_code === ps.school_code);
+        const ex = (ps.school_id && schById.get(ps.school_id)) || (ps.school_code && schByCode.get(ps.school_code));
         return {
+          ...ex,
           ...ps,
           contact_phone: ps.contact_phone ? normalizeIndonesianPhone(ps.contact_phone) : (ex?.contact_phone ? normalizeIndonesianPhone(ex.contact_phone) : ''),
           logo_url: ps.logo_url !== undefined ? ps.logo_url : (ex?.logo_url || ''),
@@ -1477,10 +1639,10 @@ app.post('/api/gas/proxy', async (req: Request, res: Response) => {
   const settings = serverDb.settings;
   const gasUrl = req.body.gas_web_app_url || settings.gas_web_app_url;
 
-  if (!gasUrl || !gasUrl.startsWith('http')) {
+  if (!isSafeGasUrl(gasUrl)) {
     return res.status(400).json({
       success: false,
-      message: 'URL Google Apps Script Web App belum dikonfigurasi. Silakan masukkan URL Web App di tab Konfigurasi Database.',
+      message: 'URL Google Apps Script Web App belum dikonfigurasi atau tidak valid. Silakan masukkan URL Web App di tab Konfigurasi Database.',
     });
   }
 
@@ -2125,7 +2287,7 @@ app.post('/api/gas/upload-file', async (req: Request, res: Response) => {
     const effectiveDriveUrl = (driveFileId && !isPdf) ? directThumbUrl : (realDriveViewUrl || driveUrl || (targetDocIdx >= 0 ? serverDb.documents[targetDocIdx].drive_url : localUrl));
     const effectiveViewUrl = isPdf ? (realDriveViewUrl || localUrl) : (directThumbUrl || effectiveDriveUrl || localUrl);
 
-    const updatedDocItem = {
+    const updatedDocItem = stripRedundantDocBase64({
       ...doc,
       document_type: normType,
       file_name: standardFileName,
@@ -2135,7 +2297,7 @@ app.post('/api/gas/upload-file', async (req: Request, res: Response) => {
       thumbnail_url: directThumbUrl || effectiveDriveUrl,
       local_url: localUrl,
       upload_time: new Date().toISOString(),
-    };
+    });
 
     if (targetDocIdx >= 0) {
       serverDb.documents[targetDocIdx] = { ...serverDb.documents[targetDocIdx], ...updatedDocItem };
@@ -2909,7 +3071,7 @@ app.post('/api/user/update-profile', (req: Request, res: Response) => {
   }
 });
 
-// 5b-2. Automated Email Notification Dispatcher (Triggered on Document Verification & Selection Change)
+// 5b-2. Automated Email Notification Dispatcher (Triggered on EVERY Status & Event to BOTH Student & Target School)
 app.post('/api/notifications/send-status-email', async (req: Request, res: Response) => {
   const settings = serverDb.settings || {};
   const gasUrl = req.body.gas_web_app_url || settings.gas_web_app_url;
@@ -2920,11 +3082,12 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       email,
       student_name,
       registration_number,
+      school_id,
       school_name,
       school_email,
       school_phone,
       school_address,
-      event_type, // 'registration_submitted' | 'verification' | 'selection' | 'announcement' | 'transfer'
+      event_type,
       new_status,
       notes,
       pathway,
@@ -2932,57 +3095,63 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       announcement_content,
       app_name,
       app_logo_url,
+      nik,
+      nisn,
+      school_origin,
+      parent_name,
+      student_phone,
+      distance_km,
+      submission_date,
+      notify_school,
     } = req.body;
 
-    if (!email || !email.includes('@')) {
-      return res.status(400).json({
-        success: false,
-        message: 'Alamat email penerima tidak valid atau kosong.',
-      });
-    }
+    // Resolve application, student, parent, origin & target school info automatically
+    const matchingApp = registration_number && serverDb.applications
+      ? serverDb.applications.find((a: any) => a.registration_number === registration_number)
+      : null;
+    const studentProfile = registration_number && serverDb.students ? serverDb.students[registration_number] : null;
+    const studentIdKey = matchingApp?.student_id || studentProfile?.student_id || registration_number;
+    const parentProfile = studentIdKey && serverDb.parents ? (serverDb.parents[studentIdKey] || serverDb.parents[registration_number]) : null;
+    const originProfile = studentIdKey && serverDb.school_origins ? (serverDb.school_origins[studentIdKey] || serverDb.school_origins[registration_number]) : null;
 
-    // Automatically resolve school contact info if not passed directly
     let targetSchool: any = null;
-    if (registration_number && serverDb.applications) {
-      const app = serverDb.applications.find((a: any) => a.registration_number === registration_number);
-      if (app?.school_id && serverDb.schools) {
-        targetSchool = serverDb.schools.find((s: any) => s.school_id === app.school_id);
-      }
+    const effectiveSchoolId = school_id || matchingApp?.school_id || '';
+    if (effectiveSchoolId && serverDb.schools) {
+      targetSchool = serverDb.schools.find((s: any) => s.school_id === effectiveSchoolId);
     }
     if (!targetSchool && school_name && serverDb.schools) {
-      targetSchool = serverDb.schools.find((s: any) => s.school_name?.toLowerCase() === school_name?.toLowerCase());
+      targetSchool = serverDb.schools.find((s: any) => s.school_name?.toLowerCase() === String(school_name).toLowerCase());
     }
 
     const finalSchoolName = school_name || targetSchool?.school_name || 'Madrasah Pilihan';
-    let finalSchoolEmail = school_email || targetSchool?.contact_email || '';
-    let finalSchoolPhone = school_phone || targetSchool?.contact_phone || '';
-    const finalSchoolAddress = school_address || targetSchool?.address || '';
+    let finalSchoolEmail = (school_email || targetSchool?.contact_email || '').trim();
+    let finalSchoolPhone = (school_phone || targetSchool?.contact_phone || '').trim();
+    const finalSchoolAddress = (school_address || targetSchool?.address || '').trim();
 
-    // If school email is still empty, look up the school admin or operator associated with the school
-    if (!finalSchoolEmail) {
-      const schId = targetSchool?.school_id;
-      const schAdmin = serverDb.users?.find((u: any) =>
-        (schId && u.school_id === schId) &&
-        (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
-      );
-      if (schAdmin?.email) {
-        finalSchoolEmail = schAdmin.email;
-      } else {
-        finalSchoolEmail = 'mi02jatibarang.brebes@gmail.com';
+    if (!finalSchoolEmail || !finalSchoolPhone) {
+      const schId = targetSchool?.school_id || effectiveSchoolId;
+      const schAdmin = schId
+        ? serverDb.users?.find(
+            (u: any) => u.school_id === schId && (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
+          )
+        : null;
+      if (!finalSchoolEmail) {
+        finalSchoolEmail = schAdmin?.email || 'mi02jatibarang.brebes@gmail.com';
+      }
+      if (!finalSchoolPhone) {
+        finalSchoolPhone = schAdmin?.phone ? String(schAdmin.phone) : '08988857555';
       }
     }
 
-    if (!finalSchoolPhone) {
-      const schId = targetSchool?.school_id;
-      const schAdmin = serverDb.users?.find((u: any) =>
-        (schId && u.school_id === schId) &&
-        (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
-      );
-      if (schAdmin?.phone) {
-        finalSchoolPhone = String(schAdmin.phone);
-      } else {
-        finalSchoolPhone = '08988857555';
-      }
+    const cleanStudentEmail = String(email || studentProfile?.email || '').trim();
+    const hasStudentEmail = cleanStudentEmail.includes('@');
+    const hasSchoolEmail = finalSchoolEmail.includes('@');
+
+    if (!hasStudentEmail && !hasSchoolEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Alamat email penerima (siswa maupun madrasah) tidak valid atau kosong.',
+      });
     }
 
     // Automatically resolve public App Logo
@@ -2998,9 +3167,10 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       action: 'sendNotificationEmail',
       spreadsheet_id: ssId,
       data: {
-        email: email.trim(),
-        student_name: student_name || 'Calon Murid',
+        email: cleanStudentEmail,
+        student_name: student_name || studentProfile?.name || 'Calon Murid',
         registration_number: registration_number || '',
+        school_id: targetSchool?.school_id || effectiveSchoolId,
         school_name: finalSchoolName,
         school_email: finalSchoolEmail,
         school_phone: finalSchoolPhone,
@@ -3008,9 +3178,17 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
         event_type: event_type || 'verification',
         new_status: new_status || '',
         notes: notes || '',
-        pathway: pathway || '',
+        pathway: pathway || matchingApp?.pathway || '',
         title: title || '',
         announcement_content: announcement_content || notes || '',
+        notify_school: notify_school !== false,
+        nik: nik || studentProfile?.nik || '',
+        nisn: nisn || studentProfile?.nisn || '',
+        school_origin: school_origin || originProfile?.school_name || '',
+        parent_name: parent_name || parentProfile?.father_name || parentProfile?.mother_name || parentProfile?.guardian_name || '',
+        student_phone: student_phone || studentProfile?.phone || '',
+        distance_km: distance_km !== undefined ? distance_km : (matchingApp?.distance_km ?? 0),
+        submission_date: submission_date || matchingApp?.submission_date || new Date().toISOString(),
         app_name: app_name || settings.app_name || 'SIPMA',
         app_logo_url: finalAppLogo,
       },
@@ -3018,8 +3196,9 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
 
     let gasSent = false;
     let gasMessage = '';
+    let schoolSent = false;
 
-    if (gasUrl && gasUrl.startsWith('http')) {
+    if (isSafeGasUrl(gasUrl)) {
       try {
         const gasRes = await fetch(gasUrl, {
           method: 'POST',
@@ -3030,6 +3209,7 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
         const parsed = await parseGasJsonResponse(gasRes);
         if (parsed.isJson && parsed.data && parsed.data.success) {
           gasSent = true;
+          schoolSent = Boolean(parsed.data.school_sent || parsed.data.school_alert?.success);
           gasMessage = parsed.data.message || 'Email notifikasi berhasil dikirim via Google Apps Script.';
         } else {
           gasMessage = parsed.data?.message || (parsed.isHtml ? 'Google Apps Script merespons HTML/memerlukan otorisasi.' : 'Gagal mengirim email via Google Apps Script.');
@@ -3048,25 +3228,30 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       username: `Panitia PPDB ${finalSchoolName}`,
       role: 'system',
       action: 'SEND_EMAIL_NOTIFICATION',
-      target: registration_number || email,
-      description: `Notifikasi email PPDB [${event_type?.toUpperCase()}: ${new_status}] dikirim ke ${email} dari pengirim madrasah '${finalSchoolName}' (${finalSchoolEmail || 'email madrasah'}). ${gasSent ? '(Terkirim via GAS)' : '(Tersimpan di antrean sistem)'}`,
+      target: registration_number || cleanStudentEmail || finalSchoolEmail,
+      description: `Notifikasi email PPDB [${String(event_type || 'status').toUpperCase()}: ${new_status}] ke siswa (${cleanStudentEmail || '-'}) & madrasah (${finalSchoolEmail || '-'}). ${gasSent ? '(Terkirim via GAS)' : '(Tersimpan di antrean sistem)'}`,
       status: gasSent ? 'success' : 'queued',
     };
 
     if (!serverDb.audit_logs) serverDb.audit_logs = [];
     serverDb.audit_logs.unshift(logItem);
+    if (serverDb.audit_logs.length > 500) {
+      serverDb.audit_logs.length = 500;
+    }
     persistServerDb();
 
     return res.json({
       success: true,
       message: gasSent
-        ? `Notifikasi email otomatis resmi dari ${finalSchoolName} berhasil dikirim ke ${email}.`
-        : `Notifikasi email telah dicatat untuk ${email} (pengirim: ${finalSchoolName}).`,
+        ? `Notifikasi email otomatis terkirim ke siswa (${cleanStudentEmail || '-'}) dan madrasah (${finalSchoolEmail || '-'}).`
+        : `Notifikasi email telah dicatat untuk ${cleanStudentEmail || finalSchoolEmail} (${finalSchoolName}).`,
       gas_sent: gasSent,
+      school_sent: schoolSent,
       gas_message: gasMessage,
       sender_name: `Panitia PPDB ${finalSchoolName}`,
       sender_email: finalSchoolEmail,
-      recipient: email,
+      recipient: cleanStudentEmail,
+      school_recipient: finalSchoolEmail,
     });
   } catch (err: any) {
     res.status(500).json({
@@ -3171,7 +3356,7 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
     let gasSent = false;
     let gasMessage = '';
 
-    if (gasUrl && gasUrl.startsWith('http')) {
+    if (isSafeGasUrl(gasUrl)) {
       try {
         const gasRes = await fetch(gasUrl, {
           method: 'POST',
@@ -3459,10 +3644,10 @@ app.get('/api/gas/test-connection', async (req: Request, res: Response) => {
   const ssId = (req.query.spreadsheet_id as string) || settings.spreadsheet_id;
   const driveId = (req.query.drive_id as string) || settings.drive_root_folder_id;
 
-  if (!gasUrl || !gasUrl.startsWith('http')) {
+  if (!isSafeGasUrl(gasUrl)) {
     return res.status(400).json({
       success: false,
-      message: 'URL Google Apps Script Web App belum diisi.',
+      message: 'URL Google Apps Script Web App belum diisi atau tidak valid.',
     });
   }
 
@@ -3935,12 +4120,44 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
 async function startServer() {
   try {
     if (process.env.NODE_ENV !== 'production') {
-      const { createServer: createViteServer } = await import('vite');
-      const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
+      let viteMiddlewares: any = null;
+      const viteReadyPromise = (async () => {
+        const { createServer: createViteServer } = await import('vite');
+        const vite = await createViteServer({
+          server: {
+            middlewareMode: true,
+            hmr: false,
+          },
+          appType: 'spa',
+        });
+        viteMiddlewares = vite.middlewares;
+      })();
+
+      viteReadyPromise.catch((err) => {
+        console.error('[SIPMA Server] Vite initialization error:', err);
       });
-      app.use(vite.middlewares);
+
+      app.use(async (req: Request, res: Response, next) => {
+        if (
+          req.path.startsWith('/api') ||
+          req.path.startsWith('/uploads') ||
+          req.path === '/health' ||
+          req.path === '/ping'
+        ) {
+          return next();
+        }
+        try {
+          if (!viteMiddlewares) {
+            await viteReadyPromise;
+          }
+          if (viteMiddlewares) {
+            return viteMiddlewares(req, res, next);
+          }
+        } catch (err) {
+          return next(err);
+        }
+        return next();
+      });
     } else {
       const distPath = path.join(process.cwd(), 'dist');
       app.use(

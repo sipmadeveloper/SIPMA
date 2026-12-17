@@ -25,6 +25,7 @@ import {
   generateVerificationUrl,
 } from '../../utils/qrVerification';
 import { downloadElementAsPdf } from '../../utils/pdfGenerator';
+import { escapeHtml } from '../../utils/htmlEscape';
 
 interface Props {
   application?: Partial<Application> | null;
@@ -85,6 +86,14 @@ export const PrintBuktiPendaftaran: React.FC<Props> = ({
   const schoolNsmSafe = hasSchool ? (school?.nsm || '-') : '-';
   const schoolNpsnSafe = hasSchool ? (school?.npsn || '-') : '-';
   const schoolPrincipalSafe = hasSchool ? (school?.principal_name || 'Kepala Madrasah') : 'Kepala Madrasah';
+
+  const kopLine1Safe = school?.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
+  const kopLine2Safe = school?.kop_header_line2 || 'PANITIA PENERIMAAN MURID BARU (PPDB)';
+  const kopTitleSafe = school?.kop_title || schoolNameSafe;
+  const kopSubtitleSafe =
+    school?.kop_subtitle ||
+    `${schoolAddressSafe} | Telp: ${schoolPhoneSafe} | Email: ${schoolEmailSafe}`;
+  const kopMetaSafe = school?.kop_meta || `NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}`;
 
   const pathwaySafe = application?.pathway || 'zonasi';
   const pathwayUpper = pathwaySafe.toUpperCase();
@@ -215,12 +224,20 @@ export const PrintBuktiPendaftaran: React.FC<Props> = ({
 
   // Method 2: Download Microsoft Word (.doc)
   const handleDownloadWordDoc = () => {
+    const e = escapeHtml;
+    const parentSigName =
+      fatherNameSafe !== '-'
+        ? fatherNameSafe
+        : motherNameSafe !== '-'
+        ? motherNameSafe
+        : '...........................................';
+    const docCity = school?.address ? school.address.split(',')[0] : 'Madrasah';
     const docContent = `
 <!DOCTYPE html>
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
   <meta charset="utf-8">
-  <title>Bukti Pendaftaran - ${regNumberSafe}</title>
+  <title>Bukti Pendaftaran - ${e(regNumberSafe)}</title>
   <style>
     @page Section1 { size: 595.3pt 841.9pt; margin: 2.0cm 2.0cm 2.0cm 2.0cm; }
     div.Section1 { page: Section1; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.3; }
@@ -239,55 +256,56 @@ export const PrintBuktiPendaftaran: React.FC<Props> = ({
   <table class="header-table" style="border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 12px;">
     <tr>
       <td style="text-align: center;">
-        <div style="font-size: 9pt; font-weight: bold; color: #047857; letter-spacing: 1px;">PANITIA PENERIMAAN MURID BARU (PPDB) MADRASAH</div>
-        <h1 style="font-size: 15pt; font-weight: bold; margin-top: 2px;">${schoolNameSafe.toUpperCase()}</h1>
-        <div style="font-size: 8.5pt; color: #555;">${schoolAddressSafe} | Telp: ${schoolPhoneSafe} | Email: ${schoolEmailSafe}</div>
-        <div style="font-size: 8pt; color: #666; font-family: monospace;">NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}</div>
+        <div style="font-size: 9pt; font-weight: bold; color: #047857; letter-spacing: 0.8px;">${e(kopLine1Safe.toUpperCase())}</div>
+        <div style="font-size: 9pt; font-weight: bold; color: #1e293b; letter-spacing: 1px;">${e(kopLine2Safe.toUpperCase())}</div>
+        <h1 style="font-size: 15pt; font-weight: bold; margin-top: 2px;">${e(kopTitleSafe.toUpperCase())}</h1>
+        <div style="font-size: 8.5pt; color: #555;">${e(kopSubtitleSafe)}</div>
+        <div style="font-size: 8pt; color: #666; font-family: monospace;">${e(kopMetaSafe)}</div>
       </td>
     </tr>
   </table>
 
   <h2>BUKTI PENDAFTARAN RESMI PENERIMAAN MURID BARU</h2>
-  <div style="text-align: center; font-size: 9pt; color: #555; margin-bottom: 14px;">TAHUN AJARAN ${academicYearSafe} • DIVERIFIKASI RESMI SISTEM SIPMA</div>
+  <div style="text-align: center; font-size: 9pt; color: #555; margin-bottom: 14px;">TAHUN AJARAN ${e(academicYearSafe)} • DIVERIFIKASI RESMI SISTEM SIPMA</div>
 
   <table style="background-color: #ecfdf5; border: 1px solid #a7f3d0; margin-bottom: 12px;">
     <tr>
       <td style="width: 33%;">
         <div style="font-size: 8pt; color: #065f46; font-weight: bold;">NOMOR PENDAFTARAN:</div>
-        <div style="font-size: 12pt; font-weight: bold; font-family: monospace; color: #065f46;">${regNumberSafe}</div>
+        <div style="font-size: 12pt; font-weight: bold; font-family: monospace; color: #065f46;">${e(regNumberSafe)}</div>
       </td>
       <td style="width: 33%;">
         <div style="font-size: 8pt; color: #065f46; font-weight: bold;">JALUR PENERIMAAN:</div>
-        <div style="font-size: 11pt; font-weight: bold; color: #0f172a;">Jalur ${pathwaySafe.toUpperCase()}</div>
+        <div style="font-size: 11pt; font-weight: bold; color: #0f172a;">Jalur ${e(pathwaySafe.toUpperCase())}</div>
       </td>
       <td style="width: 33%;">
         <div style="font-size: 8pt; color: #065f46; font-weight: bold;">STATUS HASIL:</div>
-        <div style="font-size: 11pt; font-weight: bold; color: #047857;">${finalStatusSafe}</div>
+        <div style="font-size: 11pt; font-weight: bold; color: #047857;">${e(finalStatusSafe)}</div>
       </td>
     </tr>
   </table>
 
   <div class="section-title">A. DATA PRIBADI CALON MURID</div>
   <table class="data-table">
-    <tr><td style="width: 30%; font-weight: bold;">Nama Lengkap</td><td>: <strong>${studentNameSafe}</strong></td></tr>
-    <tr><td style="font-weight: bold;">NIK / NISN</td><td>: ${studentNikSafe} / ${studentNisnSafe}</td></tr>
-    <tr><td style="font-weight: bold;">Tempat, Tanggal Lahir</td><td>: ${studentBirthPlaceSafe}, ${studentBirthDateSafe}</td></tr>
-    <tr><td style="font-weight: bold;">Jenis Kelamin / Agama</td><td>: ${studentGenderSafe} / ${studentReligionSafe}</td></tr>
-    <tr><td style="font-weight: bold;">No. Kartu Keluarga (KK)</td><td>: ${studentKkSafe}</td></tr>
-    <tr><td style="font-weight: bold;">No. WhatsApp / Email</td><td>: ${studentPhoneSafe} / ${studentEmailSafe}</td></tr>
+    <tr><td style="width: 30%; font-weight: bold;">Nama Lengkap</td><td>: <strong>${e(studentNameSafe)}</strong></td></tr>
+    <tr><td style="font-weight: bold;">NIK / NISN</td><td>: ${e(studentNikSafe)} / ${e(studentNisnSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">Tempat, Tanggal Lahir</td><td>: ${e(studentBirthPlaceSafe)}, ${e(studentBirthDateSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">Jenis Kelamin / Agama</td><td>: ${e(studentGenderSafe)} / ${e(studentReligionSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">No. Kartu Keluarga (KK)</td><td>: ${e(studentKkSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">No. WhatsApp / Email</td><td>: ${e(studentPhoneSafe)} / ${e(studentEmailSafe)}</td></tr>
   </table>
 
   <div class="section-title">B. SEKOLAH ASAL & ORANG TUA</div>
   <table class="data-table">
-    <tr><td style="width: 30%; font-weight: bold;">Sekolah / Madrasah Asal</td><td>: ${originSchoolNameSafe} (NPSN: ${originNpsnSafe})</td></tr>
-    <tr><td style="font-weight: bold;">Nama Ayah / Pekerjaan</td><td>: ${fatherNameSafe} / ${fatherJobSafe}</td></tr>
-    <tr><td style="font-weight: bold;">Nama Ibu / Pekerjaan</td><td>: ${motherNameSafe} / ${motherJobSafe}</td></tr>
+    <tr><td style="width: 30%; font-weight: bold;">Sekolah / Madrasah Asal</td><td>: ${e(originSchoolNameSafe)} (NPSN: ${e(originNpsnSafe)})</td></tr>
+    <tr><td style="font-weight: bold;">Nama Ayah / Pekerjaan</td><td>: ${e(fatherNameSafe)} / ${e(fatherJobSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">Nama Ibu / Pekerjaan</td><td>: ${e(motherNameSafe)} / ${e(motherJobSafe)}</td></tr>
   </table>
 
   <div class="section-title">C. ALAMAT DOMISILI & SISTEM ZONASI</div>
   <table class="data-table">
-    <tr><td style="width: 30%; font-weight: bold;">Alamat Lengkap</td><td>: ${fullAddressSafe}</td></tr>
-    <tr><td style="font-weight: bold;">Jarak ke Madrasah</td><td>: <strong>${formatDistanceIndonesian(distanceKmSafe)}</strong> (Maks. Zonasi: ${maxDistanceKmSafe} km - ${zoningStatusSafe})</td></tr>
+    <tr><td style="width: 30%; font-weight: bold;">Alamat Lengkap</td><td>: ${e(fullAddressSafe)}</td></tr>
+    <tr><td style="font-weight: bold;">Jarak ke Madrasah</td><td>: <strong>${e(formatDistanceIndonesian(distanceKmSafe))}</strong> (Maks. Zonasi: ${e(maxDistanceKmSafe)} km - ${e(zoningStatusSafe)})</td></tr>
   </table>
 
   <table style="margin-top: 30px; border: none;">
@@ -296,22 +314,22 @@ export const PrintBuktiPendaftaran: React.FC<Props> = ({
         <div>Mengetahui,</div>
         <div style="font-weight: bold;">Orang Tua / Wali Calon Murid</div>
         <div style="height: 60px;"></div>
-        <div>( ${fatherNameSafe !== '-' ? fatherNameSafe : motherNameSafe !== '-' ? motherNameSafe : '...........................................'} )</div>
+        <div>( ${e(parentSigName)} )</div>
       </td>
       <td style="width: 50%; text-align: center; border: none;">
-        <div>Ditetapkan di ${school?.address ? school.address.split(',')[0] : 'Madrasah'}, ${todayStr}</div>
-        <div style="font-weight: bold;">Panitia PPDB ${schoolNameSafe}</div>
+        <div>Ditetapkan di ${e(docCity)}, ${e(todayStr)}</div>
+        <div style="font-weight: bold;">Panitia PPDB ${e(schoolNameSafe)}</div>
         <div style="height: 10px;"></div>
         <div class="stamp">✓ TERVERIFIKASI SIPMA</div>
-        <div style="font-size: 8pt; font-family: monospace; color: #047857; margin-top: 4px;">KODE VERIFIKASI: ${verificationToken}</div>
+        <div style="font-size: 8pt; font-family: monospace; color: #047857; margin-top: 4px;">KODE VERIFIKASI: ${e(verificationToken)}</div>
         <div style="height: 10px;"></div>
-        <div>( ${schoolPrincipalSafe} )</div>
+        <div>( ${e(schoolPrincipalSafe)} )</div>
       </td>
     </tr>
   </table>
 
   <div style="margin-top: 20px; font-size: 8pt; color: #777; text-align: center; border-top: 1px dashed #ccc; padding-top: 8px;">
-    * Dokumen ini sah dan diverifikasi otomatis melalui QR Code SIPMA (${verificationToken}). Scan QR pada lembar resmi untuk validasi langsung.
+    * Dokumen ini sah dan diverifikasi otomatis melalui QR Code SIPMA (${e(verificationToken)}). Scan QR pada lembar resmi untuk validasi langsung.
   </div>
 </div>
 </body>
@@ -351,29 +369,37 @@ Waktu Cetak: ${todayStr}`;
 
   // Helper to generate full self-contained styled HTML for print/download
   const generatePrintableHtml = (): string => {
+    const e = escapeHtml;
     const studentPhoto = student?.photo_url ? normalizeImageUrl(student.photo_url) : '';
     const schoolLogo = school?.logo_url ? normalizeImageUrl(school.logo_url) : '';
 
     const photoTag = studentPhoto
-      ? `<img src="${studentPhoto}" style="width: 120px; height: 160px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;" />`
+      ? `<img src="${e(studentPhoto)}" style="width: 120px; height: 160px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;" />`
       : `<div style="width: 120px; height: 160px; border: 1.5px dashed #cbd5e1; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; font-size: 10px; color: #64748b; text-align: center; gap: 4px;">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Pas Foto<br>3 x 4 cm</span>
         </div>`;
 
     const logoTag = schoolLogo
-      ? `<img src="${schoolLogo}" style="width: 60px; height: 60px; object-fit: contain; border-radius: 8px;" />`
+      ? `<img src="${e(schoolLogo)}" style="width: 60px; height: 60px; object-fit: contain; border-radius: 8px;" />`
       : `<div style="width: 60px; height: 60px; background: #047857; color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 22px;">M</div>`;
 
     const qrTag = qrDataUrl
-      ? `<img src="${qrDataUrl}" style="width: 100px; height: 100px; object-fit: contain;" />`
+      ? `<img src="${e(qrDataUrl)}" style="width: 100px; height: 100px; object-fit: contain;" />`
       : '';
+
+    const parentSigName =
+      fatherNameSafe !== '-'
+        ? fatherNameSafe
+        : motherNameSafe !== '-'
+        ? motherNameSafe
+        : '...........................................';
 
     return `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Bukti Pendaftaran - ${regNumberSafe}</title>
+  <title>Bukti Pendaftaran - ${e(regNumberSafe)}</title>
   <style>
     @page { size: A4 portrait; margin: 10mm 12mm 10mm 12mm; }
     * { box-sizing: border-box; }
@@ -415,31 +441,32 @@ Waktu Cetak: ${todayStr}`;
         ${logoTag}
       </div>
       <div class="header-text">
-        <div class="subtitle">PANITIA PENERIMAAN MURID BARU (PPDB)</div>
-        <h1>${schoolNameSafe}</h1>
-        <p>${schoolAddressSafe} | Telp: ${schoolPhoneSafe} | Email: ${schoolEmailSafe}</p>
-        <p style="font-family: monospace; font-size: 9.5px;">NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}</p>
+        <div class="subtitle" style="margin-bottom:2px;">${e(kopLine1Safe)}</div>
+        <div class="subtitle">${e(kopLine2Safe)}</div>
+        <h1>${e(kopTitleSafe)}</h1>
+        <p>${e(kopSubtitleSafe)}</p>
+        <p style="font-family: monospace; font-size: 9.5px;">${e(kopMetaSafe)}</p>
       </div>
       <div style="width: 70px;"></div>
     </div>
 
     <div class="title-box">
       <h2>BUKTI PENDAFTARAN RESMI PENERIMAAN MURID BARU (PPDB)</h2>
-      <div style="font-size: 10px; font-weight: 600; color: #475569; margin-top: 2px;">TAHUN AJARAN ${academicYearSafe}</div>
+      <div style="font-size: 10px; font-weight: 600; color: #475569; margin-top: 2px;">TAHUN AJARAN ${e(academicYearSafe)}</div>
     </div>
 
     <div class="highlight-card">
       <div class="item">
         <div class="label">Nomor Pendaftaran</div>
-        <div class="val" style="font-family: monospace;">${regNumberSafe}</div>
+        <div class="val" style="font-family: monospace;">${e(regNumberSafe)}</div>
       </div>
       <div class="item">
         <div class="label">Jalur Pendaftaran</div>
-        <div class="val">Jalur ${pathwayUpper}</div>
+        <div class="val">Jalur ${e(pathwayUpper)}</div>
       </div>
       <div class="item">
         <div class="label">Status Verifikasi / Kelulusan</div>
-        <div class="val">${finalStatusSafe}</div>
+        <div class="val">${e(finalStatusSafe)}</div>
       </div>
     </div>
 
@@ -447,14 +474,14 @@ Waktu Cetak: ${todayStr}`;
       <div class="photo-col">
         ${photoTag}
         <div style="font-size: 9px; color: #64748b; text-align: center; font-family: monospace;">
-          ID: ${regNumberSafe.split('-').pop() || 'SIPMA'}
+          ID: ${e(regNumberSafe.split('-').pop() || 'SIPMA')}
         </div>
 
         ${qrTag ? `
         <div style="margin-top: 8px; border: 1.5px solid #059669; border-radius: 8px; padding: 6px 4px; background: #ecfdf5; text-align: center; width: 100%;">
           ${qrTag}
           <div style="font-size: 7.5px; font-weight: bold; color: #047857; margin-top: 3px; letter-spacing: 0.5px;">QR VERIFIKASI RESMI</div>
-          <div style="font-size: 8.5px; font-family: monospace; font-weight: bold; color: #064e3b; margin-top: 1px;">${verificationToken}</div>
+          <div style="font-size: 8.5px; font-family: monospace; font-weight: bold; color: #064e3b; margin-top: 1px;">${e(verificationToken)}</div>
           <div style="font-size: 7px; color: #475569; margin-top: 1px;">Pindai untuk verifikasi panitia</div>
         </div>
         ` : ''}
@@ -463,25 +490,25 @@ Waktu Cetak: ${todayStr}`;
       <div class="data-col">
         <div class="section-title">A. DATA PRIBADI CALON MURID</div>
         <table class="data-table">
-          <tr><td class="label-cell">Nama Lengkap</td><td class="val-cell">: <strong>${studentNameSafe}</strong></td></tr>
-          <tr><td class="label-cell">NIK / NISN</td><td class="val-cell">: ${studentNikSafe} / ${studentNisnSafe}</td></tr>
-          <tr><td class="label-cell">Tempat, Tgl Lahir</td><td class="val-cell">: ${studentBirthPlaceSafe}, ${studentBirthDateSafe}</td></tr>
-          <tr><td class="label-cell">Jenis Kelamin / Agama</td><td class="val-cell">: ${studentGenderSafe} / ${studentReligionSafe}</td></tr>
-          <tr><td class="label-cell">No. Kartu Keluarga</td><td class="val-cell">: ${studentKkSafe}</td></tr>
-          <tr><td class="label-cell">No. WhatsApp / Email</td><td class="val-cell">: ${studentPhoneSafe} / ${studentEmailSafe}</td></tr>
+          <tr><td class="label-cell">Nama Lengkap</td><td class="val-cell">: <strong>${e(studentNameSafe)}</strong></td></tr>
+          <tr><td class="label-cell">NIK / NISN</td><td class="val-cell">: ${e(studentNikSafe)} / ${e(studentNisnSafe)}</td></tr>
+          <tr><td class="label-cell">Tempat, Tgl Lahir</td><td class="val-cell">: ${e(studentBirthPlaceSafe)}, ${e(studentBirthDateSafe)}</td></tr>
+          <tr><td class="label-cell">Jenis Kelamin / Agama</td><td class="val-cell">: ${e(studentGenderSafe)} / ${e(studentReligionSafe)}</td></tr>
+          <tr><td class="label-cell">No. Kartu Keluarga</td><td class="val-cell">: ${e(studentKkSafe)}</td></tr>
+          <tr><td class="label-cell">No. WhatsApp / Email</td><td class="val-cell">: ${e(studentPhoneSafe)} / ${e(studentEmailSafe)}</td></tr>
         </table>
 
         <div class="section-title">B. SEKOLAH ASAL & ORANG TUA</div>
         <table class="data-table">
-          <tr><td class="label-cell">Madrasah / Sekolah Asal</td><td class="val-cell">: <strong>${originSchoolNameSafe}</strong> (NPSN: ${originNpsnSafe})</td></tr>
-          <tr><td class="label-cell">Nama Ayah / Pekerjaan</td><td class="val-cell">: ${fatherNameSafe} / ${fatherJobSafe}</td></tr>
-          <tr><td class="label-cell">Nama Ibu / Pekerjaan</td><td class="val-cell">: ${motherNameSafe} / ${motherJobSafe}</td></tr>
+          <tr><td class="label-cell">Madrasah / Sekolah Asal</td><td class="val-cell">: <strong>${e(originSchoolNameSafe)}</strong> (NPSN: ${e(originNpsnSafe)})</td></tr>
+          <tr><td class="label-cell">Nama Ayah / Pekerjaan</td><td class="val-cell">: ${e(fatherNameSafe)} / ${e(fatherJobSafe)}</td></tr>
+          <tr><td class="label-cell">Nama Ibu / Pekerjaan</td><td class="val-cell">: ${e(motherNameSafe)} / ${e(motherJobSafe)}</td></tr>
         </table>
 
         <div class="section-title">C. ALAMAT DOMISILI & SISTEM ZONASI</div>
         <table class="data-table">
-          <tr><td class="label-cell">Alamat Tinggal</td><td class="val-cell">: ${fullAddressSafe}</td></tr>
-          <tr><td class="label-cell">Jarak ke Madrasah</td><td class="val-cell">: <strong style="color: #047857;">${formatDistanceIndonesian(distanceKmSafe)}</strong> (Batas Radius Zonasi: ${maxDistanceKmSafe} km - ${zoningStatusSafe})</td></tr>
+          <tr><td class="label-cell">Alamat Tinggal</td><td class="val-cell">: ${e(fullAddressSafe)}</td></tr>
+          <tr><td class="label-cell">Jarak ke Madrasah</td><td class="val-cell">: <strong style="color: #047857;">${e(formatDistanceIndonesian(distanceKmSafe))}</strong> (Batas Radius Zonasi: ${e(maxDistanceKmSafe)} km - ${e(zoningStatusSafe)})</td></tr>
         </table>
       </div>
     </div>
@@ -492,18 +519,18 @@ Waktu Cetak: ${todayStr}`;
         <div style="font-weight: bold;">Orang Tua / Wali Calon Murid</div>
         <div style="height: 55px;"></div>
         <div style="font-weight: bold; border-bottom: 1px solid #475569; display: inline-block; min-width: 180px;">
-          ( ${fatherNameSafe !== '-' ? fatherNameSafe : motherNameSafe !== '-' ? motherNameSafe : '...........................................'} )
+          ( ${e(parentSigName)} )
         </div>
       </div>
 
       <div class="sig-block">
-        <div>Ditetapkan pada: ${todayStr}</div>
-        <div style="font-weight: bold;">Panitia PPDB ${schoolNameSafe}</div>
+        <div>Ditetapkan pada: ${e(todayStr)}</div>
+        <div style="font-weight: bold;">Panitia PPDB ${e(schoolNameSafe)}</div>
         <div class="stamp">✓ DIVERIFIKASI RESMI SIPMA</div>
-        <div style="font-size: 8px; font-family: monospace; color: #047857; font-weight: bold; margin-bottom: 4px;">KODE: ${verificationToken}</div>
+        <div style="font-size: 8px; font-family: monospace; color: #047857; font-weight: bold; margin-bottom: 4px;">KODE: ${e(verificationToken)}</div>
         <div style="height: 6px;"></div>
         <div style="font-weight: bold; border-bottom: 1px solid #475569; display: inline-block; min-width: 180px;">
-          ( ${schoolPrincipalSafe} )
+          ( ${e(schoolPrincipalSafe)} )
         </div>
       </div>
     </div>
@@ -635,17 +662,20 @@ Waktu Cetak: ${todayStr}`;
           )}
 
           <div className="text-center flex-1 px-4">
+            <div className="text-[10.5px] uppercase font-bold tracking-wider text-slate-700">
+              {kopLine1Safe}
+            </div>
             <div className="text-[11px] uppercase font-bold tracking-widest text-emerald-800">
-              PANITIA PENERIMAAN MURID BARU (PPDB)
+              {kopLine2Safe}
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
-              {schoolNameSafe}
+              {kopTitleSafe}
             </h1>
             <p className="text-xs text-slate-600 mt-1 max-w-xl mx-auto">
-              {schoolAddressSafe} | Telp: {schoolPhoneSafe} | Email: {schoolEmailSafe}
+              {kopSubtitleSafe}
             </p>
             <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-              NSM: {schoolNsmSafe} | NPSN: {schoolNpsnSafe}
+              {kopMetaSafe}
             </p>
           </div>
 

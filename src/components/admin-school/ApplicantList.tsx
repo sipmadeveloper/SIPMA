@@ -40,6 +40,7 @@ import { ApplicantDetailModal } from './ApplicantDetailModal';
 import { ResetPasswordModal } from '../common/ResetPasswordModal';
 import { exportApplicantsToExcel } from '../../utils/excelExport';
 import { QRScannerModal } from '../common/QRScannerModal';
+import { TablePagination } from '../common/TablePagination';
 import { storageService } from '../../services/storageService';
 
 interface Props {
@@ -81,6 +82,8 @@ export const ApplicantList: React.FC<Props> = ({
   const [selectionFilter, setSelectionFilter] = useState<'all' | 'lulus' | 'tidak_lulus' | 'menunggu'>('all');
   const [sortBy, setSortBy] = useState<'distance' | 'name' | 'date'>('distance');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   const [selectedAppForVerification, setSelectedAppForVerification] = useState<Application | null>(null);
   const [selectedAppForLocation, setSelectedAppForLocation] = useState<Application | null>(null);
@@ -185,6 +188,17 @@ export const ApplicantList: React.FC<Props> = ({
         return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
       });
   }, [applications, students, searchQuery, pathwayFilter, verificationFilter, selectionFilter, sortBy, sortOrder]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, pathwayFilter, verificationFilter, selectionFilter, sortBy, sortOrder]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedApps = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredApps.slice(start, start + pageSize);
+  }, [filteredApps, safePage, pageSize]);
 
   const handleExportPassed = () => {
     const passedApps = applications.filter((a) => a.final_status === 'lulus' || a.selection_status === 'lulus');
@@ -424,7 +438,7 @@ export const ApplicantList: React.FC<Props> = ({
                   </td>
                 </tr>
               ) : (
-                filteredApps.map((app, index) => {
+                paginatedApps.map((app, index) => {
                   const student = students[app.registration_number];
                   const effectiveRadius = school?.zoning_radius_km || app.max_distance_km || 5.0;
                   const isZonasiCompliant = checkZoningCompliance(app.distance_km, effectiveRadius) && app.zoning_status === 'memenuhi';
@@ -441,7 +455,7 @@ export const ApplicantList: React.FC<Props> = ({
                       }`}
                     >
                       <td className="py-3.5 px-4 text-center font-mono text-slate-400">
-                        {index + 1}
+                        {(safePage - 1) * pageSize + index + 1}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                         <div className="flex items-center gap-1.5">
@@ -648,12 +662,15 @@ export const ApplicantList: React.FC<Props> = ({
           </table>
         </div>
 
-        {/* Table Footer Stats */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-500">
-          <div>
-            Menampilkan <strong>{filteredApps.length}</strong> dari <strong>{applications.length}</strong> total pendaftar
-          </div>
-        </div>
+        {/* Table Footer Pagination */}
+        <TablePagination
+          totalItems={filteredApps.length}
+          currentPage={safePage}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel={`pendaftar (${applications.length} total)`}
+        />
       </div>
 
       {/* Export Excel (.xlsx) Filtered Modal */}

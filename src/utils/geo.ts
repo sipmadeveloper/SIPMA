@@ -139,11 +139,38 @@ export function formatCoordinates(lat?: number | null, lon?: number | null): str
   return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
 }
 
+export interface DetailedGeoAddress {
+  displayName: string;
+  streetAddress: string;
+  village: string;
+  district: string;
+  city: string;
+  province: string;
+  postalCode: string;
+}
+
 /**
- * Helper to get approximate human-readable address from coordinates
- * using open reverse-geocoding (Nominatim OpenStreetMap) with local fallback
+ * Helper to get structured Indonesian address components from coordinates
+ * using OpenStreetMap Nominatim with clean fallback.
  */
-export async function reverseGeocode(lat: number, lon: number): Promise<string> {
+export async function reverseGeocodeDetailed(
+  lat: number,
+  lon: number
+): Promise<DetailedGeoAddress> {
+  const fallback: DetailedGeoAddress = {
+    displayName: `Titik Koordinat: ${formatCoordinates(lat, lon)}`,
+    streetAddress: '',
+    village: '',
+    district: '',
+    city: '',
+    province: '',
+    postalCode: '',
+  };
+
+  if (!lat || !lon || isNaN(lat) || isNaN(lon)) {
+    return fallback;
+  }
+
   try {
     const response = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
@@ -155,12 +182,73 @@ export async function reverseGeocode(lat: number, lon: number): Promise<string> 
     );
     if (response.ok) {
       const data = await response.json();
-      if (data && data.display_name) {
-        return data.display_name;
-      }
+      const addr = data?.address || {};
+
+      const streetParts = [
+        addr.road || addr.pedestrian || addr.residential || addr.footway || addr.path || '',
+        addr.house_number ? `No. ${addr.house_number}` : '',
+        addr.neighbourhood || addr.hamlet || '',
+      ].filter(Boolean);
+
+      const village =
+        addr.village ||
+        addr.suburb ||
+        addr.quarter ||
+        addr.kelurahan ||
+        addr.neighbourhood ||
+        '';
+
+      const district =
+        addr.city_district ||
+        addr.district ||
+        addr.subdistrict ||
+        addr.municipality ||
+        '';
+
+      const city =
+        addr.city ||
+        addr.town ||
+        addr.county ||
+        addr.regency ||
+        addr.state_district ||
+        '';
+
+      const province = addr.state || addr.region || '';
+      const postalCode = addr.postcode || '';
+
+      const displayName =
+        data?.display_name ||
+        [streetParts.join(' '), village, district, city, province]
+          .filter(Boolean)
+          .join(', ') ||
+        fallback.displayName;
+
+      const streetAddress =
+        streetParts.join(', ') ||
+        (data?.display_name ? String(data.display_name).split(',').slice(0, 2).join(',').trim() : '');
+
+      return {
+        displayName,
+        streetAddress,
+        village,
+        district,
+        city,
+        province,
+        postalCode,
+      };
     }
   } catch {
     // Fail silently and return fallback
   }
-  return `Titik Koordinat: ${formatCoordinates(lat, lon)}`;
+
+  return fallback;
+}
+
+/**
+ * Helper to get approximate human-readable address from coordinates
+ * using open reverse-geocoding (Nominatim OpenStreetMap) with local fallback
+ */
+export async function reverseGeocode(lat: number, lon: number): Promise<string> {
+  const details = await reverseGeocodeDetailed(lat, lon);
+  return details.displayName;
 }

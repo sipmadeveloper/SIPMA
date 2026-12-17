@@ -91,6 +91,45 @@ export const SidebarMenu: React.FC<Props> = ({
   onLogout,
   onOpenProfile,
 }) => {
+  // Track accordion state for each menu & sub-menu (must be before any early return)
+  const [openMenuIds, setOpenMenuIds] = useState<Record<string, boolean>>({});
+  const [openSubMenuIds, setOpenSubMenuIds] = useState<Record<string, boolean>>({});
+
+  // Auto-expand parent menu & sub-menu that contains the current active tab
+  useEffect(() => {
+    if (!currentUser) return;
+    const isCentral = currentUser.role === 'admin_pusat';
+    const isStaff = currentUser.role === 'admin_sekolah' || currentUser.role === 'operator_sekolah';
+
+    let targetMenuId: string | null = null;
+    if (isCentral) {
+      if (activeTab === 'overview' || activeTab === 'map') targetMenuId = 'menu_central_dashboard';
+      else if (activeTab === 'schools' || activeTab === 'admins' || activeTab === 'applicants') targetMenuId = 'menu_central_institutions';
+      else if (activeTab === 'config' || activeTab === 'announcements' || activeTab === 'logs') targetMenuId = 'menu_central_system';
+    } else if (isStaff) {
+      if (activeTab === 'overview' || activeTab === 'map') targetMenuId = 'menu_school_dashboard';
+      else if (activeTab === 'applicants' || activeTab === 'selection') targetMenuId = 'menu_school_applicants';
+      else if (activeTab === 'archives') targetMenuId = 'menu_school_archives';
+      else if (activeTab === 'settings' || activeTab === 'operators') targetMenuId = 'menu_school_settings';
+    } else {
+      if (activeTab === 'overview' || activeTab === 'form' || activeTab === 'download_bukti') targetMenuId = 'menu_student_registration';
+      else if (activeTab === 'profile' || activeTab === 'announcements') targetMenuId = 'menu_student_info';
+    }
+
+    if (targetMenuId) {
+      setOpenMenuIds((prev) => ({
+        ...prev,
+        [targetMenuId as string]: true,
+      }));
+    }
+    if (activeTab === 'config') {
+      setOpenSubMenuIds((prev) => ({
+        ...prev,
+        config: true,
+      }));
+    }
+  }, [activeTab, currentUser]);
+
   if (!currentUser) return null;
 
   const appName = settings?.app_name || 'SIPMA';
@@ -243,33 +282,6 @@ export const SidebarMenu: React.FC<Props> = ({
 
   const navMenus = getNavMenus();
 
-  // Track accordion state for each menu & sub-menu
-  const [openMenuIds, setOpenMenuIds] = useState<Record<string, boolean>>({});
-  const [openSubMenuIds, setOpenSubMenuIds] = useState<Record<string, boolean>>({});
-
-  // Auto-expand parent menu & sub-menu that contains the current active tab
-  useEffect(() => {
-    const parentMenu = navMenus.find((m) =>
-      m.subItems.some((sub) => {
-        if (sub.id === activeTab) return true;
-        if (sub.subItems?.some((child) => child.id === activeTab)) return true;
-        return false;
-      })
-    );
-    if (parentMenu) {
-      setOpenMenuIds((prev) => ({
-        ...prev,
-        [parentMenu.id]: true,
-      }));
-    }
-    if (activeTab === 'config') {
-      setOpenSubMenuIds((prev) => ({
-        ...prev,
-        config: true,
-      }));
-    }
-  }, [activeTab]);
-
   const toggleMenu = (menuId: string) => {
     setOpenMenuIds((prev) => ({
       ...prev,
@@ -278,16 +290,14 @@ export const SidebarMenu: React.FC<Props> = ({
   };
 
   const toggleSubMenu = (subItemId: string, defaultSubTab?: string) => {
-    setOpenSubMenuIds((prev) => {
-      const willOpen = !prev[subItemId];
-      if (willOpen) {
-        onSelectTab(subItemId, activeSubTab || defaultSubTab || 'config');
-      }
-      return {
-        ...prev,
-        [subItemId]: willOpen,
-      };
-    });
+    const willOpen = !openSubMenuIds[subItemId];
+    setOpenSubMenuIds((prev) => ({
+      ...prev,
+      [subItemId]: willOpen,
+    }));
+    if (willOpen) {
+      onSelectTab(subItemId, activeSubTab || defaultSubTab || 'config');
+    }
   };
 
   const handleSubItemClick = (subItem: NavSubItem) => {

@@ -241,6 +241,12 @@ export interface School {
   reregistration_time?: string;
   reregistration_location?: string;
   reregistration_notes?: string;
+  // Custom Kop Surat Madrasah (Letterhead customization)
+  kop_header_line1?: string;
+  kop_header_line2?: string;
+  kop_title?: string;
+  kop_subtitle?: string;
+  kop_meta?: string;
 }
 
 export interface SystemSettings {

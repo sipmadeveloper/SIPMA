@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   User as UserType,
   School,
@@ -6,6 +6,7 @@ import {
 import { storageService } from '../../services/storageService';
 import { useFeedback } from '../../context/FeedbackContext';
 import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
+import { TablePagination } from '../common/TablePagination';
 import {
   Users,
   Building2,
@@ -45,6 +46,8 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
   const [searchQuery, setSearchQuery] = useState('');
   const [schoolFilter, setSchoolFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   // Modal states
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
@@ -106,6 +109,17 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       return matchesSearch && matchesSchool && matchesStatus;
     });
   }, [schoolAdmins, schools, searchQuery, schoolFilter, statusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, schoolFilter, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAdmins.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedAdmins = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredAdmins.slice(start, start + pageSize);
+  }, [filteredAdmins, safePage, pageSize]);
 
   // Open create modal
   const handleOpenCreateModal = (preselectedSchoolId?: string) => {
@@ -451,7 +465,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   </td>
                 </tr>
               ) : (
-                filteredAdmins.map((admin) => {
+                paginatedAdmins.map((admin) => {
                   const school = schools.find((s) => s.school_id === admin.school_id);
                   const isActive = admin.status === 'active';
 
@@ -572,6 +586,14 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={filteredAdmins.length}
+          currentPage={safePage}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="admin madrasah"
+        />
       </div>
 
       {/* MODAL: Tambah / Edit Akun Admin */}

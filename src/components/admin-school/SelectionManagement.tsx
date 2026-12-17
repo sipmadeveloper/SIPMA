@@ -21,6 +21,7 @@ import { useFeedback } from '../../context/FeedbackContext';
 import { storageService } from '../../services/storageService';
 import { ApplicantLocationModal } from './ApplicantLocationModal';
 import { ApplicantDetailModal } from './ApplicantDetailModal';
+import { TablePagination } from '../common/TablePagination';
 import { Eye } from 'lucide-react';
 
 interface Props {
@@ -78,6 +79,8 @@ export const SelectionManagement: React.FC<Props> = ({
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState<boolean>(false);
   const filterDropdownRef = useRef<HTMLDivElement>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   // Close filter dropdown on click outside
   useEffect(() => {
@@ -115,6 +118,14 @@ export const SelectionManagement: React.FC<Props> = ({
     if (statusFilter === 'all') return true;
     return a.selection_status === statusFilter;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedPathway, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(displayedApps.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedApps = displayedApps.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   // Count applicants per pathway
   const countZonasi = applications.filter((a) => a.pathway === 'zonasi').length;
@@ -435,9 +446,9 @@ export const SelectionManagement: React.FC<Props> = ({
                   </td>
                 </tr>
               ) : (
-                displayedApps.map((app, idx) => {
+                paginatedApps.map((app, idx) => {
                   const student = students[app.registration_number];
-                  const rank = idx + 1;
+                  const rank = (safePage - 1) * pageSize + idx + 1;
                   const isWithinQuota = rank <= quota;
 
                   return (
@@ -607,6 +618,14 @@ export const SelectionManagement: React.FC<Props> = ({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={displayedApps.length}
+          currentPage={safePage}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="pendaftar"
+        />
       </div>
 
       {/* Modal Terpisah: Peta Titik Rumah & Zonasi */}

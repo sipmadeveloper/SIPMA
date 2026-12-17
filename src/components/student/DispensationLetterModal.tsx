@@ -12,6 +12,9 @@ import { Application, StudentProfile, ParentData, SchoolOrigin, AddressData, Sch
 import { formatDistanceIndonesian } from '../../utils/geo';
 import { storageService } from '../../services/storageService';
 import { downloadElementAsPdf } from '../../utils/pdfGenerator';
+import { escapeHtml } from '../../utils/htmlEscape';
+
+const sentDispensationEmailRegs = new Set<string>();
 
 interface Props {
   isOpen?: boolean;
@@ -128,6 +131,14 @@ export const DispensationLetterModal: React.FC<Props> = ({
   const schoolNsmSafe = school?.nsm || '-';
   const schoolNpsnSafe = school?.npsn || '-';
   const schoolRadiusSafe = school?.zoning_radius_km ?? application?.max_distance_km ?? 5;
+
+  const kopLine1Safe = school?.kop_header_line1 || 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
+  const kopLine2Safe = school?.kop_header_line2 || 'PANITIA PENERIMAAN MURID BARU (PPDB)';
+  const kopTitleSafe = school?.kop_title || schoolNameSafe;
+  const kopSubtitleSafe =
+    school?.kop_subtitle ||
+    `${schoolAddressSafe} | Telp: ${schoolContactSafe} | Email: ${schoolEmailSafe}`;
+  const kopMetaSafe = school?.kop_meta || `NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}`;
   const distanceKmSafe = application?.distance_km ?? 0;
   const citySafe = loadedAddress?.city ? loadedAddress.city.replace(/Kota |Kabupaten /i, '') : 'Jakarta';
   const fullAddressSafe = loadedAddress?.street_address
@@ -189,12 +200,14 @@ export const DispensationLetterModal: React.FC<Props> = ({
     handleDownloadPdf();
   };
 
-  const docContentHtml = `
+  const docContentHtml = (() => {
+    const e = escapeHtml;
+    return `
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <title>Surat Dispensasi - ${studentSafeReg}</title>
+  <title>Surat Dispensasi - ${e(studentSafeReg)}</title>
   <style>
     @page { size: A4 portrait; margin: 15mm 20mm 15mm 20mm; }
     body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.4; color: #000; padding: 20px; }
@@ -219,45 +232,46 @@ export const DispensationLetterModal: React.FC<Props> = ({
 </head>
 <body>
   <div class="kop">
-    <div class="kop-title">PANITIA PENERIMAAN MURID BARU (PPDB)</div>
-    <div class="kop-title" style="font-size: 15pt;">${schoolNameSafe.toUpperCase()}</div>
-    <div class="kop-sub">${schoolAddressSafe} | Telp: ${schoolContactSafe} | Email: ${schoolEmailSafe}</div>
-    <div class="kop-sub" style="font-family: monospace;">NSM: ${schoolNsmSafe} | NPSN: ${schoolNpsnSafe}</div>
+    <div style="font-size: 9.5pt; font-weight: bold; color: #047857;">${e(kopLine1Safe.toUpperCase())}</div>
+    <div class="kop-title" style="font-size: 11pt;">${e(kopLine2Safe.toUpperCase())}</div>
+    <div class="kop-title" style="font-size: 15pt;">${e(kopTitleSafe.toUpperCase())}</div>
+    <div class="kop-sub">${e(kopSubtitleSafe)}</div>
+    <div class="kop-sub" style="font-family: monospace;">${e(kopMetaSafe)}</div>
   </div>
 
   <div class="title">SURAT PERNYATAAN & PERMOHONAN DISPENSASI PENDAFTARAN</div>
-  <div class="sub-title">JALUR AFIRMASI (LUAR ZONASI) - TAHUN AJARAN ${academicYearSafe}</div>
+  <div class="sub-title">JALUR AFIRMASI (LUAR ZONASI) - TAHUN AJARAN ${e(academicYearSafe)}</div>
 
   <p class="justify">Yang bertanda tangan di bawah ini, kami selaku orang tua / wali dari calon murid baru:</p>
 
   <div class="section-head">A. DATA ORANG TUA / WALI PEMOHON</div>
   <table class="table-data">
-    <tr><td class="lbl">Nama Lengkap</td><td class="sep">:</td><td><strong>${applicantParentName}</strong></td></tr>
-    <tr><td class="lbl">Nomor Induk Kependudukan (NIK)</td><td class="sep">:</td><td>${applicantParentNik}</td></tr>
-    <tr><td class="lbl">Pekerjaan</td><td class="sep">:</td><td>${applicantParentJob}</td></tr>
-    <tr><td class="lbl">Nomor HP / WhatsApp</td><td class="sep">:</td><td>${applicantParentPhone}</td></tr>
-    <tr><td class="lbl">Alamat Sesuai KK</td><td class="sep">:</td><td>${fullAddressSafe}</td></tr>
-    <tr><td class="lbl">Hubungan Keluarga</td><td class="sep">:</td><td>${parentRoleLabel}</td></tr>
+    <tr><td class="lbl">Nama Lengkap</td><td class="sep">:</td><td><strong>${e(applicantParentName)}</strong></td></tr>
+    <tr><td class="lbl">Nomor Induk Kependudukan (NIK)</td><td class="sep">:</td><td>${e(applicantParentNik)}</td></tr>
+    <tr><td class="lbl">Pekerjaan</td><td class="sep">:</td><td>${e(applicantParentJob)}</td></tr>
+    <tr><td class="lbl">Nomor HP / WhatsApp</td><td class="sep">:</td><td>${e(applicantParentPhone)}</td></tr>
+    <tr><td class="lbl">Alamat Sesuai KK</td><td class="sep">:</td><td>${e(fullAddressSafe)}</td></tr>
+    <tr><td class="lbl">Hubungan Keluarga</td><td class="sep">:</td><td>${e(parentRoleLabel)}</td></tr>
   </table>
 
   <div class="section-head">B. DATA CALON MURID BARU</div>
   <table class="table-data">
-    <tr><td class="lbl">Nama Lengkap</td><td class="sep">:</td><td><strong>${studentSafeName}</strong></td></tr>
-    <tr><td class="lbl">Nomor Pendaftaran</td><td class="sep">:</td><td><strong>${studentSafeReg}</strong></td></tr>
-    <tr><td class="lbl">NIK / NISN</td><td class="sep">:</td><td>${studentSafeNik} / ${studentSafeNisn}</td></tr>
-    <tr><td class="lbl">Tempat, Tanggal Lahir</td><td class="sep">:</td><td>${studentSafeBirth}</td></tr>
-    <tr><td class="lbl">Madrasah / Sekolah Asal</td><td class="sep">:</td><td>${schoolOriginSafe} (NPSN: ${schoolOriginNpsn})</td></tr>
-    <tr><td class="lbl">Madrasah Tujuan</td><td class="sep">:</td><td><strong>${schoolNameSafe}</strong></td></tr>
-    <tr><td class="lbl">Jarak Rumah ke Madrasah</td><td class="sep">:</td><td><strong>${formatDistanceIndonesian(distanceKmSafe)}</strong> (Radius Zonasi: ${schoolRadiusSafe} km)</td></tr>
+    <tr><td class="lbl">Nama Lengkap</td><td class="sep">:</td><td><strong>${e(studentSafeName)}</strong></td></tr>
+    <tr><td class="lbl">Nomor Pendaftaran</td><td class="sep">:</td><td><strong>${e(studentSafeReg)}</strong></td></tr>
+    <tr><td class="lbl">NIK / NISN</td><td class="sep">:</td><td>${e(studentSafeNik)} / ${e(studentSafeNisn)}</td></tr>
+    <tr><td class="lbl">Tempat, Tanggal Lahir</td><td class="sep">:</td><td>${e(studentSafeBirth)}</td></tr>
+    <tr><td class="lbl">Madrasah / Sekolah Asal</td><td class="sep">:</td><td>${e(schoolOriginSafe)} (NPSN: ${e(schoolOriginNpsn)})</td></tr>
+    <tr><td class="lbl">Madrasah Tujuan</td><td class="sep">:</td><td><strong>${e(schoolNameSafe)}</strong></td></tr>
+    <tr><td class="lbl">Jarak Rumah ke Madrasah</td><td class="sep">:</td><td><strong>${e(formatDistanceIndonesian(distanceKmSafe))}</strong> (Radius Zonasi: ${e(schoolRadiusSafe)} km)</td></tr>
   </table>
 
   <div class="section-head">C. ALASAN & KOMITMEN DISPENSASI</div>
   <p class="justify" style="margin-top: 6px;">
-    Dengan ini mengajukan <strong>PERMOHONAN DISPENSASI KHUSUS PENDAFTARAN LUAR ZONASI</strong> agar calon murid tersebut di atas dapat diikutsertakan dalam seleksi penerimaan murid baru di <strong>${schoolNameSafe}</strong> Tahun Ajaran ${academicYearSafe} dengan komitmen:
+    Dengan ini mengajukan <strong>PERMOHONAN DISPENSASI KHUSUS PENDAFTARAN LUAR ZONASI</strong> agar calon murid tersebut di atas dapat diikutsertakan dalam seleksi penerimaan murid baru di <strong>${e(schoolNameSafe)}</strong> Tahun Ajaran ${e(academicYearSafe)} dengan komitmen:
   </p>
 
   <ol>
-    <li><strong>Alasan Permohonan:</strong> ${dispensationReasonSafe}</li>
+    <li><strong>Alasan Permohonan:</strong> ${e(dispensationReasonSafe)}</li>
     <li>Orang tua / wali bersedia dan sanggup menanggung seluruh sarana transportasi serta akomodasi harian murid tanpa kendala jarak.</li>
     <li>Sanggup mematuhi tata tertib, jadwal kegiatan belajar mengajar, serta seluruh program pembinaan keagamaan madrasah.</li>
     <li>Menjamin seluruh data serta dokumen yang dilampirkan adalah benar, sah, dan dapat dipertanggungjawabkan di hadapan hukum.</li>
@@ -272,18 +286,27 @@ export const DispensationLetterModal: React.FC<Props> = ({
       <td>
         <p>Mengetahui & Menyetujui,<br><strong>Calon Murid Baru</strong></p>
         <div style="height: 65px;"></div>
-        <p class="name-line">( ${studentSafeName} )</p>
+        <p class="name-line">( ${e(studentSafeName)} )</p>
       </td>
       <td>
-        <p>${citySafe}, ${todayStr}<br><strong>Orang Tua / Wali Pemohon</strong></p>
+        <p>${e(citySafe)}, ${e(todayStr)}<br><strong>Orang Tua / Wali Pemohon</strong></p>
         <div class="materai">MATERAI 10.000</div>
-        <p class="name-line">( ${applicantParentName} )</p>
+        <p class="name-line">( ${e(applicantParentName)} )</p>
       </td>
     </tr>
   </table>
 </body>
 </html>
   `;
+  })();
+
+  const triggerDispensationEmailOnce = () => {
+    if (!studentSafeReg || sentDispensationEmailRegs.has(studentSafeReg)) return;
+    sentDispensationEmailRegs.add(studentSafeReg);
+    storageService.notifyStudentRegistrationEvent(studentSafeReg, 'dispensation_letter', 'pengajuan_dispensasi', {
+      notes: dispensationReasonSafe,
+    });
+  };
 
   const handleDownloadWordDoc = () => {
     const blob = new Blob([docContentHtml], { type: 'application/msword;charset=utf-8' });
@@ -295,6 +318,7 @@ export const DispensationLetterModal: React.FC<Props> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    triggerDispensationEmailOnce();
   };
 
   const handleDownloadPdf = async () => {
@@ -304,6 +328,8 @@ export const DispensationLetterModal: React.FC<Props> = ({
       const success = await downloadElementAsPdf(targetSheetId, `Surat_Dispensasi_${studentSafeReg}.pdf`);
       if (!success) {
         handleDownloadWordDoc();
+      } else {
+        triggerDispensationEmailOnce();
       }
       onDownloaded?.();
     } catch {
@@ -338,17 +364,20 @@ export const DispensationLetterModal: React.FC<Props> = ({
             )}
 
             <div className="text-center flex-1 px-4">
+              <div className="text-[10.5px] uppercase font-bold tracking-wider text-slate-700">
+                {kopLine1Safe}
+              </div>
               <div className="text-xs uppercase font-bold tracking-widest text-emerald-800">
-                PANITIA PENERIMAAN MURID BARU (PPDB)
+                {kopLine2Safe}
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
-                {schoolNameSafe}
+                {kopTitleSafe}
               </h1>
               <p className="text-xs text-slate-600 mt-1 max-w-xl mx-auto">
-                {schoolAddressSafe} | Telp: {schoolContactSafe} | Email: {schoolEmailSafe}
+                {kopSubtitleSafe}
               </p>
               <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                NSM: {schoolNsmSafe} | NPSN: {schoolNpsnSafe}
+                {kopMetaSafe}
               </p>
             </div>
 

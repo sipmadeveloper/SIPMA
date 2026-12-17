@@ -1,14 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Search, MapPin, Check, RefreshCw } from 'lucide-react';
+import { Search, MapPin, Check, RefreshCw, Navigation } from 'lucide-react';
 import { School } from '../../types/sipma';
+import { DetailedGeoAddress, reverseGeocodeDetailed } from '../../utils/geo';
+import { useFeedback } from '../../context/FeedbackContext';
 
 interface Props {
   school: School;
-  onSaveLocation: (lat: number, lng: number, radiusKm: number) => void;
+  onSaveLocation: (
+    lat: number,
+    lng: number,
+    radiusKm: number,
+    detectedAddress?: DetailedGeoAddress
+  ) => void;
+  onAddressDetected?: (details: DetailedGeoAddress, lat: number, lng: number) => void;
 }
 
-export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocation }) => {
+export const SchoolLocationSettingMap: React.FC<Props> = ({
+  school,
+  onSaveLocation,
+  onAddressDetected,
+}) => {
+  const { showAlert, showToast } = useFeedback();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -19,7 +32,19 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
   const [radiusKm, setRadiusKm] = useState<number>(school.zoning_radius_km);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [isLocating, setIsLocating] = useState<boolean>(false);
   const [isSaved, setIsSaved] = useState<boolean>(false);
+  const [detectedAddress, setDetectedAddress] = useState<DetailedGeoAddress | null>(null);
+
+  useEffect(() => {
+    if (school.latitude && school.longitude) {
+      setLat(school.latitude);
+      setLng(school.longitude);
+    }
+    if (school.zoning_radius_km) {
+      setRadiusKm(school.zoning_radius_km);
+    }
+  }, [school.school_id, school.latitude, school.longitude, school.zoning_radius_km]);
 
   const createIcon = () => {
     return L.divIcon({
@@ -37,7 +62,25 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
     });
   };
 
-  const updateMapElements = (newLat: number, newLng: number, newRadius: number) => {
+  const detectAndNotifyAddress = async (targetLat: number, targetLng: number) => {
+    try {
+      const details = await reverseGeocodeDetailed(targetLat, targetLng);
+      setDetectedAddress(details);
+      if (onAddressDetected) {
+        onAddressDetected(details, targetLat, targetLng);
+      }
+      return details;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const updateMapElements = (
+    newLat: number,
+    newLng: number,
+    newRadius: number,
+    shouldReverseGeocode = true
+  ) => {
     setLat(newLat);
     setLng(newLng);
     setRadiusKm(newRadius);
@@ -53,6 +96,10 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
       mapInstanceRef.current.panTo([newLat, newLng]);
     }
     setIsSaved(false);
+
+    if (shouldReverseGeocode) {
+      void detectAndNotifyAddress(newLat, newLng);
+    }
   };
 
   useEffect(() => {
@@ -93,11 +140,11 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
 
     marker.on('dragend', (e) => {
       const pos = e.target.getLatLng();
-      updateMapElements(pos.lat, pos.lng, radiusKm);
+      updateMapElements(pos.lat, pos.lng, radiusKm, true);
     });
 
     map.on('click', (e) => {
-      updateMapElements(e.latlng.lat, e.latlng.lng, radiusKm);
+      updateMapElements(e.latlng.lat, e.latlng.lng, radiusKm, true);
     });
 
     markerRef.current = marker;
@@ -140,7 +187,7 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
       if (data && data.length > 0) {
         const newLat = parseFloat(data[0].lat);
         const newLng = parseFloat(data[0].lon);
-        updateMapElements(newLat, newLng, radiusKm);
+        updateMapElements(newLat, newLng, radiusKm, true);
       }
     } catch {
       // search fallback
@@ -149,22 +196,55 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
     }
   };
 
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      showAlert('Geolokasi Tidak Didukung', 'Browser Anda tidak mendukung deteksi geolokasi GPS.', 'warning');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const newLat = pos.coords.latitude;
+        const newLng = pos.coords.longitude;
+        updateMapElements(newLat, newLng, radiusKm, false);
+        const details = await detectAndNotifyAddress(newLat, newLng);
+        setIsLocating(false);
+        showToast(
+          details?.displayName
+            ? `Lokasi terdeteksi: ${details.streetAddress || details.displayName}`
+            : 'Titik lokasi madrasah & alamat berhasil terdeteksi dari GPS!',
+          'success'
+        );
+      },
+      () => {
+        setIsLocating(false);
+        showAlert(
+          'Izin Lokasi Diperlukan',
+          'Gagal mengambil lokasi GPS perangkat. Pastikan izin akses lokasi diaktifkan pada browser Anda.',
+          'error'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
+
   const handleManualCoordinateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateMapElements(lat, lng, radiusKm);
+    updateMapElements(lat, lng, radiusKm, true);
   };
 
   const handleSave = () => {
-    onSaveLocation(lat, lng, radiusKm);
+    onSaveLocation(lat, lng, radiusKm, detectedAddress || undefined);
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 3000);
   };
 
   return (
     <div className="space-y-4" id="sipma-school-location-settings">
-      {/* Top Search */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <form onSubmit={handleSearch} className="w-full sm:max-w-md relative">
+      {/* Top Search & Current Location */}
+      <div className="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
+        <form onSubmit={handleSearch} className="w-full lg:flex-1 lg:max-w-md relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
           <input
             type="text"
@@ -182,20 +262,42 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({ school, onSaveLocati
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-xs transition-colors"
-        >
-          {isSaved ? <Check className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
-          <span>{isSaved ? 'Lokasi Tersimpan!' : 'Simpan Pengaturan Lokasi & Radius'}</span>
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={handleGetCurrentLocation}
+            disabled={isLocating}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-sm font-semibold rounded-lg shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <Navigation className={`w-4 h-4 text-blue-600 ${isLocating ? 'animate-spin' : ''}`} />
+            <span>{isLocating ? 'Mendeteksi Lokasi...' : 'Gunakan Lokasi Sekarang'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
+          >
+            {isSaved ? <Check className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
+            <span>{isSaved ? 'Lokasi Tersimpan!' : 'Simpan Pengaturan Lokasi & Radius'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Map */}
       <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm relative">
         <div ref={mapContainerRef} className="w-full h-80 sm:h-96" />
       </div>
+
+      {detectedAddress && (
+        <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-950 flex items-start gap-2">
+          <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-bold text-emerald-900">Alamat Terdeteksi Otomatis:</div>
+            <div className="text-emerald-800 mt-0.5">{detectedAddress.displayName}</div>
+          </div>
+        </div>
+      )}
 
       {/* Parameter Setting Controls */}
       <form onSubmit={handleManualCoordinateSubmit} className="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">

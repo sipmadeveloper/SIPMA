@@ -76,30 +76,141 @@ async function safeParseJsonResponse<T = any>(
   }
 }
 
-// Safe localStorage wrapper to prevent QuotaExceededError when storing documents or images
+// Lightweight IndexedDB cache to support thousands of users without localStorage 5MB quota limits
+const IDB_NAME = 'sipma_cache_db';
+const IDB_STORE = 'kv';
+const HEAVY_CACHE_KEYS = new Set<string>([
+  STORAGE_KEYS.USERS,
+  STORAGE_KEYS.STUDENTS,
+  STORAGE_KEYS.PARENTS,
+  STORAGE_KEYS.SCHOOL_ORIGINS,
+  STORAGE_KEYS.ADDRESSES,
+  STORAGE_KEYS.APPLICATIONS,
+  STORAGE_KEYS.DOCUMENTS,
+  STORAGE_KEYS.SCHOOLS,
+  STORAGE_KEYS.ANNOUNCEMENTS,
+  STORAGE_KEYS.SETTINGS,
+  STORAGE_KEYS.AUDIT_LOGS,
+]);
+
+let idbPromise: Promise<IDBDatabase | null> | null = null;
+function openSipmaIdb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return idbPromise;
+}
+
+function idbSet(key: string, value: string): void {
+  if (!HEAVY_CACHE_KEYS.has(key)) return;
+  openSipmaIdb()
+    .then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+      } catch {}
+    })
+    .catch(() => {});
+}
+
+async function idbGetAll(): Promise<Record<string, string>> {
+  const db = await openSipmaIdb();
+  if (!db) return {};
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const result: Record<string, string> = {};
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          if (typeof cursor.key === 'string' && typeof cursor.value === 'string') {
+            result[cursor.key] = cursor.value;
+          }
+          cursor.continue();
+        } else {
+          resolve(result);
+        }
+      };
+      req.onerror = () => resolve(result);
+    } catch {
+      resolve({});
+    }
+  });
+}
+
+function stripRedundantDocBase64ForCache(docs: any[]): any[] {
+  return docs.map((d: any) => {
+    const hasRemoteUrl = !!(d.drive_url || d.local_url);
+    if (hasRemoteUrl && d.file_data_base64) {
+      const copy = { ...d };
+      delete copy.file_data_base64;
+      return copy;
+    }
+    if (!hasRemoteUrl && d.file_data_base64 && d.file_data_base64.length > 150000) {
+      const copy = { ...d };
+      delete copy.file_data_base64;
+      return copy;
+    }
+    return d;
+  });
+}
+
+// Safe localStorage + IndexedDB wrapper to prevent QuotaExceededError when storing thousands of users or documents
 function safeSetItem(key: string, value: string): void {
+  let payloadToStore = value;
+  if (key === STORAGE_KEYS.DOCUMENTS) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        payloadToStore = JSON.stringify(stripRedundantDocBase64ForCache(parsed));
+      }
+    } catch {}
+  }
+
+  // Always persist asynchronously to IndexedDB for high-capacity warm cache
+  idbSet(key, payloadToStore);
+
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(key, payloadToStore);
   } catch (err: any) {
     console.warn(`[Storage] QuotaExceeded or error saving ${key}:`, err);
     try {
+      // Clear non-critical audit logs in localStorage first to free space
+      if (key !== STORAGE_KEYS.AUDIT_LOGS) {
+        localStorage.removeItem(STORAGE_KEYS.AUDIT_LOGS);
+      }
       if (key === STORAGE_KEYS.DOCUMENTS) {
-        const parsed = JSON.parse(value);
+        const parsed = JSON.parse(payloadToStore);
         if (Array.isArray(parsed)) {
-          // Strip heavy base64 data for docs that already have drive_url or local_url
           const cleaned = parsed.map((d: any) => ({
             ...d,
-            file_data_base64: d.drive_url || d.local_url ? undefined : (d.file_data_base64 && d.file_data_base64.length > 500 ? undefined : d.file_data_base64),
+            file_data_base64: undefined,
           }));
           localStorage.setItem(key, JSON.stringify(cleaned));
           return;
         }
       }
-      // If still fails, clear non-critical items
-      localStorage.removeItem(STORAGE_KEYS.AUDIT_LOGS);
-      localStorage.setItem(key, value);
+      localStorage.setItem(key, payloadToStore);
     } catch (e2) {
-      console.warn(`[Storage] Fallback save failed for ${key}:`, e2);
+      // Graceful fallback: memCache + IndexedDB remain intact even if localStorage 5MB limit is reached
+      console.warn(`[Storage] Fallback localStorage skipped for ${key} (saved in memory & IndexedDB):`, e2);
     }
   }
 }
@@ -109,6 +220,7 @@ class StorageService {
   private hasSyncedWithServer = false;
   private subscribers: Array<(event: string, data?: any) => void> = [];
   private autoSyncTimeout: any = null;
+  private serverSyncDebounceTimeout: any = null;
   private autoPullTimer: any = null;
   private serverSyncTimer: any = null;
   private isAutoSyncing: boolean = false;
@@ -249,35 +361,42 @@ class StorageService {
     this.hasSyncedWithServer = true;
     this.notifySubscribers('data_mutated');
 
-    // 1. Immediately push the complete state to centralized server (/api/data/sync)
-    const dataPayload = {
-      users: this.getUsers(),
-      students: this.getStudentsMap(),
-      parents: this.getParentsMap(),
-      school_origins: this.getSchoolOriginsMap(),
-      addresses: this.getAddressesMap(),
-      applications: this.getApplications(),
-      documents: this.getDocuments(),
-      schools: this.getSchools(),
-      announcements: this.getAnnouncements(),
-      audit_logs: this.getAuditLogs(),
-      settings: this.getSettings(),
-      is_settings_update: isSettingsUpdate,
-      forwardToGas: true,
-      waitGas: false, // Non-blocking server-side debounced queue
-    };
+    // 1. Debounced push to centralized server (/api/data/sync) so bulk mutations coalesce cleanly
+    if (this.serverSyncDebounceTimeout) {
+      clearTimeout(this.serverSyncDebounceTimeout);
+    }
+    this.serverSyncDebounceTimeout = setTimeout(() => {
+      this.serverSyncDebounceTimeout = null;
+      const docsForTransport = this.getDocuments().map((d) =>
+        (d.drive_url || d.local_url) && d.file_data_base64 ? { ...d, file_data_base64: undefined } : d
+      );
+      const dataPayload = {
+        users: this.getUsers(),
+        students: this.getStudentsMap(),
+        parents: this.getParentsMap(),
+        school_origins: this.getSchoolOriginsMap(),
+        addresses: this.getAddressesMap(),
+        applications: this.getApplications(),
+        documents: docsForTransport,
+        schools: this.getSchools(),
+        announcements: this.getAnnouncements(),
+        audit_logs: this.getAuditLogs(),
+        settings: this.getSettings(),
+        is_settings_update: isSettingsUpdate,
+        forwardToGas: true,
+        waitGas: false, // Non-blocking server-side debounced queue
+      };
 
-    fetch('/api/data/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dataPayload),
-    }).catch(() => {
-      // ignore network errors if server is unreachable
-    });
+      fetch('/api/data/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dataPayload),
+      }).catch(() => {
+        // ignore network errors if server is unreachable
+      });
+    }, 250);
 
     // 2. OTOMATIS SINKRONISASI KE GOOGLE SHEETS / CLOUD DATABASE
-    // Setiap penambahan madrasah, siswa baru, pengumuman, atau perubahan data
-    // langsung otomatis tersimpan ke Google Sheets tanpa harus klik tombol manual!
     const settings = this.getSettings();
     if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http')) {
       if (this.autoSyncTimeout) clearTimeout(this.autoSyncTimeout);
@@ -312,6 +431,10 @@ class StorageService {
       this.hasSyncedWithServer = true;
       this.notifySubscribers('data_mutated');
 
+      const docsForTransport = this.getDocuments().map((d) =>
+        (d.drive_url || d.local_url) && d.file_data_base64 ? { ...d, file_data_base64: undefined } : d
+      );
+
       const dataPayload = {
         users: this.getUsers(),
         students: this.getStudentsMap(),
@@ -319,7 +442,7 @@ class StorageService {
         school_origins: this.getSchoolOriginsMap(),
         addresses: this.getAddressesMap(),
         applications: this.getApplications(),
-        documents: this.getDocuments(),
+        documents: docsForTransport,
         schools: this.getSchools(),
         announcements: this.getAnnouncements(),
         audit_logs: this.getAuditLogs(),
@@ -512,10 +635,10 @@ class StorageService {
 
     try {
       if (!localStorage.getItem(STORAGE_KEYS.SCHOOLS)) {
-        localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(INITIAL_SCHOOLS));
+        safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(INITIAL_SCHOOLS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
       } else {
         // Ensure existing users have valid password_hash
         try {
@@ -536,38 +659,38 @@ class StorageService {
               }
             });
             if (mutated) {
-              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(parsedUsers));
+              safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(parsedUsers));
               if (this.memCache.users) this.memCache.users = parsedUsers;
             }
           }
         } catch {}
       }
       if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
-        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(INITIAL_STUDENTS));
+        safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(INITIAL_STUDENTS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.PARENTS)) {
-        localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(INITIAL_PARENTS));
+        safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(INITIAL_PARENTS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.SCHOOL_ORIGINS)) {
-        localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(INITIAL_SCHOOL_ORIGINS));
+        safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(INITIAL_SCHOOL_ORIGINS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.ADDRESSES)) {
-        localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(INITIAL_ADDRESSES));
+        safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(INITIAL_ADDRESSES));
       }
       if (!localStorage.getItem(STORAGE_KEYS.APPLICATIONS)) {
-        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(INITIAL_APPLICATIONS));
+        safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(INITIAL_APPLICATIONS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.DOCUMENTS)) {
-        localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(INITIAL_DOCUMENTS));
+        safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(INITIAL_DOCUMENTS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS)) {
-        localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(INITIAL_ANNOUNCEMENTS));
+        safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(INITIAL_ANNOUNCEMENTS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(INITIAL_SETTINGS));
+        safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(INITIAL_SETTINGS));
       }
       if (!localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS)) {
-        localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(INITIAL_AUDIT_LOGS));
+        safeSetItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(INITIAL_AUDIT_LOGS));
       }
 
       // Clean up legacy demo students from localStorage if present
@@ -586,7 +709,7 @@ class StorageService {
             }
           }
           if (mutated) {
-            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed));
+            safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed));
           }
         }
 
@@ -596,7 +719,7 @@ class StorageService {
           if (Array.isArray(parsed)) {
             const filtered = parsed.filter((a: any) => !a.registration_number?.startsWith(demoRegPrefix) && !demoStdIds.has(a.student_id));
             if (filtered.length !== parsed.length) {
-              localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
+              safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
             }
           }
         }
@@ -612,7 +735,7 @@ class StorageService {
             }
           }
           if (mutated) {
-            localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parsed));
+            safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parsed));
           }
         }
 
@@ -627,7 +750,7 @@ class StorageService {
             }
           }
           if (mutated) {
-            localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(parsed));
+            safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(parsed));
           }
         }
 
@@ -642,7 +765,7 @@ class StorageService {
             }
           }
           if (mutated) {
-            localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(parsed));
+            safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(parsed));
           }
         }
 
@@ -652,7 +775,7 @@ class StorageService {
           if (Array.isArray(parsed)) {
             const filtered = parsed.filter((d: any) => !d.registration_number?.startsWith(demoRegPrefix) && !demoStdIds.has(d.student_id));
             if (filtered.length !== parsed.length) {
-              localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(filtered));
+              safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(filtered));
             }
           }
         }
@@ -718,10 +841,11 @@ class StorageService {
       }
 
       if (settingsChanged) {
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(currentSettings));
+        safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(currentSettings));
       }
 
       // 3. Centralized Server Sync: Fetch locked settings and shared database state from Server
+      this.hydrateFromIndexedDB().catch(() => {});
       this.syncWithServer().catch(() => {});
 
       // Auto-pull background sync if GAS Web App is configured
@@ -765,6 +889,52 @@ class StorageService {
     } catch {}
 
     this.initialized = true;
+  }
+
+  /**
+   * Non-blocking IndexedDB warm-cache hydration so thousands-user datasets load instantaneously
+   * even if localStorage was evicted or hit 5MB quota limits.
+   */
+  private async hydrateFromIndexedDB(): Promise<void> {
+    if (this.hasSyncedWithServer) return;
+    const cached = await idbGetAll();
+    if (!cached || Object.keys(cached).length === 0 || this.hasSyncedWithServer) return;
+
+    let hydrated = false;
+    const tryHydrate = <T>(key: string, currentVal: T | null | undefined, assign: (val: T) => void, isArrayCheck = false) => {
+      const raw = cached[key];
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (isArrayCheck && Array.isArray(parsed)) {
+          const curLen = Array.isArray(currentVal) ? currentVal.length : 0;
+          if (!currentVal || parsed.length > curLen) {
+            assign(parsed as T);
+            hydrated = true;
+          }
+        } else if (!isArrayCheck && parsed && typeof parsed === 'object') {
+          const curKeys = currentVal && typeof currentVal === 'object' ? Object.keys(currentVal).length : 0;
+          if (!currentVal || Object.keys(parsed).length > curKeys) {
+            assign(parsed as T);
+            hydrated = true;
+          }
+        }
+      } catch {}
+    };
+
+    tryHydrate(STORAGE_KEYS.SCHOOLS, this.memCache.schools, (v) => { this.memCache.schools = v; }, true);
+    tryHydrate(STORAGE_KEYS.USERS, this.memCache.users, (v) => { this.memCache.users = v; }, true);
+    tryHydrate(STORAGE_KEYS.APPLICATIONS, this.memCache.applications, (v) => { this.memCache.applications = v; }, true);
+    tryHydrate(STORAGE_KEYS.DOCUMENTS, this.memCache.documents, (v) => { this.memCache.documents = v; }, true);
+    tryHydrate(STORAGE_KEYS.ANNOUNCEMENTS, this.memCache.announcements, (v) => { this.memCache.announcements = v; }, true);
+    tryHydrate(STORAGE_KEYS.STUDENTS, this.memCache.students, (v) => { this.memCache.students = v; });
+    tryHydrate(STORAGE_KEYS.PARENTS, this.memCache.parents, (v) => { this.memCache.parents = v; });
+    tryHydrate(STORAGE_KEYS.SCHOOL_ORIGINS, this.memCache.school_origins, (v) => { this.memCache.school_origins = v; });
+    tryHydrate(STORAGE_KEYS.ADDRESSES, this.memCache.addresses, (v) => { this.memCache.addresses = v; });
+
+    if (hydrated && !this.hasSyncedWithServer) {
+      this.notifySubscribers('data_mutated');
+    }
   }
 
   /**
@@ -830,21 +1000,28 @@ class StorageService {
         const newStr = JSON.stringify(merged);
         this.memCache.settings = merged;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, newStr);
+          safeSetItem(STORAGE_KEYS.SETTINGS, newStr);
           this.notifySubscribers('settings_updated', merged);
           changed = true;
         }
       }
 
-      // 2. Users - protect existing photo_url from being wiped by empty strings
+      // 2. Users - O(N) Map lookup, protect existing photo_url from being wiped by empty strings
       if (d.users && Array.isArray(d.users)) {
         const localUsers = this.getUsers();
+        const localUsersById = new Map<string, User>();
+        const localUsersByEmail = new Map<string, User>();
+        const localUsersByReg = new Map<string, User>();
+        for (const lu of localUsers) {
+          if (lu.user_id) localUsersById.set(lu.user_id, lu);
+          if (lu.email) localUsersByEmail.set(lu.email.toLowerCase(), lu);
+          if (lu.registration_number) localUsersByReg.set(lu.registration_number, lu);
+        }
         const mergedUsers = d.users.map((serverUser: User) => {
-          const localMatch = localUsers.find(
-            (lu) => lu.user_id === serverUser.user_id || 
-                    (lu.email && serverUser.email && lu.email.toLowerCase() === serverUser.email.toLowerCase()) ||
-                    (lu.registration_number && serverUser.registration_number && lu.registration_number === serverUser.registration_number)
-          );
+          const localMatch =
+            (serverUser.user_id ? localUsersById.get(serverUser.user_id) : undefined) ||
+            (serverUser.email ? localUsersByEmail.get(serverUser.email.toLowerCase()) : undefined) ||
+            (serverUser.registration_number ? localUsersByReg.get(serverUser.registration_number) : undefined);
           return {
             ...serverUser,
             phone: serverUser.phone ? normalizeIndonesianPhone(serverUser.phone) : (localMatch?.phone ? normalizeIndonesianPhone(localMatch.phone) : ''),
@@ -856,7 +1033,7 @@ class StorageService {
         const newStr = JSON.stringify(mergedUsers);
         this.memCache.users = mergedUsers;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.USERS, newStr);
+          safeSetItem(STORAGE_KEYS.USERS, newStr);
           changed = true;
         }
 
@@ -892,7 +1069,7 @@ class StorageService {
         const newStr = JSON.stringify(mergedStudents);
         this.memCache.students = mergedStudents;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.STUDENTS, newStr);
+          safeSetItem(STORAGE_KEYS.STUDENTS, newStr);
           changed = true;
         }
       }
@@ -913,7 +1090,7 @@ class StorageService {
         const newStr = JSON.stringify(normalizedParents);
         this.memCache.parents = normalizedParents;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.PARENTS, newStr);
+          safeSetItem(STORAGE_KEYS.PARENTS, newStr);
           changed = true;
         }
       }
@@ -924,7 +1101,7 @@ class StorageService {
         const newStr = JSON.stringify(d.school_origins);
         this.memCache.school_origins = d.school_origins;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, newStr);
+          safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, newStr);
           changed = true;
         }
       }
@@ -935,7 +1112,7 @@ class StorageService {
         const newStr = JSON.stringify(d.addresses);
         this.memCache.addresses = d.addresses;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.ADDRESSES, newStr);
+          safeSetItem(STORAGE_KEYS.ADDRESSES, newStr);
           changed = true;
         }
       }
@@ -950,7 +1127,7 @@ class StorageService {
         const newStr = JSON.stringify(d.applications);
         this.memCache.applications = d.applications;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.APPLICATIONS, newStr);
+          safeSetItem(STORAGE_KEYS.APPLICATIONS, newStr);
           changed = true;
         }
 
@@ -1007,16 +1184,20 @@ class StorageService {
         const newStr = JSON.stringify(mergedDocs);
         this.memCache.documents = mergedDocs;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.DOCUMENTS, newStr);
+          safeSetItem(STORAGE_KEYS.DOCUMENTS, newStr);
           changed = true;
         }
       }
 
-      // 9. Schools
+      // 9. Schools - O(N) Map lookup
       if (d.schools && Array.isArray(d.schools) && d.schools.length > 0) {
         const localSchools = this.getSchools();
+        const localSchoolsById = new Map<string, School>();
+        for (const s of localSchools) {
+          if (s.school_id) localSchoolsById.set(s.school_id, s);
+        }
         const mergedSchools = d.schools.map((remSchool: any) => {
-          const loc = localSchools.find((s) => s.school_id === remSchool.school_id);
+          const loc = localSchoolsById.get(remSchool.school_id);
           return {
             ...remSchool,
             logo_url: remSchool.logo_url || loc?.logo_url || '',
@@ -1026,7 +1207,7 @@ class StorageService {
         const newStr = JSON.stringify(mergedSchools);
         this.memCache.schools = mergedSchools;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.SCHOOLS, newStr);
+          safeSetItem(STORAGE_KEYS.SCHOOLS, newStr);
           changed = true;
         }
       }
@@ -1037,7 +1218,7 @@ class StorageService {
         const newStr = JSON.stringify(d.announcements);
         this.memCache.announcements = d.announcements;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, newStr);
+          safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, newStr);
           changed = true;
         }
       }
@@ -1048,7 +1229,7 @@ class StorageService {
         const newStr = JSON.stringify(d.audit_logs);
         this.memCache.audit_logs = d.audit_logs;
         if (prevStr !== newStr) {
-          localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, newStr);
+          safeSetItem(STORAGE_KEYS.AUDIT_LOGS, newStr);
           changed = true;
         }
       }
@@ -1097,7 +1278,7 @@ class StorageService {
       // Automatically purge deprecated hardcoded demo logo if present
       if (parsed.app_logo === 'https://cdn.phototourl.com/free/2026-09-01-6c787787-6585-4830-b0a6-9bfab3f1dba4.png') {
         parsed.app_logo = '';
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
+        safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
       }
       if (!parsed.app_tagline || parsed.app_tagline === 'PPDB Madrasah Digital' || parsed.app_tagline === 'Madrasah Digital') {
         parsed.app_tagline = 'Sistem Penerimaan Murid Madrasah';
@@ -1115,33 +1296,71 @@ class StorageService {
   }
 
   saveSettings(settings: SystemSettings): void {
+    void this.saveSettingsAsync(settings);
+  }
+
+  async saveSettingsAsync(settings: SystemSettings): Promise<{ success: boolean; message?: string; settings?: SystemSettings }> {
+    const normalized: SystemSettings = {
+      ...settings,
+      gas_web_app_url: String(settings.gas_web_app_url || '').trim(),
+      spreadsheet_id: String(settings.spreadsheet_id || '').trim(),
+      drive_root_folder_id: String(settings.drive_root_folder_id || '').trim(),
+    };
+    if (!normalized.academic_year_label && normalized.application_year) {
+      const yr = normalized.application_year;
+      const nextYr = (parseInt(yr, 10) || 2027) + 1;
+      normalized.academic_year_label = `${yr}/${nextYr}`;
+    }
+
     try {
-      if (!settings.academic_year_label && settings.application_year) {
-        const yr = settings.application_year;
-        const nextYr = (parseInt(yr, 10) || 2027) + 1;
-        settings.academic_year_label = `${yr}/${nextYr}`;
+      this.memCache.settings = normalized;
+      this.serverETag = null;
+      safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(normalized));
+      if (normalized.app_logo !== undefined) {
+        updateAppFavicon(normalized.app_logo);
       }
-      this.memCache.settings = settings;
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-      // Immediately update favicon to match uploaded logo
-      if (settings.app_logo !== undefined) {
-        updateAppFavicon(settings.app_logo);
-      }
-      // Asynchronously persist settings to server so all other devices receive the locked settings
-      fetch('/api/settings', {
+    } catch {
+      // ignore local storage error
+    }
+
+    let serverSaved = false;
+    let serverMessage = '';
+    let finalSettings = normalized;
+
+    try {
+      const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
-      }).catch(() => {});
+        body: JSON.stringify(normalized),
+      });
+      const parsed = await safeParseJsonResponse(res);
+      if (res.ok && parsed.isJson && parsed.data?.success) {
+        serverSaved = true;
+        serverMessage = parsed.data.message || 'Pengaturan berhasil disimpan ke server.';
+        if (parsed.data.settings && typeof parsed.data.settings === 'object') {
+          finalSettings = {
+            ...normalized,
+            ...parsed.data.settings,
+          };
+          this.memCache.settings = finalSettings;
+          safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(finalSettings));
+        }
+      } else {
+        serverMessage = parsed.data?.message || `Server merespons status ${res.status}`;
+      }
+    } catch (err: any) {
+      serverMessage = err?.message || 'Gagal menghubungi server.';
+    }
 
+    try {
       // If app_logo is base64, asynchronously upload to Google Drive & update setting with drive URL
-      if (settings.app_logo && settings.app_logo.startsWith('data:image/')) {
-        this.uploadLogoToDrive('app', 'app_logo', settings.app_name || 'SIPMA', settings.app_logo).then((driveLogoUrl) => {
-          if (driveLogoUrl && driveLogoUrl !== settings.app_logo) {
+      if (finalSettings.app_logo && finalSettings.app_logo.startsWith('data:image/')) {
+        this.uploadLogoToDrive('app', 'app_logo', finalSettings.app_name || 'SIPMA', finalSettings.app_logo).then((driveLogoUrl) => {
+          if (driveLogoUrl && driveLogoUrl !== finalSettings.app_logo) {
             const currentSettings = this.getSettings();
             currentSettings.app_logo = driveLogoUrl;
             this.memCache.settings = currentSettings;
-            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(currentSettings));
+            safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(currentSettings));
             this.notifySubscribers('settings_updated', currentSettings);
             this.triggerAutoSync(true);
           }
@@ -1150,9 +1369,20 @@ class StorageService {
     } catch {
       // ignore
     }
-    this.addAuditLog('SETTINGS_UPDATE', 'System Settings', `Pengaturan sistem diperbarui. Tahun ajaran: ${settings.academic_year_label || settings.application_year}`);
-    this.notifySubscribers('settings_updated', settings);
+
+    this.addAuditLog(
+      'SETTINGS_UPDATE',
+      'System Settings',
+      `Pengaturan sistem & koneksi database diperbarui. Tahun ajaran: ${finalSettings.academic_year_label || finalSettings.application_year}`
+    );
+    this.notifySubscribers('settings_updated', finalSettings);
     this.triggerAutoSync(true);
+
+    return {
+      success: serverSaved,
+      message: serverMessage,
+      settings: finalSettings,
+    };
   }
 
   /**
@@ -1217,11 +1447,11 @@ class StorageService {
     // Hapus dokumen pendaftar tidak lolos dari cache & local storage
     const preservedDocs = allDocs.filter((d) => !unacceptedRegSet.has(d.registration_number));
     this.memCache.documents = preservedDocs;
-    localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(preservedDocs));
+    safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(preservedDocs));
 
     // Hapus aplikasi pendaftar tidak lolos
     this.memCache.applications = acceptedApps;
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(acceptedApps));
+    safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(acceptedApps));
 
     // Hapus biodata siswa tidak lolos
     const studentsMap = this.getStudentsMap();
@@ -1229,7 +1459,7 @@ class StorageService {
       if (studentsMap[reg]) delete studentsMap[reg];
     });
     this.memCache.students = studentsMap;
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
+    safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
 
     // Hapus data orang tua, sekolah asal, dan alamat siswa tidak lolos
     const parentsMap = this.getParentsMap();
@@ -1243,9 +1473,9 @@ class StorageService {
     this.memCache.parents = parentsMap;
     this.memCache.school_origins = originsMap;
     this.memCache.addresses = addressesMap;
-    localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
-    localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originsMap));
-    localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addressesMap));
+    safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
+    safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originsMap));
+    safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addressesMap));
 
     // Hapus akun siswa pendaftar tidak lolos
     const users = this.getUsers();
@@ -1256,7 +1486,7 @@ class StorageService {
       return true;
     });
     this.memCache.users = filteredUsers;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(filteredUsers));
+    safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(filteredUsers));
 
     // Perbarui setting tahun ajaran baru
     const updatedSettings: SystemSettings = {
@@ -1266,7 +1496,7 @@ class StorageService {
       registration_open: true,
     };
     this.memCache.settings = updatedSettings;
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updatedSettings));
+    safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updatedSettings));
 
     // Catat log audit
     this.addAuditLog(
@@ -1339,7 +1569,7 @@ class StorageService {
     try {
       this.memCache.currentUser = user;
       if (user) {
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+        safeSetItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
       } else {
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
       }
@@ -1447,7 +1677,7 @@ class StorageService {
         isPasswordValid = true;
         user.password_hash = cleanPass;
         this.memCache.users = users;
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       }
     }
 
@@ -1568,7 +1798,7 @@ class StorageService {
       }
 
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
       // Always update active session
       this.setCurrentUser(updatedUser);
@@ -1683,7 +1913,7 @@ class StorageService {
           };
           users.push(newUser);
           this.memCache.users = users;
-          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+          safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
           this.setCurrentUser(newUser);
           this.triggerAutoSync();
           return { success: true, message: 'Password berhasil diubah. Gunakan password baru untuk login berikutnya.' };
@@ -1706,7 +1936,7 @@ class StorageService {
       user.updated_at = new Date().toISOString();
       users[index] = user;
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
       if (currentUser && (currentUser.user_id === userId || currentUser.email === user.email)) {
         currentUser.password_hash = user.password_hash;
@@ -1792,7 +2022,7 @@ class StorageService {
 
         users.push(newUser);
         this.memCache.users = users;
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
         // Sync ke server & Google Sheets
         fetch('/api/data/reset-password', {
@@ -1814,7 +2044,7 @@ class StorageService {
         this.notifySubscribers('data_mutated');
         this.triggerAutoSync();
 
-        // Kirim email resmi notifikasi reset password ke calon murid dengan replyTo madrasah
+        // Kirim email resmi notifikasi reset password ke calon murid & madrasah tujuan
         if (newUser.email && newUser.email.includes('@')) {
           const app = this.getApplication(newUser.registration_number);
           const school = this.getSchools().find((s) => s.school_id === app?.school_id);
@@ -1822,10 +2052,12 @@ class StorageService {
             email: newUser.email,
             student_name: newUser.name,
             registration_number: newUser.registration_number,
+            school_id: school?.school_id || app?.school_id,
             school_name: school?.school_name || 'Madrasah',
             school_email: school?.contact_email,
-            event_type: 'announcement',
+            event_type: 'password_reset',
             new_status: 'password_reset',
+            notify_school: true,
             title: 'Informasi Reset Kata Sandi Akun PPDB',
             announcement_content: `Kata sandi akun Anda telah berhasil di-reset oleh panitia/operator madrasah. Kata sandi baru Anda adalah: ${generatedPass}. Silakan segera gunakan kata sandi baru ini untuk login ke portal SIPMA. Untuk pertanyaan, Anda dapat langsung membalas email ini ke madrasah.`,
             notes: `Kata Sandi Baru: ${generatedPass}`,
@@ -1851,7 +2083,7 @@ class StorageService {
       user.updated_at = new Date().toISOString();
       users[index] = user;
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
       // Jika mereset akun yang sedang aktif login, perbarui sesi pengguna aktif
       const currentUser = this.getCurrentUser();
@@ -1880,18 +2112,21 @@ class StorageService {
       this.notifySubscribers('data_mutated');
       this.triggerAutoSync();
 
-      // Kirim email resmi notifikasi reset password ke pengguna dengan replyTo madrasah
+      // Kirim email resmi notifikasi reset password ke pengguna & madrasah tujuan
       if (user.email && user.email.includes('@')) {
         const app = this.getApplication(user.registration_number);
-        const school = this.getSchools().find((s) => s.school_id === app?.school_id);
+        const targetSchoolId = user.school_id || app?.school_id;
+        const school = this.getSchools().find((s) => s.school_id === targetSchoolId);
         this.sendNotificationEmail({
           email: user.email,
           student_name: user.name,
           registration_number: user.registration_number || user.user_id,
+          school_id: school?.school_id || targetSchoolId,
           school_name: school?.school_name || 'Madrasah',
           school_email: school?.contact_email,
-          event_type: 'announcement',
+          event_type: 'password_reset',
           new_status: 'password_reset',
+          notify_school: true,
           title: 'Informasi Reset Kata Sandi Akun PPDB',
           announcement_content: `Kata sandi akun Anda telah berhasil di-reset oleh panitia/operator madrasah. Kata sandi baru Anda adalah: ${generatedPass}. Silakan segera gunakan kata sandi baru ini untuk login ke portal SIPMA. Untuk pertanyaan, Anda dapat langsung membalas email ini ke madrasah.`,
           notes: `Kata Sandi Baru: ${generatedPass}`,
@@ -2022,7 +2257,7 @@ class StorageService {
       }
 
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       this.notifySubscribers('data_mutated');
       this.triggerAutoSync();
 
@@ -2060,7 +2295,7 @@ class StorageService {
       user.status = newStatus;
       user.updated_at = new Date().toISOString();
       users[index] = user;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
       this.addAuditLog(
         'USER_STATUS_CHANGE',
@@ -2090,7 +2325,7 @@ class StorageService {
 
       const filtered = users.filter((u) => u.user_id !== userId);
       this.memCache.users = filtered;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(filtered));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(filtered));
 
       // Asynchronously trigger server & GAS deletion
       fetch('/api/data/delete-user', {
@@ -2227,7 +2462,7 @@ class StorageService {
       }
 
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       this.notifySubscribers('data_mutated');
       this.triggerAutoSync();
 
@@ -2266,13 +2501,31 @@ class StorageService {
     const users = this.getUsers();
     const apps = this.getApplications();
 
-    // Count existing registrations for this specific madrasah code
-    const matchingUsers = users.filter((u) => u.registration_number && u.registration_number.startsWith(codePrefix));
-    const matchingApps = apps.filter((a) => (a.registration_number && a.registration_number.startsWith(codePrefix)) || a.school_id === targetSchoolId);
-    
-    const count = Math.max(matchingUsers.length, matchingApps.length);
-    const seq = count + 1;
-    return `SIPMA-${schoolCode}-${String(seq).padStart(6, '0')}`;
+    const usedRegs = new Set<string>();
+    let maxSeq = 0;
+
+    const inspectReg = (reg?: string) => {
+      if (!reg) return;
+      usedRegs.add(reg);
+      if (reg.startsWith(codePrefix)) {
+        const suffix = reg.slice(codePrefix.length);
+        const parsed = parseInt(suffix, 10);
+        if (!Number.isNaN(parsed) && parsed > maxSeq) {
+          maxSeq = parsed;
+        }
+      }
+    };
+
+    for (const u of users) inspectReg(u.registration_number);
+    for (const a of apps) inspectReg(a.registration_number);
+
+    let seq = Math.max(maxSeq, usedRegs.size > 0 ? 0 : 0) + 1;
+    let candidate = `${codePrefix}${String(seq).padStart(6, '0')}`;
+    while (usedRegs.has(candidate)) {
+      seq++;
+      candidate = `${codePrefix}${String(seq).padStart(6, '0')}`;
+    }
+    return candidate;
   }
 
   registerStudentUser(params: {
@@ -2322,7 +2575,7 @@ class StorageService {
 
     users.push(newUser);
     this.memCache.users = users;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
     // Initialize Student Profile record
     const students = this.getStudentsMap();
@@ -2344,7 +2597,7 @@ class StorageService {
       phone: normalizedPhone,
       email: params.email,
     };
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
 
     // Initialize Application record (unbound to school until student chooses in wizard)
     const apps = this.getApplications();
@@ -2378,7 +2631,7 @@ class StorageService {
       updated_at: now,
     };
     apps.push(newApp);
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
 
     this.addAuditLog('REGISTER', regNum, `Calon murid ${params.name} mendaftar dengan akun baru (${regNum}).`);
     this.triggerAutoSync();
@@ -2518,7 +2771,7 @@ class StorageService {
     app.zoning_status = evaluated.zoning_status;
     app.updated_at = new Date().toISOString();
     apps[appIndex] = app;
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
 
     // Update user record
     const users = this.getUsers();
@@ -2529,7 +2782,7 @@ class StorageService {
       users[uIndex].registration_number = newRegNum;
       users[uIndex].school_id = newSchoolId;
       users[uIndex].updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
       const currentUser = this.getCurrentUser();
       if (
@@ -2552,7 +2805,7 @@ class StorageService {
       if (currentRegNum !== newRegNum) {
         delete students[currentRegNum];
       }
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
     }
 
     // Migrate related details (parents, schoolOrigins, addresses, documents)
@@ -2561,21 +2814,21 @@ class StorageService {
       if (parents[currentRegNum]) {
         parents[newRegNum] = parents[currentRegNum];
         delete parents[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parents));
+        safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parents));
       }
 
       const origins = this.getSchoolOriginsMap();
       if (origins[currentRegNum]) {
         origins[newRegNum] = origins[currentRegNum];
         delete origins[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(origins));
+        safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(origins));
       }
 
       const addresses = this.getAddressesMap();
       if (addresses[currentRegNum]) {
         addresses[newRegNum] = addresses[currentRegNum];
         delete addresses[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addresses));
+        safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addresses));
       }
 
       const docs = this.getDocuments();
@@ -2587,7 +2840,7 @@ class StorageService {
         }
       });
       if (docsChanged) {
-        localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+        safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
       }
     }
 
@@ -2621,7 +2874,7 @@ class StorageService {
       app.distance_km = 0;
       app.updated_at = new Date().toISOString();
       apps[appIndex] = app;
-      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+      safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
 
       // Update user
       const users = this.getUsers();
@@ -2631,7 +2884,7 @@ class StorageService {
       if (uIndex >= 0) {
         users[uIndex].school_id = '';
         users[uIndex].updated_at = new Date().toISOString();
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
         if (currentUser && (currentUser.registration_number === currentRegNum || currentUser.user_id === users[uIndex].user_id)) {
           this.setCurrentUser({
@@ -2667,7 +2920,7 @@ class StorageService {
         return parsed;
       }
       this.memCache.schools = [...INITIAL_SCHOOLS];
-      localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(INITIAL_SCHOOLS));
+      safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(INITIAL_SCHOOLS));
       return this.memCache.schools;
     } catch {
       return [...INITIAL_SCHOOLS];
@@ -3240,7 +3493,7 @@ class StorageService {
     if (idx >= 0) {
       users[idx].photo_url = '';
       this.memCache.users = users;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       const cur = this.getCurrentUser();
       if (cur && (cur.user_id === userId || cur.email === userId || cur.registration_number === userId)) {
         this.setCurrentUser({ ...cur, photo_url: '' });
@@ -3312,7 +3565,7 @@ class StorageService {
     if (idx >= 0) {
       schools[idx].logo_url = '';
       this.memCache.schools = schools;
-      localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(schools));
+      safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(schools));
       this.notifySubscribers('data_mutated');
     }
 
@@ -3351,7 +3604,7 @@ class StorageService {
 
     const updatedSettings = { ...settings, app_logo: '' };
     this.memCache.settings = updatedSettings;
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updatedSettings));
+    safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updatedSettings));
     updateAppFavicon('');
     this.notifySubscribers('settings_updated', updatedSettings);
 
@@ -3492,7 +3745,7 @@ class StorageService {
         schools.push(school);
       }
       this.memCache.schools = schools;
-      localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(schools));
+      safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(schools));
 
       // If logo_url is base64, asynchronously upload to Google Drive & update school record with drive URL
       if (school.logo_url && school.logo_url.startsWith('data:image/')) {
@@ -3503,7 +3756,7 @@ class StorageService {
             if (idx >= 0) {
               currentSchools[idx].logo_url = driveLogoUrl;
               this.memCache.schools = currentSchools;
-              localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(currentSchools));
+              safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(currentSchools));
               this.notifySubscribers('data_mutated');
               this.triggerAutoSync(true);
             }
@@ -3541,7 +3794,7 @@ class StorageService {
 
       // 2. Remove applications
       const remainingApplications = allApplications.filter((a) => a.school_id !== schoolId);
-      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(remainingApplications));
+      safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(remainingApplications));
 
       // 3. Remove student profiles, parent data, school origins, and address data for all target registrations
       const studentsMap = this.getStudentsMap();
@@ -3560,16 +3813,16 @@ class StorageService {
         if (addressesMap[reg]) delete addressesMap[reg];
       });
 
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
-      localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
-      localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originsMap));
-      localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addressesMap));
+      safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
+      safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
+      safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originsMap));
+      safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addressesMap));
 
       // 4. Remove documents uploaded by these applicants
       const allDocs = this.getDocuments();
       const remainingDocs = allDocs.filter((d) => !targetRegNumbers.has(d.registration_number));
       const deletedDocsCount = allDocs.length - remainingDocs.length;
-      localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(remainingDocs));
+      safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(remainingDocs));
 
       // 5. Remove users (accounts of school staff / admin_sekolah and student accounts tied to this school)
       const allUsers = this.getUsers();
@@ -3579,7 +3832,7 @@ class StorageService {
         return true;
       });
       const deletedUsersCount = allUsers.length - remainingUsers.length;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(remainingUsers));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(remainingUsers));
 
       // 6. Handle active session if current user belongs to the deleted school or applicant
       const currentUser = this.getCurrentUser();
@@ -3601,7 +3854,7 @@ class StorageService {
       this.memCache.parents = parentsMap;
       this.memCache.school_origins = originsMap;
       this.memCache.addresses = addressesMap;
-      localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(remainingSchools));
+      safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(remainingSchools));
 
       // 8. Log cascade deletion to audit log
       this.addAuditLog(
@@ -3707,7 +3960,7 @@ class StorageService {
       const map = this.getStudentsMap();
       map[profile.registration_number] = profile;
       this.memCache.students = map;
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(map));
+      safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(map));
 
       // Sync with user record and current user session
       const users = this.getUsers();
@@ -3720,7 +3973,7 @@ class StorageService {
         if (profile.phone) users[uIndex].phone = profile.phone;
         users[uIndex].updated_at = new Date().toISOString();
         this.memCache.users = users;
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       }
 
       const currentUser = this.getCurrentUser();
@@ -3836,7 +4089,7 @@ class StorageService {
       const map = this.getParentsMap();
       map[registrationNumber] = data;
       this.memCache.parents = map;
-      localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(map));
+      safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(map));
     } catch {
       // ignore
     }
@@ -3874,7 +4127,7 @@ class StorageService {
       const map = this.getSchoolOriginsMap();
       map[registrationNumber] = data;
       this.memCache.school_origins = map;
-      localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(map));
+      safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(map));
     } catch {
       // ignore
     }
@@ -3912,7 +4165,7 @@ class StorageService {
       const map = this.getAddressesMap();
       map[registrationNumber] = data;
       this.memCache.addresses = map;
-      localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(map));
+      safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(map));
     } catch {
       // ignore
     }
@@ -3948,7 +4201,7 @@ class StorageService {
         }
       });
       if (needsSync) {
-        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(parsed));
+        safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(parsed));
       }
       this.memCache.applications = parsed;
       return parsed;
@@ -3975,7 +4228,7 @@ class StorageService {
         apps.push(app);
       }
       this.memCache.applications = apps;
-      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+      safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
     } catch {
       // ignore
     }
@@ -3997,21 +4250,25 @@ class StorageService {
     this.notifySubscribers('data_mutated');
     this.triggerAutoSync();
 
-    // Notifikasi otomatis ke email pendaftar: Pendaftaran Berhasil Diajukan / Perbaikan Berhasil Diserahkan
+    // Notifikasi otomatis ke email pendaftar & madrasah tujuan: Pendaftaran Berhasil Diajukan / Perbaikan Berhasil Diserahkan
     if (wasNeedFix) {
       this.notifyStudentRegistrationEvent(registrationNumber, 'revision_submitted', 'perbaikan_diajukan', {
         notes: 'Perbaikan berkas dan kelengkapan data pendaftaran Anda telah berhasil diserahkan ke panitia PPDB dan siap diverifikasi ulang.'
       });
     } else {
       this.notifyStudentRegistrationEvent(registrationNumber, 'registration_submitted', 'terdaftar');
-      // Otomatis kirim pesan notifikasi resmi ke email madrasah tujuan saat ada pendaftar baru
-      this.notifySchoolNewApplicant(registrationNumber);
       // Broadcast real-time event for new applicant arrival to notify school admins immediately
       const student = this.getStudent(registrationNumber);
       this.notifySubscribers('new_applicant_arrived', {
         registrationNumber,
         application: app,
         student,
+      });
+    }
+
+    if (app.dispensation_reason && app.dispensation_reason.trim()) {
+      this.notifyStudentRegistrationEvent(registrationNumber, 'dispensation_letter', 'pengajuan_dispensasi', {
+        notes: app.dispensation_reason,
       });
     }
   }
@@ -4086,7 +4343,7 @@ class StorageService {
     const studentsMap = this.getStudentsMap();
     studentsMap[randomReg] = mockStudent;
     try {
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
+      safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
       this.memCache.students = studentsMap;
     } catch {}
 
@@ -4833,11 +5090,18 @@ class StorageService {
   getStudentNotificationRecipient(registrationNumber: string): {
     email: string;
     studentName: string;
+    schoolId: string;
     schoolName: string;
     schoolEmail: string;
     schoolPhone: string;
     schoolAddress: string;
     pathway: string;
+    nik: string;
+    nisn: string;
+    parentName: string;
+    studentPhone: string;
+    schoolOrigin: string;
+    distanceKm: number;
     application: Application | null;
   } {
     const app = this.getApplication(registrationNumber);
@@ -4852,8 +5116,10 @@ class StorageService {
     );
     const parents = this.getParentsMap();
     const parent =
+      parents[registrationNumber] ||
       (student?.student_id ? parents[student.student_id] : null) ||
       (app?.student_id ? parents[app.student_id] : null);
+    const origin = this.getSchoolOrigin(registrationNumber);
 
     // Prioritas email penerima (email calon peserta didik sendiri):
     // 1. user.email
@@ -4873,7 +5139,8 @@ class StorageService {
     }
 
     const studentName = student?.name || user?.name || 'Calon Peserta Didik';
-    const school = app?.school_id ? this.getSchoolById(app.school_id) : null;
+    const schoolId = app?.school_id || user?.school_id || '';
+    const school = schoolId ? this.getSchoolById(schoolId) : null;
     const schoolName = school?.school_name || 'Madrasah Pilihan';
 
     // Email pengirim resmi (email madrasah yang dipilih saat mendaftar)
@@ -4889,11 +5156,7 @@ class StorageService {
       }
     }
     if (!schoolEmail) {
-      if (school?.school_code === 'MI02' || school?.school_name?.includes("ASY-SYAFI'IYYAH 02")) {
-        schoolEmail = 'mi02jatibarang.brebes@gmail.com';
-      } else {
-        schoolEmail = 'mi02jatibarang.brebes@gmail.com';
-      }
+      schoolEmail = 'mi02jatibarang.brebes@gmail.com';
     }
 
     const schoolPhone = (school?.contact_phone && school.contact_phone !== '-') ? school.contact_phone : '08988857555';
@@ -4903,11 +5166,18 @@ class StorageService {
     return {
       email,
       studentName,
+      schoolId,
       schoolName,
       schoolEmail,
       schoolPhone,
       schoolAddress,
       pathway,
+      nik: student?.nik || '',
+      nisn: student?.nisn || '',
+      parentName: parent?.father_name || parent?.mother_name || parent?.guardian_name || '',
+      studentPhone: student?.phone || user?.phone || '',
+      schoolOrigin: origin?.school_name || '',
+      distanceKm: app?.distance_km ?? 0,
       application: app,
     };
   }
@@ -4916,11 +5186,22 @@ class StorageService {
     email: string;
     student_name: string;
     registration_number: string;
+    school_id?: string;
     school_name: string;
     school_email?: string;
     school_phone?: string;
     school_address?: string;
-    event_type: 'registration_submitted' | 'revision_submitted' | 'verification' | 'selection' | 'announcement' | 'transfer';
+    event_type:
+      | 'registration_submitted'
+      | 'revision_submitted'
+      | 'verification'
+      | 'selection'
+      | 'announcement'
+      | 'transfer'
+      | 'acceptance_letter'
+      | 'dispensation_letter'
+      | 'password_reset'
+      | 'account_update';
     new_status: string;
     notes?: string;
     pathway?: string;
@@ -4928,34 +5209,100 @@ class StorageService {
     announcement_content?: string;
     app_name?: string;
     app_logo_url?: string;
-  }): Promise<{ success: boolean; message: string; sender_name?: string; sender_email?: string; recipient?: string }> {
+    notify_school?: boolean;
+    nik?: string;
+    nisn?: string;
+    parent_name?: string;
+    student_phone?: string;
+    school_origin?: string;
+    distance_km?: number;
+  }): Promise<{ success: boolean; message: string; sender_name?: string; sender_email?: string; recipient?: string; gas_sent?: boolean }> {
     const settings = this.getSettings();
+    const requestPayload = {
+      ...params,
+      notify_school: params.notify_school !== false,
+      app_name: params.app_name || settings.app_name || 'SIPMA',
+      app_logo_url: params.app_logo_url || settings.app_logo || '',
+      gas_web_app_url: settings.gas_web_app_url,
+      spreadsheet_id: settings.spreadsheet_id,
+    };
+
+    let serverData: any = null;
     try {
       const res = await fetch('/api/notifications/send-status-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...params,
-          app_name: params.app_name || settings.app_name || 'SIPMA',
-          app_logo_url: params.app_logo_url || settings.app_logo || '',
-          gas_web_app_url: settings.gas_web_app_url,
-          spreadsheet_id: settings.spreadsheet_id,
-        }),
+        body: JSON.stringify(requestPayload),
       });
-      const data = await res.json();
-      return data;
+      serverData = await res.json();
+      if (serverData?.success && serverData?.gas_sent) {
+        return serverData;
+      }
     } catch (err: any) {
-      console.warn('sendNotificationEmail client error:', err);
-      return { success: false, message: err?.message || 'Gagal mengirim email' };
+      console.warn('sendNotificationEmail server proxy warning:', err);
     }
+
+    // Direct browser GAS fallback if server failed or did not complete GAS dispatch
+    if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http')) {
+      const gasPayload = JSON.stringify({
+        action: 'sendNotificationEmail',
+        spreadsheet_id: settings.spreadsheet_id,
+        data: requestPayload,
+      });
+      try {
+        const directRes = await fetch(settings.gas_web_app_url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: gasPayload,
+          redirect: 'follow',
+        });
+        const parsed = await safeParseJsonResponse(directRes);
+        if (parsed.isJson && parsed.data?.success) {
+          return {
+            success: true,
+            gas_sent: true,
+            message: parsed.data.message || 'Notifikasi email berhasil dikirim langsung via Google Apps Script.',
+            sender_name: `Panitia PPDB ${params.school_name}`,
+            sender_email: params.school_email,
+            recipient: params.email,
+          };
+        }
+      } catch {
+        try {
+          await fetch(settings.gas_web_app_url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: gasPayload,
+          });
+          return serverData || {
+            success: true,
+            gas_sent: true,
+            message: 'Notifikasi email dikirim ke Google Apps Script.',
+          };
+        } catch {}
+      }
+    }
+
+    return serverData || { success: false, message: 'Gagal mengirim email' };
   }
 
   /**
-   * Pemicu notifikasi email otomatis ke calon peserta didik untuk seluruh tahap PPDB
+   * Pemicu notifikasi email otomatis ke calon peserta didik & madrasah tujuan untuk seluruh tahap PPDB
    */
   notifyStudentRegistrationEvent(
     registrationNumber: string,
-    eventType: 'registration_submitted' | 'revision_submitted' | 'verification' | 'selection' | 'announcement' | 'transfer',
+    eventType:
+      | 'registration_submitted'
+      | 'revision_submitted'
+      | 'verification'
+      | 'selection'
+      | 'announcement'
+      | 'transfer'
+      | 'acceptance_letter'
+      | 'dispensation_letter'
+      | 'password_reset'
+      | 'account_update',
     newStatus: string,
     options?: {
       notes?: string;
@@ -4963,12 +5310,16 @@ class StorageService {
       announcement_content?: string;
       customSchoolName?: string;
       customSchoolEmail?: string;
+      notify_school?: boolean;
     }
   ): void {
     try {
       const info = this.getStudentNotificationRecipient(registrationNumber);
-      if (!info.email || !info.email.includes('@')) {
-        console.log(`[SIPMA Notification] Tidak ada email penerima valid untuk registrasi: ${registrationNumber}`);
+      const hasStudentEmail = !!(info.email && info.email.includes('@'));
+      const hasTargetSchool = !!(info.schoolId || options?.customSchoolEmail || (info.schoolEmail && info.schoolEmail.includes('@')));
+
+      if (!hasStudentEmail && !hasTargetSchool) {
+        console.log(`[SIPMA Notification] Tidak ada email penerima maupun madrasah tujuan untuk registrasi: ${registrationNumber}`);
         return;
       }
 
@@ -4976,6 +5327,7 @@ class StorageService {
         email: info.email,
         student_name: info.studentName,
         registration_number: registrationNumber,
+        school_id: info.schoolId,
         school_name: options?.customSchoolName || info.schoolName,
         school_email: options?.customSchoolEmail || info.schoolEmail,
         school_phone: info.schoolPhone,
@@ -4986,9 +5338,16 @@ class StorageService {
         pathway: info.pathway,
         title: options?.title,
         announcement_content: options?.announcement_content,
+        notify_school: options?.notify_school !== false,
+        nik: info.nik,
+        nisn: info.nisn,
+        parent_name: info.parentName,
+        student_phone: info.studentPhone,
+        school_origin: info.schoolOrigin,
+        distance_km: info.distanceKm,
       })
         .then((res) => {
-          console.log(`[SIPMA Email] Notifikasi ${eventType} (${newStatus}) terkirim ke ${info.email} (Pengirim: ${options?.customSchoolName || info.schoolName}):`, res?.message);
+          console.log(`[SIPMA Email] Notifikasi ${eventType} (${newStatus}) ke siswa (${info.email || '-'}) & madrasah (${options?.customSchoolName || info.schoolName}):`, res?.message);
         })
         .catch((err) => {
           console.warn(`[SIPMA Email] Gagal mengirim notifikasi ${eventType}:`, err);
@@ -5328,7 +5687,7 @@ class StorageService {
     if (studentUser) {
       studentUser.school_id = targetSchool.school_id;
       studentUser.updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       
       const currentUser = this.getCurrentUser();
       if (currentUser && currentUser.user_id === studentUser.user_id) {
@@ -5582,7 +5941,7 @@ class StorageService {
     } else {
       apps.push(app);
     }
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
     this.memCache.applications = apps;
 
     // Update data akun User
@@ -5594,7 +5953,7 @@ class StorageService {
       users[uIndex].registration_number = newRegNum;
       users[uIndex].school_id = targetSchool.school_id;
       users[uIndex].updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       this.memCache.users = users;
 
       const currentUser = this.getCurrentUser();
@@ -5618,7 +5977,7 @@ class StorageService {
       if (currentRegNum !== newRegNum) {
         delete students[currentRegNum];
       }
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
       this.memCache.students = students;
     }
 
@@ -5627,7 +5986,7 @@ class StorageService {
       if (parents[currentRegNum]) {
         parents[newRegNum] = parents[currentRegNum];
         delete parents[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parents));
+        safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parents));
         this.memCache.parents = parents;
       }
 
@@ -5635,7 +5994,7 @@ class StorageService {
       if (origins[currentRegNum]) {
         origins[newRegNum] = origins[currentRegNum];
         delete origins[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(origins));
+        safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(origins));
         this.memCache.school_origins = origins;
       }
 
@@ -5643,7 +6002,7 @@ class StorageService {
       if (addresses[currentRegNum]) {
         addresses[newRegNum] = addresses[currentRegNum];
         delete addresses[currentRegNum];
-        localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addresses));
+        safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addresses));
         this.memCache.addresses = addresses;
       }
 
@@ -5656,7 +6015,7 @@ class StorageService {
         }
       });
       if (docsChanged) {
-        localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+        safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
         this.memCache.documents = docs;
       }
     }
@@ -5713,7 +6072,7 @@ class StorageService {
         list.unshift(announcement);
       }
       this.memCache.announcements = list;
-      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(list));
+      safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(list));
     } catch {
       // ignore
     }
@@ -5745,7 +6104,7 @@ class StorageService {
     try {
       const list = this.getAnnouncements().filter((a) => a.announcement_id !== id);
       this.memCache.announcements = list;
-      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(list));
+      safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(list));
     } catch {
       // ignore
     }
@@ -5787,16 +6146,17 @@ class StorageService {
       // Keep max 500 logs
       if (logs.length > 500) logs.pop();
       this.memCache.audit_logs = logs;
-      localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(logs));
+      safeSetItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(logs));
     } catch {
       // ignore
     }
   }
 
   // ================= CONNECTION TESTERS =================
-  async testSheetsConnection(spreadsheetId?: string): Promise<ApiResponse> {
+  async testSheetsConnection(spreadsheetId?: string, gasWebAppUrl?: string): Promise<ApiResponse> {
     const settings = this.getSettings();
-    const targetId = spreadsheetId || settings.spreadsheet_id;
+    const targetId = (spreadsheetId ?? settings.spreadsheet_id ?? '').trim();
+    const targetGasUrl = (gasWebAppUrl ?? settings.gas_web_app_url ?? '').trim();
 
     if (!targetId || targetId.includes('SampleID') || targetId.length < 10) {
       return {
@@ -5807,10 +6167,10 @@ class StorageService {
     }
 
     // Try server-side test connection proxy first
-    if (settings.gas_web_app_url) {
+    if (targetGasUrl) {
       try {
         const proxyRes = await fetch(
-          `/api/gas/test-connection?gas_url=${encodeURIComponent(settings.gas_web_app_url)}&spreadsheet_id=${encodeURIComponent(targetId)}`
+          `/api/gas/test-connection?gas_url=${encodeURIComponent(targetGasUrl)}&spreadsheet_id=${encodeURIComponent(targetId)}`
         );
         const parsedProxy = await safeParseJsonResponse(proxyRes);
         if (parsedProxy.isJson && parsedProxy.data) {
@@ -5821,7 +6181,7 @@ class StorageService {
       }
 
       try {
-        const res = await fetch(`${settings.gas_web_app_url}?action=testSheets&spreadsheet_id=${encodeURIComponent(targetId)}`);
+        const res = await fetch(`${targetGasUrl}?action=testSheets&spreadsheet_id=${encodeURIComponent(targetId)}`);
         const parsed = await safeParseJsonResponse(res);
         if (parsed.isJson && parsed.data) {
           return parsed.data;
@@ -5845,9 +6205,10 @@ class StorageService {
     };
   }
 
-  async testDriveConnection(folderId?: string): Promise<ApiResponse> {
+  async testDriveConnection(folderId?: string, gasWebAppUrl?: string): Promise<ApiResponse> {
     const settings = this.getSettings();
-    const targetId = folderId || settings.drive_root_folder_id;
+    const targetId = (folderId ?? settings.drive_root_folder_id ?? '').trim();
+    const targetGasUrl = (gasWebAppUrl ?? settings.gas_web_app_url ?? '').trim();
 
     if (!targetId || targetId.includes('SampleStorage') || targetId.length < 10) {
       return {
@@ -5857,10 +6218,10 @@ class StorageService {
       };
     }
 
-    if (settings.gas_web_app_url) {
+    if (targetGasUrl) {
       try {
         const proxyRes = await fetch(
-          `/api/gas/test-connection?gas_url=${encodeURIComponent(settings.gas_web_app_url)}&drive_id=${encodeURIComponent(targetId)}`
+          `/api/gas/test-connection?gas_url=${encodeURIComponent(targetGasUrl)}&drive_id=${encodeURIComponent(targetId)}`
         );
         const parsedProxy = await safeParseJsonResponse(proxyRes);
         if (parsedProxy.isJson && parsedProxy.data) {
@@ -5871,7 +6232,7 @@ class StorageService {
       }
 
       try {
-        const res = await fetch(`${settings.gas_web_app_url}?action=testDrive&folder_id=${encodeURIComponent(targetId)}`);
+        const res = await fetch(`${targetGasUrl}?action=testDrive&folder_id=${encodeURIComponent(targetId)}`);
         const parsed = await safeParseJsonResponse(res);
         if (parsed.isJson && parsed.data) {
           return parsed.data;
@@ -6002,9 +6363,17 @@ class StorageService {
   }
 
   // ================= REALTIME & GAS CLOUD SYNC ENGINE =================
-  async initDatabaseGAS(): Promise<ApiResponse> {
+  async initDatabaseGAS(overrideConfig?: {
+    gas_web_app_url?: string;
+    spreadsheet_id?: string;
+    drive_root_folder_id?: string;
+  }): Promise<ApiResponse> {
     const settings = this.getSettings();
-    if (!settings.gas_web_app_url || !settings.gas_web_app_url.startsWith('http')) {
+    const targetGasUrl = (overrideConfig?.gas_web_app_url ?? settings.gas_web_app_url ?? '').trim();
+    const targetSsId = (overrideConfig?.spreadsheet_id ?? settings.spreadsheet_id ?? '').trim();
+    const targetDriveId = (overrideConfig?.drive_root_folder_id ?? settings.drive_root_folder_id ?? '').trim();
+
+    if (!targetGasUrl || !targetGasUrl.startsWith('http')) {
       return {
         success: false,
         message: 'URL Web App Google Apps Script belum dikonfigurasi. Masukkan URL GAS di tab Konfigurasi terlebih dahulu.',
@@ -6013,9 +6382,9 @@ class StorageService {
 
     const payload = {
       action: 'initDatabase',
-      gas_web_app_url: settings.gas_web_app_url,
-      spreadsheet_id: settings.spreadsheet_id,
-      drive_root_folder_id: settings.drive_root_folder_id,
+      gas_web_app_url: targetGasUrl,
+      spreadsheet_id: targetSsId,
+      drive_root_folder_id: targetDriveId,
     };
 
     // 1. Try server proxy first (avoids CORS)
@@ -6038,7 +6407,7 @@ class StorageService {
 
     // 2. Direct fallback
     try {
-      const response = await fetch(settings.gas_web_app_url, {
+      const response = await fetch(targetGasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload),
@@ -6151,7 +6520,7 @@ class StorageService {
       const parsedServer = await safeParseJsonResponse(serverRes);
       if (parsedServer.isJson && parsedServer.data && parsedServer.data.success) {
         settings.last_synced_at = new Date().toISOString();
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
         this.notifySubscribers('settings_updated', settings);
         this.addAuditLog('CLOUD_SYNC_PUSH', 'Google Apps Script', 'Sinkronisasi seluruh data ke Google Sheets berhasil.');
         return parsedServer.data;
@@ -6172,7 +6541,7 @@ class StorageService {
       if (parsed.isJson && parsed.data) {
         if (parsed.data.success) {
           settings.last_synced_at = new Date().toISOString();
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+          safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
           this.notifySubscribers('settings_updated', settings);
           this.addAuditLog('CLOUD_SYNC_PUSH', 'Google Apps Script', 'Sinkronisasi seluruh data ke Google Sheets berhasil.');
         }
@@ -6276,7 +6645,7 @@ class StorageService {
           ...u,
           phone: u.phone ? normalizeIndonesianPhone(u.phone) : '',
         }));
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(normUsers));
+        safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(normUsers));
       }
 
       // 2. Students Map
@@ -6301,7 +6670,7 @@ class StorageService {
           }
         }
         if (Object.keys(studentsMap).length > 0) {
-          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
+          safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsMap));
         }
       } else {
         studentsMap = this.getStudentsMap();
@@ -6345,7 +6714,7 @@ class StorageService {
           });
         }
         if (Object.keys(parentsMap).length > 0) {
-          localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
+          safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parentsMap));
         }
       }
 
@@ -6373,7 +6742,7 @@ class StorageService {
           });
         }
         if (Object.keys(originMap).length > 0) {
-          localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originMap));
+          safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(originMap));
         }
       }
 
@@ -6401,7 +6770,7 @@ class StorageService {
           });
         }
         if (Object.keys(addrMap).length > 0) {
-          localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addrMap));
+          safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addrMap));
         }
       }
 
@@ -6414,7 +6783,7 @@ class StorageService {
           step_completed: typeof app.step_completed === 'number' ? app.step_completed : parseInt(app.step_completed || 1, 10) || 1,
           is_locked: app.is_locked === true || app.is_locked === 'true',
         }));
-        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(normalizedApps));
+        safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(normalizedApps));
       }
 
       // 7. Documents from Google Sheets (Authoritative cloud storage)
@@ -6460,18 +6829,22 @@ class StorageService {
         safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(mergedDocs));
       }
 
-      // 8. Schools
+      // 8. Schools - O(N) Map lookup
       if (d.schools && Array.isArray(d.schools) && d.schools.length > 0) {
         const localSchools = this.getSchools();
+        const localSchoolsById = new Map<string, School>();
+        for (const s of localSchools) {
+          if (s.school_id) localSchoolsById.set(s.school_id, s);
+        }
         const mergedSchools = d.schools.map((remSchool: any) => {
-          const loc = localSchools.find((s) => s.school_id === remSchool.school_id);
+          const loc = localSchoolsById.get(remSchool.school_id);
           return {
             ...remSchool,
             contact_phone: remSchool.contact_phone ? normalizeIndonesianPhone(remSchool.contact_phone) : '',
             logo_url: remSchool.logo_url || loc?.logo_url || '',
           };
         });
-        localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(mergedSchools));
+        safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(mergedSchools));
       }
 
       // 9. Announcements
@@ -6480,28 +6853,43 @@ class StorageService {
           ...anc,
           is_published: anc.is_published === true || anc.is_published === 'true',
         }));
-        localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(normalizedAnc));
+        safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(normalizedAnc));
       }
 
       // 10. Audit Logs from Google Sheets
       if (d.audit_logs && Array.isArray(d.audit_logs) && d.audit_logs.length > 0) {
         this.memCache.audit_logs = d.audit_logs;
-        localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(d.audit_logs));
+        safeSetItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(d.audit_logs));
       }
 
-      // 11. Settings from Google Sheets
+      // 11. Settings from Google Sheets (preserve local/server-configured endpoint IDs & URL)
+      const latestSettings = { ...this.getSettings() };
       if (d.settings && typeof d.settings === 'object' && Object.keys(d.settings).length > 0) {
         const DEPRECATED_OLD_LOGO = 'https://cdn.phototourl.com/free/2026-09-01-6c787787-6585-4830-b0a6-9bfab3f1dba4.png';
-        Object.assign(settings, d.settings);
-        if (settings.app_logo === DEPRECATED_OLD_LOGO) {
-          settings.app_logo = '';
+        const preservedGasUrl = String(latestSettings.gas_web_app_url || '').trim();
+        const preservedSsId = String(latestSettings.spreadsheet_id || '').trim();
+        const preservedDriveId = String(latestSettings.drive_root_folder_id || '').trim();
+
+        Object.assign(latestSettings, d.settings);
+        if (preservedGasUrl.startsWith('http')) {
+          latestSettings.gas_web_app_url = preservedGasUrl;
+        }
+        if (preservedSsId && !preservedSsId.includes('SampleID') && !preservedSsId.includes('MASUKKAN')) {
+          latestSettings.spreadsheet_id = preservedSsId;
+        }
+        if (preservedDriveId && !preservedDriveId.includes('SampleStorage') && !preservedDriveId.includes('MASUKKAN')) {
+          latestSettings.drive_root_folder_id = preservedDriveId;
+        }
+        if (latestSettings.app_logo === DEPRECATED_OLD_LOGO) {
+          latestSettings.app_logo = '';
         }
       }
 
       this.memCache = {};
-      settings.last_synced_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-      this.notifySubscribers('settings_updated', settings);
+      latestSettings.last_synced_at = new Date().toISOString();
+      this.memCache.settings = latestSettings;
+      safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(latestSettings));
+      this.notifySubscribers('settings_updated', latestSettings);
       this.notifySubscribers('data_mutated');
       this.addAuditLog('CLOUD_SYNC_PULL', 'Google Apps Script', 'Sinkronisasi data masuk dari Google Sheets berhasil.');
 
@@ -6573,17 +6961,17 @@ class StorageService {
         return { success: false, message: 'Format berkas backup tidak sesuai struktur database SIPMA!' };
       }
 
-      if (parsed.users) localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(parsed.users));
-      if (parsed.students) localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
-      if (parsed.parents) localStorage.setItem(STORAGE_KEYS.PARENTS, JSON.stringify(parsed.parents));
-      if (parsed.school_origins) localStorage.setItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(parsed.school_origins));
-      if (parsed.addresses) localStorage.setItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(parsed.addresses));
-      if (parsed.applications) localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(parsed.applications));
-      if (parsed.documents) localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(parsed.documents));
-      if (parsed.schools) localStorage.setItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(parsed.schools));
-      if (parsed.announcements) localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(parsed.announcements));
-      if (parsed.settings) localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed.settings));
-      if (parsed.audit_logs) localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(parsed.audit_logs));
+      if (parsed.users) safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(parsed.users));
+      if (parsed.students) safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
+      if (parsed.parents) safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parsed.parents));
+      if (parsed.school_origins) safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(parsed.school_origins));
+      if (parsed.addresses) safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(parsed.addresses));
+      if (parsed.applications) safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(parsed.applications));
+      if (parsed.documents) safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(parsed.documents));
+      if (parsed.schools) safeSetItem(STORAGE_KEYS.SCHOOLS, JSON.stringify(parsed.schools));
+      if (parsed.announcements) safeSetItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(parsed.announcements));
+      if (parsed.settings) safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed.settings));
+      if (parsed.audit_logs) safeSetItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(parsed.audit_logs));
 
       this.addAuditLog('BACKUP_RESTORE', 'Database JSON', 'Restore database dari berkas backup berhasil dilakukan.');
       return { success: true, message: 'Database SIPMA berhasil dipulihkan dari file backup!' };
