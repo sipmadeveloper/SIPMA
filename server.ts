@@ -984,7 +984,7 @@ async function checkAndAutoPullFromGas(force = false): Promise<boolean> {
   if (!force && now - lastFileUploadTimestamp < 20000) {
     return false;
   }
-  if (!force && (now - lastGasPullTimestamp < 15000 || isGasPulling)) {
+  if (!force && (now - lastGasPullTimestamp < 45000 || isGasPulling)) {
     return false;
   }
   if (isGasPulling) {
@@ -1015,11 +1015,11 @@ if (!isVercel) {
     if (gasUrl && gasUrl.startsWith('http') && ssId && !ssId.includes('SampleID')) {
       checkAndAutoPullFromGas(false).catch(() => {});
     }
-  }, 3000);
+  }, 5000);
 
   setInterval(async () => {
     await checkAndAutoPullFromGas(false);
-  }, 45000);
+  }, 60000);
 }
 
 // ================= API ROUTES =================
@@ -3584,11 +3584,20 @@ app.post('/api/notifications/test-email', async (req: Request, res: Response) =>
 
     const parsed = await parseGasJsonResponse(gasRes);
     const gasSuccess = Boolean(parsed.isJson && parsed.data?.success);
-    const detailMsg = parsed.isJson
+    const rawDetailMsg = parsed.isJson
       ? String(parsed.data?.message || '')
       : parsed.isHtml
       ? 'Google Apps Script mengembalikan halaman otorisasi HTML. Pastikan Web App di-deploy ulang dengan akses "Anyone" dan izin MailApp/Gmail sudah disetujui.'
       : 'Google Apps Script mengembalikan respons tidak dikenal.';
+
+    const isMailPermError =
+      rawDetailMsg.includes('script.send_mail') ||
+      rawDetailMsg.includes('MailApp.sendEmail') ||
+      rawDetailMsg.includes('GmailApp.sendEmail');
+
+    const detailMsg = isMailPermError
+      ? `Izin kirim email (MailApp) di Google Apps Script belum disetujui pada deployment Web App aktif. Salin ulang Code.gs terbaru, jalankan fungsi "authorizeEmailPermission" (atau "authorizePermissions") di script.google.com, lalu wajib klik Deploy -> Manage deployments -> Edit -> pilih "New version" -> Deploy (Execute as: Me, Who has access: Anyone). Detail teknis: ${rawDetailMsg}`
+      : rawDetailMsg;
 
     if (!serverDb.audit_logs) serverDb.audit_logs = [];
     serverDb.audit_logs.unshift({

@@ -91,9 +91,9 @@ function getOrOpenRootFolder(targetFolderId) {
 
 /**
  * =========================================================================
- * FUNGSI OTORISASI GOOGLE DRIVE & GOOGLE SHEETS
+ * FUNGSI OTORISASI GOOGLE DRIVE, SHEETS & EMAIL (MailApp)
  * Jalankan fungsi ini SEKALI di Google Apps Script Editor (pilih authorizePermissions lalu klik Run/Jalankan)
- * untuk memberikan izin akses Google Drive (DriveApp) dan Google Sheets (SpreadsheetApp).
+ * untuk memberikan izin akses Google Drive, Google Sheets, dan pengiriman Email Otomatis.
  * =========================================================================
  */
 function authorizePermissions() {
@@ -101,12 +101,27 @@ function authorizePermissions() {
     var driveFolder = DriveApp.getRootFolder();
     var ss = getOrOpenSpreadsheet(SPREADSHEET_ID);
     var ssName = ss ? ss.getName() : "Spreadsheet Siap";
-    Logger.log("✓ Otorisasi Berhasil! Spreadsheet: " + ssName + " | Folder Drive: " + driveFolder.getName());
-    return "Otorisasi Berhasil! Izin akses Google Drive dan Google Sheets aktif.";
+    var mailQuota = MailApp.getRemainingDailyQuota();
+    var gmailAliases = [];
+    try { gmailAliases = GmailApp.getAliases(); } catch (gErr) {}
+    Logger.log("✓ Otorisasi Berhasil! Spreadsheet: " + ssName + " | Folder Drive: " + driveFolder.getName() + " | Kuota Email Harian: " + mailQuota + " | Alias Gmail: " + gmailAliases.length);
+    return "Otorisasi Berhasil! Izin Drive, Sheets, dan Email aktif (Sisa kuota email harian: " + mailQuota + ").";
   } catch (e) {
     Logger.log("Error otorisasi: " + e.toString());
     return "Error: " + e.toString();
   }
+}
+
+/**
+ * Fungsi Khusus Cek & Picu Otorisasi Pengiriman Email Otomatis
+ * Pilih fungsi ini di dropdown editor Apps Script lalu klik Run jika pengujian email meminta izin.
+ */
+function authorizeEmailPermission() {
+  var quota = MailApp.getRemainingDailyQuota();
+  var activeEmail = "";
+  try { activeEmail = Session.getActiveUser().getEmail(); } catch (e) {}
+  Logger.log("✓ Izin Email Aktif! Pengirim: " + (activeEmail || "Akun Pemilik Script") + " | Sisa kuota email hari ini: " + quota);
+  return { success: true, sender: activeEmail, remaining_daily_quota: quota };
 }
 
 // Nama-nama Sheet Database
@@ -713,7 +728,7 @@ function normalizeIndonesianPhoneGAS(phone) {
     str = str.substring(1).trim();
   }
   var hasPlus = str.indexOf("+") === 0;
-  var digits = str.replace(/[^\d]/g, "");
+  var digits = str.replace(/[^\\d]/g, "");
   if (!digits) return "";
   if (hasPlus && digits.indexOf("62") === 0) {
     digits = "0" + digits.substring(2);
@@ -1122,9 +1137,9 @@ function handleUploadDocument(data, rootFolderId, targetSpreadsheetId) {
   }
 
   // Penamaan file rapi & terstandarisasi
-  var cleanStudentName = String(data.student_name || "Pendaftar").replace(/[^a-zA-Z0-9_ -]/g, "").trim().replace(/\s+/g, "_") || "Pendaftar";
-  var cleanReg = String(data.registration_number || "SIPMA").replace(/[^a-zA-Z0-9_\-]/g, "").trim() || "SIPMA";
-  var cleanDocType = String(docType || "Dokumen").replace(/[^a-zA-Z0-9_\-]/g, "").trim().replace(/\s+/g, "_") || "Dokumen";
+  var cleanStudentName = String(data.student_name || "Pendaftar").replace(/[^a-zA-Z0-9_ -]/g, "").trim().replace(/\\s+/g, "_") || "Pendaftar";
+  var cleanReg = String(data.registration_number || "SIPMA").replace(/[^a-zA-Z0-9_-]/g, "").trim() || "SIPMA";
+  var cleanDocType = String(docType || "Dokumen").replace(/[^a-zA-Z0-9_-]/g, "").trim().replace(/\\s+/g, "_") || "Dokumen";
 
   var isDocPdf = (ext === "pdf" || mimeType === "application/pdf" || String(cleanDocType).toLowerCase().indexOf("pdf") > -1);
 
@@ -1385,13 +1400,13 @@ function deleteRowsMatchingColumn(sheet, colIndex1Based, targetValue) {
   var values = sheet.getDataRange().getValues();
   var deletedCount = 0;
   var target = String(targetValue).trim().toLowerCase();
-  var targetClean = target.replace(/\.0$/, "");
+  var targetClean = target.replace(/\\.0$/, "");
   for (var r = values.length - 1; r >= 1; r--) {
     if (colIndex1Based - 1 < values[r].length) {
       var rawVal = values[r][colIndex1Based - 1];
       if (rawVal === null || rawVal === undefined) continue;
       var cellVal = String(rawVal).trim().toLowerCase();
-      var cellValClean = cellVal.replace(/\.0$/, "");
+      var cellValClean = cellVal.replace(/\\.0$/, "");
       if (cellValClean === targetClean || cellVal === target) {
         sheet.deleteRow(r + 1);
         deletedCount++;
@@ -2459,7 +2474,9 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
         studentSendMsg = "Email notifikasi berhasil dikirim via GmailApp ke " + email;
       } catch (errGmail) {
         studentSendSuccess = false;
-        studentSendMsg = "Gagal mengirim email siswa: " + (errMail ? errMail.toString() : errGmail ? errGmail.toString() : "Unknown error");
+        var mailErrText = errMail ? errMail.toString() : "";
+        var gmailErrText = errGmail ? errGmail.toString() : "";
+        studentSendMsg = "Gagal mengirim email siswa: " + (mailErrText || gmailErrText || "Unknown error") + (gmailErrText && gmailErrText !== mailErrText ? " | Fallback Gmail: " + gmailErrText : "");
       }
     }
   } else {
@@ -3652,7 +3669,7 @@ function getOrCreateYearFolder(rootFolder, rawYear) {
  * 01_KARTU_KELUARGA_KK, 02_AKTA_KELAHIRAN, 03_IJAZAH_SKL, dll.
  */
 function getCategoryFolderLabel(docType) {
-  var t = String(docType || "").toLowerCase().trim().replace(/[\s-]+/g, "_");
+  var t = String(docType || "").toLowerCase().trim().replace(/[\\s-]+/g, "_");
   if (t === "kk" || t === "kartu_keluarga") return "01_KARTU_KELUARGA_KK";
   if (t === "akta" || t === "akta_kelahiran" || t === "akta_lahir") return "02_AKTA_KELAHIRAN";
   if (t === "ijazah" || t === "skl" || t === "ijazah_skl") return "03_IJAZAH_SKL";

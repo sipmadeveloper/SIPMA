@@ -230,7 +230,8 @@ export const SystemConfig: React.FC<Props> = ({
     if (copied) {
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2500);
-      showToast('Seluruh kode Code.gs (2.399 baris lengkap tanpa terpotong) berhasil disalin ke clipboard!', 'success');
+      const totalLines = formattedCode.split('\n').length.toLocaleString('id-ID');
+      showToast(`Seluruh kode Code.gs (${totalLines} baris lengkap tanpa terpotong) berhasil disalin ke clipboard!`, 'success');
     } else {
       showToast('Browser membatasi salin otomatis. Silakan gunakan tombol "Unduh File (Code.gs)".', 'error');
     }

@@ -232,8 +232,45 @@ class StorageService {
   private sseSyncDebounceTimer: any = null;
   private sseWatchdogTimer: any = null;
   private sseReconnectAttempts: number = 0;
+  private sseConsecutiveErrors: number = 0;
+  private sseDisabledForSession: boolean = false;
+  private rateLimitUntil: number = 0;
+  private rateLimitBackoffMs: number = 30000;
+  private lastServerSyncAt: number = 0;
+  private lastGasPullAt: number = 0;
+  private lastVisibilitySyncAt: number = 0;
   private activeSyncPromise: Promise<boolean> | null = null;
   private activeGasPullPromise: Promise<ApiResponse> | null = null;
+
+  private isRateLimited(): boolean {
+    return Date.now() < this.rateLimitUntil;
+  }
+
+  private triggerRateLimitCooldown(retryAfterHeader?: string | null): void {
+    const parsedRetry = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
+    const cooldownMs = !isNaN(parsedRetry) && parsedRetry > 0
+      ? Math.min(parsedRetry * 1000, 120000)
+      : this.rateLimitBackoffMs;
+    this.rateLimitUntil = Date.now() + cooldownMs;
+    this.rateLimitBackoffMs = Math.min(this.rateLimitBackoffMs * 2, 120000);
+
+    if (this.sseConnection) {
+      try {
+        this.sseConnection.close();
+      } catch {}
+      this.sseConnection = null;
+      this.isSseConnected = false;
+    }
+    if (this.sseReconnectTimer) {
+      clearTimeout(this.sseReconnectTimer);
+      this.sseReconnectTimer = null;
+    }
+  }
+
+  private clearRateLimitBackoff(): void {
+    this.rateLimitBackoffMs = 30000;
+    this.rateLimitUntil = 0;
+  }
 
   // High-speed in-memory cache for instant (<0.0001s) data reads and zero parsing lag
   private memCache: {
@@ -391,35 +428,27 @@ class StorageService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(dataPayload),
-      }).catch(() => {
-        // ignore network errors if server is unreachable
-      });
-    }, 250);
-
-    // 2. OTOMATIS SINKRONISASI KE GOOGLE SHEETS / CLOUD DATABASE
-    const settings = this.getSettings();
-    if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http')) {
-      if (this.autoSyncTimeout) clearTimeout(this.autoSyncTimeout);
-      this.autoSyncTimeout = setTimeout(() => {
-        this.notifySubscribers('auto_sync_status', { status: 'syncing', message: 'Menyinkronkan otomatis ke database Google Sheets...' });
-        this.syncAllToGAS()
-          .then((res) => {
-            if (res && res.success) {
-              this.notifySubscribers('auto_sync_status', {
-                status: 'synced',
-                message: 'Tersinkron otomatis ke Google Sheets',
-                timestamp: new Date().toISOString(),
-              });
-            } else {
-              this.notifySubscribers('auto_sync_status', { status: 'idle' });
-            }
-          })
-          .catch((err) => {
-            console.warn('[AutoSync] Sinkronisasi otomatis ke Google Sheets:', err?.message);
-            this.notifySubscribers('auto_sync_status', { status: 'idle' });
-          });
-      }, 700);
-    }
+      })
+        .then((res) => {
+          if (res.status === 429) {
+            this.triggerRateLimitCooldown(res.headers.get('Retry-After'));
+            return;
+          }
+          if (!res.ok) {
+            throw new Error('Server sync fallback');
+          }
+        })
+        .catch(() => {
+          // Fallback to direct client GAS sync ONLY if server sync was unreachable
+          const settings = this.getSettings();
+          if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http') && !this.isRateLimited()) {
+            if (this.autoSyncTimeout) clearTimeout(this.autoSyncTimeout);
+            this.autoSyncTimeout = setTimeout(() => {
+              this.syncAllToGAS().catch(() => {});
+            }, 1000);
+          }
+        });
+    }, 500);
   }
 
   /**
@@ -467,18 +496,25 @@ class StorageService {
     if (this.sseWatchdogTimer) {
       clearTimeout(this.sseWatchdogTimer);
     }
-    // Watchdog: If no message, ping, or heartbeat is received in 36 seconds, force reconnect
+    if (this.sseDisabledForSession) return;
+    // Watchdog: If no message, ping, or heartbeat is received in 90 seconds, calmly reconnect if allowed
     this.sseWatchdogTimer = setTimeout(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (this.isRateLimited() || this.sseDisabledForSession) return;
       this.initRealtimeEvents();
-      this.syncWithServer(false).catch(() => {});
-    }, 36000);
+    }, 90000);
   }
 
   private initRealtimeEvents(): void {
     if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+    if (this.sseDisabledForSession || this.isRateLimited()) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
 
     try {
       if (this.sseConnection) {
+        if (this.sseConnection.readyState === EventSource.OPEN || this.sseConnection.readyState === EventSource.CONNECTING) {
+          return;
+        }
         try {
           this.sseConnection.close();
         } catch {}
@@ -495,11 +531,16 @@ class StorageService {
 
       es.onopen = () => {
         this.isSseConnected = true;
+        const wasReconnect = this.sseReconnectAttempts > 0;
         this.sseReconnectAttempts = 0;
+        this.sseConsecutiveErrors = 0;
+        this.clearRateLimitBackoff();
         this.resetSseWatchdog();
         this.notifySubscribers('realtime_status', { connected: true, isOnline: true });
-        // Immediately sync on connect to ensure zero gap
-        this.syncWithServer(false).catch(() => {});
+        // Only pull immediately on reconnect or if stale (> 12s), preventing boot-time duplicate request
+        if (wasReconnect && Date.now() - this.lastServerSyncAt > 12000) {
+          this.syncWithServer(false).catch(() => {});
+        }
       };
 
       es.onmessage = (event) => {
@@ -514,11 +555,10 @@ class StorageService {
           } else if (payload.type === 'ping') {
             this.isSseConnected = true;
           } else if (payload.type === 'mutation' || payload.type === 'gas_synced') {
-            // High-concurrency protection: debounce with randomized jitter (40-120ms)
             if (this.sseSyncDebounceTimer) {
               clearTimeout(this.sseSyncDebounceTimer);
             }
-            const jitterMs = 40 + Math.floor(Math.random() * 80);
+            const jitterMs = 250 + Math.floor(Math.random() * 250);
             this.sseSyncDebounceTimer = setTimeout(() => {
               this.sseSyncDebounceTimer = null;
               this.syncWithServer(false).catch(() => {});
@@ -535,12 +575,21 @@ class StorageService {
         } catch {}
         this.sseConnection = null;
 
+        this.sseConsecutiveErrors++;
+        if (this.sseConsecutiveErrors >= 4) {
+          // Proxy likely rate-limiting or closing SSE streams; fall back gracefully to calm 30s polling
+          this.sseDisabledForSession = true;
+          this.triggerRateLimitCooldown('45');
+          return;
+        }
+
         if (this.sseReconnectTimer) clearTimeout(this.sseReconnectTimer);
-        // Exponential backoff capped at 6 seconds
-        const backoffMs = Math.min(1500 * Math.pow(1.25, this.sseReconnectAttempts), 6000);
+        // Calm exponential backoff: 5s -> 10s -> 20s -> 40s -> 60s
+        const backoffMs = Math.min(5000 * Math.pow(2, this.sseReconnectAttempts), 60000);
         this.sseReconnectAttempts++;
         this.sseReconnectTimer = setTimeout(() => {
-          if (!this.isSseConnected) {
+          this.sseReconnectTimer = null;
+          if (!this.isSseConnected && !this.sseDisabledForSession && !this.isRateLimited()) {
             this.initRealtimeEvents();
           }
         }, backoffMs);
@@ -553,7 +602,7 @@ class StorageService {
   private startBackgroundSync(): void {
     if (typeof window === 'undefined') return;
 
-    // Connect to Server-Sent Events for instant sub-second database mutation broadcasts
+    // Connect to Server-Sent Events for instant database mutation broadcasts
     this.initRealtimeEvents();
 
     if (this.autoPullTimer) {
@@ -563,46 +612,54 @@ class StorageService {
       clearInterval(this.serverSyncTimer);
     }
 
-    // Real-time server sync: Poll centralized server every 5 seconds as ultra-resilient fallback
+    // Calm server sync: 30s fallback poll when SSE is off, or 60s safety check when SSE is active
     this.serverSyncTimer = setInterval(() => {
-      if (!document.hidden) {
-        if (!this.isSseConnected || !this.sseConnection || this.sseConnection.readyState !== EventSource.OPEN) {
-          this.initRealtimeEvents();
-        }
+      if (document.hidden || this.isRateLimited()) return;
+      const sseOpen = this.isSseConnected && this.sseConnection?.readyState === EventSource.OPEN;
+      if (!sseOpen && !this.sseDisabledForSession && !this.sseReconnectTimer) {
+        this.initRealtimeEvents();
+      }
+      const minInterval = sseOpen ? 60000 : 28000;
+      if (Date.now() - this.lastServerSyncAt >= minInterval) {
         this.syncWithServer(false).catch(() => {});
       }
-    }, 5000);
+    }, 30000);
 
-    // Auto-pull from GAS every 18 seconds in background if configured
+    // Auto-pull from GAS every 60 seconds in background if configured (reduces proxy/GAS load dramatically)
     this.autoPullTimer = setInterval(() => {
+      if (document.hidden || this.isRateLimited()) return;
       const s = this.getSettings();
-      if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http') && s.realtime_sync_enabled !== false && !document.hidden) {
-        this.pullAllFromGAS().catch(() => {});
+      if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http') && s.realtime_sync_enabled !== false) {
+        this.pullAllFromGAS(false).catch(() => {});
       }
-    }, 18000);
+    }, 60000);
 
-    // Instant sync on window focus and tab visibility change
+    // Throttled sync on window focus / tab visibility change (min 15s cooldown prevents focus+visibility double-firing)
     const handleVisibility = () => {
-      if (!document.hidden) {
-        if (!this.isSseConnected || !this.sseConnection || this.sseConnection.readyState !== EventSource.OPEN) {
-          this.initRealtimeEvents();
-        }
+      if (document.hidden || this.isRateLimited()) return;
+      const now = Date.now();
+      if (now - this.lastVisibilitySyncAt < 15000) return;
+      this.lastVisibilitySyncAt = now;
+
+      if (!this.isSseConnected && !this.sseDisabledForSession && !this.sseReconnectTimer) {
+        this.initRealtimeEvents();
+      }
+      if (now - this.lastServerSyncAt >= 10000) {
         this.syncWithServer(false).catch(() => {});
-        const s = this.getSettings();
-        if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http') && s.realtime_sync_enabled !== false) {
-          this.pullAllFromGAS().catch(() => {});
-        }
+      }
+      const s = this.getSettings();
+      if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http') && s.realtime_sync_enabled !== false && now - this.lastGasPullAt >= 30000) {
+        this.pullAllFromGAS(false).catch(() => {});
       }
     };
 
     // Instant reconnect and sync when device regains internet connection
     const handleOnline = () => {
+      this.sseDisabledForSession = false;
+      this.sseConsecutiveErrors = 0;
+      this.clearRateLimitBackoff();
       this.initRealtimeEvents();
       this.syncWithServer(false).catch(() => {});
-      const s = this.getSettings();
-      if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http') && s.realtime_sync_enabled !== false) {
-        this.pullAllFromGAS().catch(() => {});
-      }
       this.notifySubscribers('network_status', { isOnline: true });
       this.notifySubscribers('realtime_status', { connected: true, isOnline: true });
     };
@@ -848,11 +905,11 @@ class StorageService {
       this.hydrateFromIndexedDB().catch(() => {});
       this.syncWithServer().catch(() => {});
 
-      // Auto-pull background sync if GAS Web App is configured
+      // Auto-pull background sync if GAS Web App is configured (staggered 5s after boot)
       if (currentSettings.gas_web_app_url && currentSettings.realtime_sync_enabled !== false) {
         setTimeout(() => {
-          this.pullAllFromGAS().catch(() => {});
-        }, 1200);
+          this.pullAllFromGAS(false).catch(() => {});
+        }, 5000);
       }
 
       this.startBackgroundSync();
@@ -945,6 +1002,12 @@ class StorageService {
     if (!forcePullGas && this.activeSyncPromise) {
       return this.activeSyncPromise;
     }
+    if (!forcePullGas && this.isRateLimited()) {
+      return false;
+    }
+    if (!forcePullGas && Date.now() - this.lastServerSyncAt < 4000) {
+      return true;
+    }
 
     const task = (async () => {
       try {
@@ -954,10 +1017,17 @@ class StorageService {
           headers['If-None-Match'] = this.serverETag;
         }
       const dataRes = await fetch(url, { headers });
+      this.lastServerSyncAt = Date.now();
+      if (dataRes.status === 429) {
+        this.triggerRateLimitCooldown(dataRes.headers.get('Retry-After'));
+        return false;
+      }
       if (dataRes.status === 304) {
+        this.clearRateLimitBackoff();
         return true; // No changes on server - instant return in <1ms!
       }
       if (!dataRes.ok) return false;
+      this.clearRateLimitBackoff();
 
       const etagHeader = dataRes.headers.get('ETag');
       if (etagHeader) {
@@ -6695,9 +6765,15 @@ class StorageService {
     }
   }
 
-  async pullAllFromGAS(): Promise<ApiResponse> {
+  async pullAllFromGAS(force: boolean = true): Promise<ApiResponse> {
     if (this.activeGasPullPromise) {
       return this.activeGasPullPromise;
+    }
+    if (!force && (this.isRateLimited() || Date.now() - this.lastGasPullAt < 25000)) {
+      return {
+        success: true,
+        message: 'Data sudah sinkron (cooldown aktif).',
+      };
     }
 
     const settings = this.getSettings();
@@ -6710,6 +6786,7 @@ class StorageService {
 
     const pullTask = (async () => {
       try {
+        this.lastGasPullAt = Date.now();
         let result: any = null;
 
     // 1. Try server pull-now first (server directly talks to GAS and updates server_db.json)
@@ -6722,7 +6799,21 @@ class StorageService {
           spreadsheet_id: settings.spreadsheet_id,
         }),
       });
+      if (serverRes.status === 429) {
+        this.triggerRateLimitCooldown(serverRes.headers.get('Retry-After'));
+        return {
+          success: false,
+          message: 'Batas permintaan sementara tercapai (Rate exceeded). Menunggu jeda sinkronisasi otomatis.',
+        };
+      }
       const parsedPullNow = await safeParseJsonResponse(serverRes);
+      if (parsedPullNow.rawText && parsedPullNow.rawText.toLowerCase().includes('rate exceeded')) {
+        this.triggerRateLimitCooldown('60');
+        return {
+          success: false,
+          message: 'Batas permintaan sementara tercapai (Rate exceeded). Menunggu jeda sinkronisasi otomatis.',
+        };
+      }
       if (parsedPullNow.isJson && parsedPullNow.data) {
         result = parsedPullNow.data;
       }
@@ -6730,8 +6821,8 @@ class StorageService {
       // fallback
     }
 
-    // 2. Try proxy pull if pull-now didn't return data
-    if (!result || !result.success || !result.data) {
+    // 2. Try proxy pull only if pull-now didn't return data and not rate-limited
+    if ((!result || !result.success || !result.data) && !this.isRateLimited()) {
       try {
         const proxyRes = await fetch('/api/gas/proxy', {
           method: 'POST',
@@ -6742,6 +6833,13 @@ class StorageService {
             spreadsheet_id: settings.spreadsheet_id,
           }),
         });
+        if (proxyRes.status === 429) {
+          this.triggerRateLimitCooldown(proxyRes.headers.get('Retry-After'));
+          return {
+            success: false,
+            message: 'Batas permintaan sementara tercapai (Rate exceeded).',
+          };
+        }
         const parsedProxy = await safeParseJsonResponse(proxyRes);
         if (parsedProxy.isJson && parsedProxy.data) {
           result = parsedProxy.data;
@@ -6751,8 +6849,8 @@ class StorageService {
       }
     }
 
-    // 3. Direct client fallback with GET
-    if (!result || !result.success || !result.data) {
+    // 3. Direct client fallback with GET only if not rate-limited
+    if ((!result || !result.success || !result.data) && !this.isRateLimited()) {
       try {
         const response = await fetch(`${settings.gas_web_app_url}?action=pullAllData&spreadsheet_id=${encodeURIComponent(settings.spreadsheet_id)}`);
         const parsedDirect = await safeParseJsonResponse(response);

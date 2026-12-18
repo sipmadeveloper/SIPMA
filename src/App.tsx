@@ -300,7 +300,7 @@ export default function App() {
         // Runs quietly in background; updates seamlessly via data_mutated event without blocking the UI
         const s = storageService.getSettings();
         if (s.gas_web_app_url && s.gas_web_app_url.startsWith('http')) {
-          storageService.pullAllFromGAS().catch(() => {});
+          storageService.pullAllFromGAS(false).catch(() => {});
         }
       } catch (err) {
         console.warn('Initial server sync warning:', err);
