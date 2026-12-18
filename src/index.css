@@ -1,9 +1,26 @@
 @import "tailwindcss";
 
-html, body {
-  overflow-x: hidden;
-  max-width: 100vw;
-  width: 100%;
+@layer base {
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .font-mono, code, pre {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 * {
@@ -37,8 +54,29 @@ code,
 
 /* Subtle, elegant text selection style for intentionally highlighted text */
 ::selection {
-  background-color: rgba(16, 185, 129, 0.22);
+  background-color: rgba(4, 120, 87, 0.22);
   color: inherit;
+}
+
+/* Institutional Madrasah Portal Surfaces */
+.madrasah-bg-canvas {
+  background-color: #f4f6f5;
+}
+
+.madrasah-pattern-dark {
+  background-color: #053b2e;
+}
+
+.madrasah-pattern-dark-overlay {
+  background-image: none;
+}
+
+.madrasah-pattern-light {
+  background-image: none;
+}
+
+.madrasah-gold-ribbon {
+  background-color: #065f46;
 }
 
 img, svg, video, canvas, audio, iframe, embed, object {

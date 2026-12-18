@@ -22,6 +22,7 @@ import {
   Bar,
   XAxis,
   YAxis,
+  CartesianGrid,
   Tooltip,
   PieChart,
   Pie,
@@ -222,90 +223,122 @@ export const SchoolDashboard: React.FC<Props> = ({
     <div className="space-y-4" id="sipma-school-dashboard">
       {/* ================= TAB 1: OVERVIEW ================= */}
       {activeTab === 'overview' && (
-        <div key="overview" className="space-y-4 animate-tab-pane">
-          {/* Top Banner (Hanya Tampil di Halaman Awal / Overview) */}
-          <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white p-4 sm:p-5 rounded-xl shadow-xs border border-slate-750 w-full overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white leading-tight break-words">
+        <div key="overview" className="space-y-5 animate-tab-pane">
+          {/* Institutional School Overview Header */}
+          <div className="relative bg-[#053b2e] text-white rounded-xl border border-emerald-950 w-full overflow-hidden">
+            <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
+            <div
+              className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-20 blur-3xl bg-amber-400"
+              aria-hidden="true"
+            />
+            <div className="relative p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
+                  <span className="w-4 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+                  <span>Dashboard Satuan Pendidikan</span>
+                </div>
+                <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight break-words">
                   {activeSchool.school_name}
                 </h1>
-                <p className="text-xs text-slate-300 max-w-5xl leading-relaxed break-words">
+                <p className="text-xs text-emerald-100 max-w-3xl leading-relaxed break-words">
                   Kelola data calon murid baru, verifikasi berkas persyaratan, perhitungan zonasi koordinat, dan proses seleksi penerimaan murid.
                 </p>
               </div>
-              {activeSchool.npsn && (
-                <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                  <span className="text-[11px] font-mono bg-slate-800/90 border border-slate-750 px-2.5 py-1 rounded-md text-emerald-300 font-semibold tracking-wide">
-                    NPSN: {activeSchool.npsn}
-                  </span>
+              {(activeSchool.npsn || activeSchool.nsm) && (
+                <div className="flex flex-col sm:items-end gap-0.5 shrink-0 font-mono text-xs tabular-nums">
+                  {activeSchool.npsn && (
+                    <span className="text-amber-300 font-semibold">NPSN {activeSchool.npsn}</span>
+                  )}
+                  {activeSchool.nsm && (
+                    <span className="text-emerald-100 text-[11px]">NSM {activeSchool.nsm}</span>
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* KPI Cards Grid - Kotak Kecil Rapi Responsif Menyesuaikan Layar */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2.5 w-full">
-            <div className="bg-gradient-to-br from-slate-50 to-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-slate-700 font-bold uppercase tracking-wider truncate">Total</div>
-              <div className="text-base sm:text-xl font-black text-slate-950 leading-tight my-0.5">{stats.total}</div>
-              <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">Pendaftar</div>
+          {/* KPI Cards Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 w-full">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-slate-600 font-medium truncate">Total Pendaftar</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.total}</div>
+              <div className="text-[11px] text-slate-600 mt-1 truncate">Semua jalur seleksi</div>
             </div>
 
-            <div className="bg-gradient-to-br from-emerald-50/80 to-white p-2 sm:p-2.5 rounded-xl border border-emerald-200/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-emerald-900 font-bold uppercase tracking-wider truncate">Zonasi</div>
-              <div className="text-base sm:text-xl font-black text-emerald-950 leading-tight my-0.5">{stats.zonasi}</div>
-              <div className="text-[8px] sm:text-[9px] text-emerald-700/80 font-medium truncate">K: {activeSchool.quota_zonasi}</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-[#065f46] font-semibold truncate">Jalur Zonasi</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.zonasi}</div>
+              <div className="text-[11px] text-slate-600 tabular-nums mt-1 truncate">Kuota {activeSchool.quota_zonasi}</div>
             </div>
 
-            <div className="bg-gradient-to-br from-purple-50/80 to-white p-2 sm:p-2.5 rounded-xl border border-purple-200/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-purple-900 font-bold uppercase tracking-wider truncate">Afirmasi</div>
-              <div className="text-base sm:text-xl font-black text-purple-950 leading-tight my-0.5">{stats.afirmasi}</div>
-              <div className="text-[8px] sm:text-[9px] text-purple-700/80 font-medium truncate">K: {activeSchool.quota_afirmasi}</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-slate-700 font-semibold truncate">Jalur Afirmasi</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.afirmasi}</div>
+              <div className="text-[11px] text-slate-600 tabular-nums mt-1 truncate">Kuota {activeSchool.quota_afirmasi}</div>
             </div>
 
-            <div className="bg-gradient-to-br from-amber-50/80 to-white p-2 sm:p-2.5 rounded-xl border border-amber-200/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-amber-900 font-bold uppercase tracking-wider truncate">Prestasi</div>
-              <div className="text-base sm:text-xl font-black text-amber-950 leading-tight my-0.5">{stats.prestasi}</div>
-              <div className="text-[8px] sm:text-[9px] text-amber-700/80 font-medium truncate">K: {activeSchool.quota_prestasi || 40}</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-amber-800 font-semibold truncate">Jalur Prestasi</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.prestasi}</div>
+              <div className="text-[11px] text-slate-600 tabular-nums mt-1 truncate">Kuota {activeSchool.quota_prestasi || 40}</div>
             </div>
 
-            <div className="bg-gradient-to-br from-blue-50/80 to-white p-2 sm:p-2.5 rounded-xl border border-blue-200/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-blue-900 font-bold uppercase tracking-wider truncate">Mutasi</div>
-              <div className="text-base sm:text-xl font-black text-blue-950 leading-tight my-0.5">{stats.mutasi}</div>
-              <div className="text-[8px] sm:text-[9px] text-blue-700/80 font-medium truncate">K: {activeSchool.quota_mutasi || 20}</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-slate-700 font-semibold truncate">Jalur Mutasi</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.mutasi}</div>
+              <div className="text-[11px] text-slate-600 tabular-nums mt-1 truncate">Kuota {activeSchool.quota_mutasi || 20}</div>
             </div>
 
-            <div className="bg-gradient-to-br from-teal-50/80 to-white p-2 sm:p-2.5 rounded-xl border border-teal-200/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
-              <div className="text-[9px] sm:text-[10px] text-teal-900 font-bold uppercase tracking-wider truncate">Verifikasi</div>
-              <div className="text-base sm:text-xl font-black text-teal-950 leading-tight my-0.5">{stats.verified}</div>
-              <div className="text-[8px] sm:text-[9px] text-teal-700/80 font-medium truncate">{stats.waiting} tunda</div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between min-w-0">
+              <div className="text-[11px] text-[#065f46] font-semibold truncate">Terverifikasi</div>
+              <div className="font-display text-2xl font-bold text-slate-950 tabular-nums mt-1.5">{stats.verified}</div>
+              <div className="text-[11px] text-slate-600 tabular-nums mt-1 truncate">{stats.waiting} menunggu</div>
             </div>
           </div>
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Bar Chart: Pendaftar per Jalur */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-4">Statistik Pendaftar per Jalur</h3>
-              <div className="h-60">
+            <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-slate-900">Statistik Pendaftar per Jalur</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">Perbandingan jumlah pendaftar pada tiap kategori</p>
+                </div>
+              </div>
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={pathwayChartData}>
-                    <XAxis dataKey="name" fontSize={11} />
-                    <YAxis fontSize={11} allowDecimals={false} />
-                    <Tooltip />
-                    <Bar dataKey="pendaftar" radius={[6, 6, 0, 0]} fill="#059669" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="name" fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} />
+                    <YAxis fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#e2e8f0',
+                        borderRadius: '0.5rem',
+                        boxShadow: '0 4px 10px -2px rgb(0 0 0 / 0.08)',
+                        fontSize: '12px',
+                        color: '#0f172a',
+                      }}
+                    />
+                    <Bar dataKey="pendaftar" radius={[6, 6, 0, 0]} fill="#065f46" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             {/* Pie Chart: Status Breakdown */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-4">Distribusi Status Pendaftaran</h3>
-              <div className="h-60 flex items-center justify-center">
+            <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-slate-900">Distribusi Status Pendaftaran</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">Komposisi progres verifikasi & kelulusan</p>
+                </div>
+              </div>
+              <div className="h-64 flex items-center justify-center">
                 {statusChartData.length === 0 ? (
-                  <div className="text-xs text-slate-400">Belum ada data pendaftar</div>
+                  <div className="text-xs text-slate-600 font-medium">Belum ada data pendaftar</div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -315,7 +348,9 @@ export const SchoolDashboard: React.FC<Props> = ({
                         nameKey="name"
                         cx="50%"
                         cy="50%"
-                        outerRadius={75}
+                        innerRadius={45}
+                        outerRadius={78}
+                        paddingAngle={2}
                         label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                         labelLine={false}
                         fontSize={10}
@@ -324,7 +359,16 @@ export const SchoolDashboard: React.FC<Props> = ({
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#ffffff',
+                          borderColor: '#e2e8f0',
+                          borderRadius: '0.75rem',
+                          boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.08)',
+                          fontSize: '12px',
+                          color: '#0f172a',
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 )}

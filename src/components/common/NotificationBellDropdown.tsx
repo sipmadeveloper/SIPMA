@@ -84,16 +84,16 @@ export const NotificationBellDropdown: React.FC<Props> = ({
       {isOpen && (
         <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.25rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
-          <div className="p-3.5 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex items-center justify-between">
+          <div className="p-3.5 bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 madrasah-pattern-dark border-b-2 border-amber-400/55 text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
-                <Bell className="w-4 h-4 text-emerald-100" />
+              <div className="w-7 h-7 rounded-lg bg-white/15 border border-amber-300/35 flex items-center justify-center">
+                <Bell className="w-4 h-4 text-amber-300" />
               </div>
               <div>
                 <h4 className="text-xs font-black tracking-tight leading-none">
                   Pendaftar Masuk Realtime
                 </h4>
-                <p className="text-[10px] text-emerald-200 mt-0.5">
+                <p className="text-[10px] text-emerald-100/90 mt-0.5">
                   {unreadCount > 0 ? `${unreadCount} pendaftar baru belum dibuka` : 'Semua pendaftar sudah ditinjau'}
                 </p>
               </div>

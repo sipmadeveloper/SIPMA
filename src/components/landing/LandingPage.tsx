@@ -1,28 +1,17 @@
 import React, { useState } from 'react';
 import {
-  Compass,
-  MapPin,
-  ShieldCheck,
-  Award,
-  Users,
   Search,
-  CheckCircle2,
+  Check,
   ArrowRight,
-  BookOpen,
-  School as SchoolIcon,
-  HelpCircle,
-  Phone,
-  Mail,
   ChevronDown,
-  ExternalLink,
-  Trophy,
-  Briefcase,
-  HeartHandshake,
+  Building2,
+  MapPin,
 } from 'lucide-react';
 import { School, Announcement, SystemSettings } from '../../types/sipma';
-import { formatDistanceIndonesian } from '../../utils/geo';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
-import { storageService } from '../../services/storageService';
+import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
+
+const HERO_STUDENTS_IMAGE = '/assets/aistudio/Cheerful_Students_at_School_df8aff7d.png';
 
 interface Props {
   schools: School[];
@@ -31,6 +20,7 @@ interface Props {
   onNavigateToLogin: () => void;
   onNavigateToRegister: () => void;
   onCheckStatus: (query: string) => void;
+  onSelectSchool: (school: School) => void;
 }
 
 export const LandingPage: React.FC<Props> = ({
@@ -40,9 +30,11 @@ export const LandingPage: React.FC<Props> = ({
   onNavigateToLogin,
   onNavigateToRegister,
   onCheckStatus,
+  onSelectSchool,
 }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  const [heroImgFailed, setHeroImgFailed] = useState<boolean>(false);
 
   const appName = settings?.app_name || 'SIPMA';
   const appTagline = settings?.app_tagline || 'Sistem Penerimaan Murid Madrasah';
@@ -68,74 +60,150 @@ export const LandingPage: React.FC<Props> = ({
     },
     {
       q: 'Bagaimana cara menentukan titik koordinat rumah?',
-      a: 'Saat mengisi formulir pendaftaran di langkah 5, Anda cukup menggeser pin merah pada peta interaktif Leaflet/OpenStreetMap tepat di atas atap rumah Anda atau menggunakan tombol "Gunakan Lokasi GPS Saya Saat Ini".',
+      a: 'Saat mengisi formulir pendaftaran di langkah 5, Anda cukup menggeser pin merah pada peta interaktif tepat di atas lokasi rumah atau menggunakan tombol "Gunakan Lokasi Sekarang".',
     },
     {
       q: 'Apa saja dokumen yang wajib diunggah?',
-      a: 'Dokumen wajib meliputi: Kartu Keluarga (KK), Akta Kelahiran, Pas Foto 3x4 berwarna dengan latar merah/biru, dan Surat Keterangan Lulus / Ijazah / Rapor, serta sertifikat/SK pendukung jika memilih jalur Prestasi atau Mutasi.',
+      a: 'Dokumen wajib meliputi Kartu Keluarga (KK), Akta Kelahiran, Pas Foto 3x4 berwarna, dan Surat Keterangan Lulus / Ijazah / Rapor, serta sertifikat/SK pendukung jika memilih jalur Prestasi atau Mutasi.',
     },
     {
       q: 'Apakah pendaftaran ini dipungut biaya?',
-      a: 'Tidak, seluruh proses pendaftaran murid baru melalui SIPMA Madrasah sepenuhnya GRATIS dan transparan tanpa pungutan biaya.',
+      a: 'Tidak, seluruh proses pendaftaran murid baru melalui SIPMA Madrasah sepenuhnya gratis dan transparan tanpa pungutan biaya.',
     },
     {
       q: 'Bagaimana cara mencetak bukti pendaftaran?',
-      a: 'Setelah menyelesaikan seluruh tahap formulir dan menekan tombol Submit Final, Anda dapat mencetak Bukti Pendaftaran berformat resmi A4 lengkap dengan QR Code validasi langsung dari dashboard akun Anda.',
+      a: 'Setelah menyelesaikan seluruh tahap formulir dan menekan tombol Submit Final, Anda dapat mengunduh Bukti Pendaftaran berformat resmi A4 lengkap dengan QR Code validasi langsung dari dashboard akun.',
+    },
+  ];
+
+  const pathways = [
+    {
+      num: '01',
+      category: 'Reguler · Domisili',
+      title: 'Jalur Zonasi',
+      quota: '50% – 60% kuota',
+      desc: 'Diperuntukkan bagi calon murid yang berdomisili di dalam radius zonasi madrasah. Pemeringkatan dihitung otomatis berdasarkan jarak garis lurus terdekat dari titik koordinat rumah ke madrasah tujuan.',
+      specs: [
+        'Titik koordinat rumah ditentukan pada peta interaktif',
+        'Kartu Keluarga (KK) terbit minimal 1 tahun sebelum daftar',
+      ],
+    },
+    {
+      num: '02',
+      category: 'Pemerataan',
+      title: 'Jalur Afirmasi',
+      quota: '15% – 20% kuota',
+      desc: 'Disediakan khusus untuk memberikan kesempatan pendidikan merata bagi calon murid dari keluarga ekonomi tidak mampu serta penyandang disabilitas yang memenuhi kriteria kelayakan madrasah.',
+      specs: [
+        'Terdaftar dalam program bantuan sosial resmi pemerintah',
+        'Melampirkan KIP / PKH / KKS / bukti DTKS yang sah',
+      ],
+    },
+    {
+      num: '03',
+      category: 'Akademik & Tahfidz',
+      title: 'Jalur Prestasi',
+      quota: 'Hingga 20% kuota',
+      desc: "Apresiasi bagi calon murid dengan rekam jejak kejuaraan sains, riset, olahraga, seni, keagamaan, serta hafalan Al-Qur'an (Tahfidz) tingkat Kabupaten/Kota hingga Internasional.",
+      specs: [
+        'Kejuaraan tingkat Kab/Kota, Provinsi, Nasional, atau Internasional',
+        'Melampirkan sertifikat/piagam atau Syahadah Tahfidz resmi',
+      ],
+    },
+    {
+      num: '04',
+      category: 'Penugasan & Guru',
+      title: 'Jalur Mutasi Orang Tua',
+      quota: '5% – 10% kuota',
+      desc: 'Mengakomodasi calon murid yang berpindah domisili mengikuti penugasan kedinasan orang tua/wali kerja (Instansi Pemerintah, TNI, POLRI, BUMN, Swasta), serta putra-putri guru madrasah.',
+      specs: [
+        'Perpindahan tugas dibuktikan surat keputusan instansi',
+        'Melampirkan SK Mutasi atau surat penugasan resmi',
+      ],
+    },
+  ];
+
+  const steps = [
+    {
+      step: '01',
+      title: 'Buat Akun Calon Murid',
+      desc: 'Daftar memakai Nama Lengkap, NIK, dan Email aktif untuk memperoleh Nomor Pendaftaran.',
+    },
+    {
+      step: '02',
+      title: 'Biodata & Titik Peta',
+      desc: 'Lengkapi data pribadi, orang tua, asal sekolah, serta tandai titik lokasi rumah pada peta.',
+    },
+    {
+      step: '03',
+      title: 'Unggah Berkas',
+      desc: 'Unggah hasil pindai KK, Akta Kelahiran, Ijazah atau SKL, dan Pas Foto berwarna.',
+    },
+    {
+      step: '04',
+      title: 'Verifikasi Panitia',
+      desc: 'Panitia madrasah memeriksa keabsahan berkas serta kesesuaian jalur pendaftaran.',
+    },
+    {
+      step: '05',
+      title: 'Hasil & Bukti Daftar',
+      desc: 'Pantau pengumuman kelulusan dan unduh Bukti Pendaftaran resmi ber-QR Code.',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col w-full overflow-x-hidden" id="sipma-landing-page">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-emerald-100/80 shadow-xs">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-hidden" id="sipma-landing-page">
+      {/* Clean Three-Zone Editorial Top Bar with Bounded Top Accent */}
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
+        <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+          {/* Zone 1: Wordmark */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {appLogo ? (
               <img
                 src={normalizeImageUrl(appLogo)}
                 alt={appName}
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-xl border border-emerald-200/80 shadow-md bg-white p-0.5 shrink-0"
+                className="w-8 h-8 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
                 referrerPolicy="no-referrer"
                 onError={(e) => handleImageError(e)}
               />
             ) : (
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-800 to-teal-600 text-white flex items-center justify-center font-black text-lg sm:text-xl shadow-md shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#053b2e] text-white flex items-center justify-center font-bold text-sm shrink-0">
                 {appName.charAt(0) || 'S'}
               </div>
             )}
-            <div className="min-w-0">
-              <div className="font-black text-base sm:text-lg tracking-tight text-slate-900 leading-none truncate">
-                {appName}
-              </div>
-              <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-800 truncate">
-                {appTagline}
-              </div>
-            </div>
+            <span className="font-display font-bold text-base tracking-tight text-slate-950 whitespace-nowrap">
+              {appName}
+            </span>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-5 text-xs font-bold text-slate-600">
-            <a href="#alur" className="hover:text-emerald-800 transition-colors">
+          {/* Zone 2: Clean Text Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-7 text-xs font-semibold text-slate-700">
+            <a href="#alur" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
               Alur Pendaftaran
             </a>
-            <a href="#jalur" className="hover:text-emerald-800 transition-colors">
-              Jalur & Kuota
+            <a href="#jalur" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+              Jalur Seleksi
             </a>
-            <a href="#madrasah" className="hover:text-emerald-800 transition-colors">
-              Madrasah Pilihan
+            <a href="#madrasah" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+              Daftar Madrasah
             </a>
-            <a href="#pengumuman" className="hover:text-emerald-800 transition-colors">
-              Pengumuman
-            </a>
-            <a href="#faq" className="hover:text-emerald-800 transition-colors">
-              Bantuan (FAQ)
+            {announcements.length > 0 && (
+              <a href="#pengumuman" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+                Pengumuman
+              </a>
+            )}
+            <a href="#faq" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+              Pusat Bantuan
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Zone 3: Actions */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onNavigateToLogin}
-              className="px-3.5 sm:px-4 py-2 text-slate-700 hover:text-emerald-900 font-bold text-xs rounded-xl hover:bg-emerald-50 transition-colors cursor-pointer border border-transparent hover:border-emerald-200"
+              className="px-3.5 py-2 text-slate-800 hover:text-[#053b2e] font-semibold text-xs rounded-lg hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Masuk
             </button>
@@ -143,7 +211,7 @@ export const LandingPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToRegister}
-              className="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 hover:to-teal-800 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
+              className="px-4 py-2 bg-[#065f46] hover:bg-[#054634] text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Daftar Baru
             </button>
@@ -151,393 +219,420 @@ export const LandingPage: React.FC<Props> = ({
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-emerald-950 to-teal-950 text-white py-14 sm:py-20 lg:py-24">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-600/15 via-transparent to-transparent pointer-events-none" />
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 relative z-10">
-          <div className="text-center max-w-5xl mx-auto space-y-5 sm:space-y-6">
-            <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-emerald-800/80 border border-emerald-400/40 text-emerald-200 text-[11px] sm:text-xs font-bold shadow-xs max-w-full backdrop-blur-xs">
-              <span className="truncate">Penerimaan Peserta Didik Madrasah Tahun Ajaran {academicYearText}</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight px-2 text-white drop-shadow-xs">
-              Sistem Penerimaan Murid Baru Madrasah
-            </h1>
-
-            <p className="text-xs sm:text-sm lg:text-base text-emerald-100/90 leading-relaxed max-w-4xl mx-auto px-2 font-medium">
-              Daftarkan putra-putri Anda ke Madrasah Ibtidaiyah (MI), Tsanawiyah (MTs), dan Aliyah (MA) unggulan secara transparan, akurat dengan peta zonasi koordinat rumah, dan terintegrasi secara digital.
-            </p>
-
-            {/* Quick Check Tracker Form */}
-            <div className="pt-3 max-w-2xl mx-auto w-full px-2">
-              <form
-                onSubmit={handleSearch}
-                className="bg-white/95 backdrop-blur-xs p-1.5 sm:p-2 rounded-2xl shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2 border border-emerald-200/80"
-              >
-                <div className="flex-1 flex items-center pl-2 sm:pl-3 gap-2">
-                  <Search className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Masukkan No. Pendaftaran atau NIK..."
-                    className="w-full text-xs text-slate-900 placeholder:text-slate-400 outline-none bg-transparent font-semibold py-1.5"
-                  />
+      {/* Authoritative Editorial Split Hero with Bounded Localized Framing Accents */}
+      <section className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden">
+        <div
+          className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full opacity-20 blur-3xl bg-amber-400"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-28 -left-24 w-80 h-80 rounded-full opacity-25 blur-3xl bg-emerald-400"
+          aria-hidden="true"
+        />
+        <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Content Column */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 tracking-wide tabular-nums">
+                  <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+                  <span>{appTagline} · Tahun Ajaran {academicYearText}</span>
                 </div>
-                <button
-                  type="submit"
-                  className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight leading-[1.14] text-white">
+                  Sistem Penerimaan Murid Baru Madrasah
+                </h1>
+
+                <p className="text-sm sm:text-base text-emerald-100 leading-relaxed max-w-xl">
+                  Portal resmi pendaftaran murid jenjang MI, MTs, dan MA dengan pemetaan zonasi koordinat rumah serta verifikasi berkas terpusat.
+                </p>
+              </div>
+
+              {/* Integrated Registration Tracker */}
+              <div className="max-w-lg">
+                <form
+                  onSubmit={handleSearch}
+                  className="bg-white p-1.5 rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 border border-emerald-950/30 shadow-sm"
                 >
-                  <span>Cek Status</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <div className="flex-1 flex items-center pl-2.5 gap-2">
+                    <Search className="w-4 h-4 text-slate-500 shrink-0" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Masukkan No. Pendaftaran atau NIK..."
+                      className="w-full text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 outline-none bg-transparent font-medium py-2"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-4 py-2.5 bg-[#065f46] hover:bg-[#054634] text-white font-semibold text-xs sm:text-sm rounded-md transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Cek Status</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              </div>
+
+              {/* Primary CTA Row */}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onNavigateToRegister}
+                  className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <span>Daftar Calon Murid</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
-              </form>
-              <div className="text-[11px] text-emerald-200/80 mt-2 text-center font-medium">
-                Atau langsung buat akun baru untuk memulai pengisian biodata dan dokumen.
+
+                <button
+                  type="button"
+                  onClick={onNavigateToLogin}
+                  className="px-5 py-2.5 bg-transparent hover:bg-white/10 text-white font-semibold text-xs sm:text-sm rounded-lg border border-emerald-200/40 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Masuk Portal Akun
+                </button>
+              </div>
+
+              {/* Plain Unboxed Institutional Facts */}
+              <div className="pt-4 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-emerald-100 tabular-nums">
+                <span>
+                  <strong className="text-white font-semibold">{schools.length}</strong> Madrasah Terdaftar
+                </span>
+                <span className="text-white/40" aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-white font-semibold">4</strong> Jalur Seleksi
+                </span>
+                <span className="text-white/40" aria-hidden="true">·</span>
+                <span>Gratis Tanpa Biaya Pendaftaran</span>
               </div>
             </div>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 px-2">
-              <button
-                type="button"
-                onClick={onNavigateToRegister}
-                className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer ring-2 ring-emerald-400/30"
-              >
-                <span>Daftar Calon Murid Baru</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onNavigateToLogin}
-                className="w-full sm:w-auto px-6 py-3 bg-slate-900/80 hover:bg-slate-800 text-white font-bold text-xs rounded-xl border border-emerald-500/40 shadow-xs transition-colors cursor-pointer flex items-center justify-center backdrop-blur-xs"
-              >
-                Masuk Portal
-              </button>
+            {/* Right Framed Architectural Media (Exact 3:2 Frame Match) */}
+            <div className="lg:col-span-6">
+              <figure className="rounded-xl overflow-hidden border border-amber-300/35 bg-[#042e24] shadow-xl">
+                <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
+                {!heroImgFailed ? (
+                  <div className="w-full aspect-[3/2] bg-[#042e24] overflow-hidden">
+                    <img
+                      src={HERO_STUDENTS_IMAGE}
+                      alt="Siswa-siswi Madrasah Ibtidaiyah, Tsanawiyah, dan Aliyah tersenyum ceria di lingkungan sekolah"
+                      className="w-full h-full object-cover object-top block"
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeroImgFailed(true)}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full aspect-[3/2] bg-[#064e3b] flex items-center justify-center p-6 text-center">
+                    <div className="space-y-1">
+                      <Building2 className="w-10 h-10 text-amber-300 mx-auto" />
+                      <div className="text-sm font-semibold text-white">{appName}</div>
+                      <div className="text-xs text-emerald-100">{appTagline}</div>
+                    </div>
+                  </div>
+                )}
+                <figcaption className="px-4 py-2.5 bg-[#042e24] border-t border-white/10 flex items-center justify-between gap-3 text-xs text-emerald-100">
+                  <span className="font-medium truncate">Madrasah Ibtidaiyah, Tsanawiyah &amp; Aliyah</span>
+                  <span className="font-mono text-amber-300 shrink-0 tabular-nums">TA {academicYearText}</span>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
+        <div className="h-1 bg-gradient-to-r from-amber-400/85 via-emerald-500/70 to-transparent" />
       </section>
 
-      {/* 5-Step Admission Flow */}
-      <section id="alur" className="py-16 bg-gradient-to-b from-slate-50 via-emerald-50/20 to-white border-b border-emerald-100/70">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-12">
-          <div className="text-center max-w-4xl mx-auto space-y-2">
-            <div className="text-xs font-black text-emerald-800 uppercase tracking-wider">
-              Tahapan Mudah & Transparan
+      {/* 5-Step Admission Ledger (Pure White Background, Bounded Heading Accent Only) */}
+      <section id="alur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-8 h-1 rounded-full bg-[#065f46]" />
+              <span className="w-2.5 h-1 rounded-full bg-amber-500" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              5 Langkah Alur Pendaftaran Madrasah
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+              Alur Pendaftaran
             </h2>
-            <p className="text-xs text-slate-600">
-              Ikuti alur pendaftaran secara teratur mulai dari pembuatan akun hingga pengumuman kelulusan.
+            <p className="text-sm text-slate-600">
+              Lima tahapan pelaksanaan mulai dari pembuatan akun hingga pencetakan bukti pendaftaran resmi.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {[
-              {
-                step: '01',
-                title: 'Buat Akun Calon Murid',
-                desc: 'Daftar menggunakan Nama Lengkap, NIK, dan Email aktif untuk mendapatkan Nomor Pendaftaran unik.',
-                color: 'from-emerald-500 to-teal-600',
-                border: 'border-emerald-200/80 hover:border-emerald-400',
-                bg: 'bg-white',
-              },
-              {
-                step: '02',
-                title: 'Lengkapi Biodata & Titik Peta',
-                desc: 'Isi data pribadi, orang tua, sekolah asal, dan tentukan titik koordinat rumah di peta interaktif.',
-                color: 'from-teal-600 to-cyan-600',
-                border: 'border-teal-200/80 hover:border-teal-400',
-                bg: 'bg-white',
-              },
-              {
-                step: '03',
-                title: 'Unggah Berkas Persyaratan',
-                desc: 'Upload foto KK, Akta Kelahiran, Ijazah/SKL, dan Pas Foto secara digital ke sistem formulir.',
-                color: 'from-indigo-500 to-blue-600',
-                border: 'border-indigo-200/80 hover:border-indigo-400',
-                bg: 'bg-white',
-              },
-              {
-                step: '04',
-                title: 'Verifikasi & Pemeringkatan',
-                desc: 'Panitia madrasah memverifikasi berkas dan sistem memproses seleksi sesuai ketentuan jalur pilihan.',
-                color: 'from-amber-500 to-orange-600',
-                border: 'border-amber-200/80 hover:border-amber-400',
-                bg: 'bg-white',
-              },
-              {
-                step: '05',
-                title: 'Pengumuman & Cetak Bukti',
-                desc: 'Lihat status kelulusan di portal dan unduh / cetak Bukti Pendaftaran resmi ber-QR Code.',
-                color: 'from-rose-500 to-pink-600',
-                border: 'border-rose-200/80 hover:border-rose-400',
-                bg: 'bg-white',
-              },
-            ].map((s) => (
-              <div
-                key={s.step}
-                className={`p-5 rounded-2xl ${s.bg} border ${s.border} shadow-xs space-y-3 relative transition-all hover:shadow-md`}
-              >
-                <div className={`text-2xl font-black font-mono bg-gradient-to-r ${s.color} bg-clip-text text-transparent`}>
-                  {s.step}
+          <div className="border border-slate-200 rounded-xl bg-[#FAFBF9] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+            {steps.map((s) => (
+              <div key={s.step} className="p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="font-mono text-xs font-bold text-[#065f46] tabular-nums">
+                    Langkah {s.step}
+                  </div>
+                  <h3 className="font-display font-bold text-sm text-slate-950 leading-snug">
+                    {s.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {s.desc}
+                  </p>
                 </div>
-                <h3 className="font-black text-sm text-slate-900">{s.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-medium">{s.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Jalur Pendaftaran Section - 4 Pathways */}
-      <section id="jalur" className="py-16 bg-gradient-to-b from-white via-slate-50/80 to-emerald-50/20 border-b border-emerald-100/70">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-12">
-          <div className="text-center max-w-4xl mx-auto space-y-2">
-            <div className="text-xs font-black text-emerald-800 uppercase tracking-wider">
-              Pilihan Kategori
+      {/* 4 Pathways Specification Grid (Pure White Background, Bounded Card Trim) */}
+      <section id="jalur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-8 h-1 rounded-full bg-[#065f46]" />
+              <span className="w-2.5 h-1 rounded-full bg-amber-500" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              4 Pilihan Jalur Pendaftaran & Ketentuan
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+              Jalur Pendaftaran &amp; Ketentuan
             </h2>
-            <p className="text-xs text-slate-600">
-              Tentukan jalur pendaftaran yang sesuai dengan kriteria domisili, prestasi, atau latar belakang calon murid.
+            <p className="text-sm text-slate-600">
+              Ketentuan kuota serta persyaratan masing-masing jalur seleksi yang tersedia pada madrasah tujuan.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-            {/* 1. Jalur Zonasi */}
-            <div className="bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 rounded-2xl border-2 border-emerald-400/80 shadow-xs space-y-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-200">
-                  Jalur Utama (Reguler)
-                </span>
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
-                  <Compass className="w-5 h-5" />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-slate-900">1. Jalur Zonasi</h3>
-                <div className="text-[11px] font-bold text-emerald-800">Prioritas Jarak Domisili Terdekat</div>
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                Diperuntukkan bagi calon murid yang berdomisili di dalam wilayah radius zonasi madrasah. Pemeringkatan seleksi dihitung otomatis berdasarkan <strong>jarak tempuh garis lurus terdekat</strong> dari titik koordinat GPS rumah ke lokasi madrasah pilihan.
-              </p>
-              <div className="p-3.5 bg-emerald-100/60 rounded-xl text-xs text-emerald-950 space-y-1.5 border border-emerald-200/80">
-                <div className="font-black text-emerald-950">Ketentuan & Syarat:</div>
-                <div>• <strong>Kuota:</strong> Minimal 50% – 60% dari total daya tampung</div>
-                <div>• <strong>Penentuan Titik:</strong> Titik koordinat GPS rumah akurat di peta interaktif</div>
-                <div>• <strong>Dokumen:</strong> Kartu Keluarga (KK) diterbitkan minimal 1 tahun sebelum pendaftaran</div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {pathways.map((p) => (
+              <div
+                key={p.num}
+                className="flex flex-col justify-between rounded-xl bg-white border border-slate-200 overflow-hidden"
+              >
+                <div className="h-1 bg-gradient-to-r from-[#065f46] to-amber-500/80" />
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">
+                        {p.num}. {p.category}
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-slate-950 mt-0.5">
+                        {p.title}
+                      </h3>
+                    </div>
+                    <div className="text-xs font-mono font-semibold text-[#065f46] tabular-nums shrink-0">
+                      {p.quota}
+                    </div>
+                  </div>
 
-            {/* 2. Jalur Afirmasi */}
-            <div className="bg-gradient-to-br from-purple-50/70 via-white to-white p-6 rounded-2xl border-2 border-purple-300/80 shadow-xs space-y-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-200">
-                  Jalur Pemerataan
-                </span>
-                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center font-bold">
-                  <HeartHandshake className="w-5 h-5" />
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {p.desc}
+                  </p>
                 </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-slate-900">2. Jalur Afirmasi</h3>
-                <div className="text-[11px] font-bold text-purple-800">Keluarga Prasejahtera & Disabilitas</div>
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                Disediakan khusus untuk memberikan kesempatan pendidikan merata bagi calon murid dari keluarga ekonomi tidak mampu serta penyandang disabilitas yang memenuhi kriteria kelayakan madrasah.
-              </p>
-              <div className="p-3.5 bg-purple-100/60 rounded-xl text-xs text-purple-950 space-y-1.5 border border-purple-200/80">
-                <div className="font-black text-purple-950">Ketentuan & Syarat:</div>
-                <div>• <strong>Kuota:</strong> Hingga 15% – 20% dari daya tampung madrasah</div>
-                <div>• <strong>Kriteria:</strong> Terdaftar dalam program bantuan sosial resmi pemerintah</div>
-                <div>• <strong>Dokumen:</strong> Kartu Indonesia Pintar (KIP) / PKH / KKS / Bukti DTKS yang valid</div>
-              </div>
-            </div>
 
-            {/* 3. Jalur Prestasi */}
-            <div className="bg-gradient-to-br from-amber-50/70 via-white to-white p-6 rounded-2xl border-2 border-amber-300/80 shadow-xs space-y-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-200">
-                  Jalur Keunggulan
-                </span>
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-                  <Trophy className="w-5 h-5" />
+                <ul className="pt-3.5 border-t border-slate-100 space-y-2 text-xs text-slate-700">
+                  {p.specs.map((spec) => (
+                    <li key={spec} className="flex items-start gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#065f46] shrink-0 mt-0.5" />
+                      <span>{spec}</span>
+                    </li>
+                  ))}
+                </ul>
                 </div>
               </div>
-              <div>
-                <h3 className="text-xl font-black text-slate-900">3. Jalur Prestasi</h3>
-                <div className="text-[11px] font-bold text-amber-800">Akademik, Non-Akademik & Tahfidz Al-Qur'an</div>
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                Apresiasi bagi calon murid yang memiliki rekam jejak capaian kejuaraan sains, riset, olahraga, seni budaya, keagamaan, serta hafalan Al-Qur'an (Tahfidz) minimal tingkat Kabupaten/Kota hingga Internasional.
-              </p>
-              <div className="p-3.5 bg-amber-100/60 rounded-xl text-xs text-amber-950 space-y-1.5 border border-amber-200/80">
-                <div className="font-black text-amber-950">Ketentuan & Syarat:</div>
-                <div>• <strong>Kuota:</strong> Hingga 20% dari daya tampung madrasah</div>
-                <div>• <strong>Tingkat Kejuaraan:</strong> Kab/Kota, Provinsi, Nasional, atau Internasional</div>
-                <div>• <strong>Dokumen:</strong> Sertifikat/Piagam Kejuaraan resmi atau Syahadah Tahfidz</div>
-              </div>
-            </div>
-
-            {/* 4. Jalur Mutasi */}
-            <div className="bg-gradient-to-br from-blue-50/70 via-white to-white p-6 rounded-2xl border-2 border-blue-300/80 shadow-xs space-y-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-900 border border-blue-200">
-                  Jalur Penugasan
-                </span>
-                <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center font-bold">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-slate-900">4. Jalur Perpindahan Tugas Orang Tua (Mutasi)</h3>
-                <div className="text-[11px] font-bold text-blue-800">Tugas Kedinasan & Maslahat Guru</div>
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                Mengakomodasi calon murid yang berpindah tempat tinggal karena mengikuti perpindahan tugas resmi kedinasan orang tua/wali kerja (Instansi Pemerintah, TNI, POLRI, BUMN, atau Swasta), serta putra-putri guru madrasah.
-              </p>
-              <div className="p-3.5 bg-blue-100/60 rounded-xl text-xs text-blue-950 space-y-1.5 border border-blue-200/80">
-                <div className="font-black text-blue-950">Ketentuan & Syarat:</div>
-                <div>• <strong>Kuota:</strong> Hingga 5% – 10% dari daya tampung madrasah</div>
-                <div>• <strong>Kriteria:</strong> Perpindahan tugas dinas yang dibuktikan surat resmi instansi</div>
-                <div>• <strong>Dokumen:</strong> Surat Keputusan (SK) Mutasi / Surat Penugasan Orang Tua yang sah</div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Madrasah Pilihan */}
-      <section id="madrasah" className="py-16 bg-gradient-to-b from-white to-slate-50/80 border-b border-emerald-100/70">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-black text-emerald-800 uppercase tracking-wider">
-                Satuan Pendidikan
+      {/* Registered Madrasah Directory (Pure White Background, Embedded Location Map + Clickable Detail) */}
+      <section id="madrasah" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-1 rounded-full bg-[#065f46]" />
+                <span className="w-2.5 h-1 rounded-full bg-amber-500" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900 mt-0.5">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
                 Daftar Madrasah Terdaftar
               </h2>
+              <p className="text-sm text-slate-600">
+                Klik kartu madrasah untuk melihat informasi lengkap, rincian kuota jalur, peta lokasi, dan tombol kontak resmi madrasah.
+              </p>
+            </div>
+            <div className="text-xs font-semibold text-slate-700 tabular-nums shrink-0">
+              {schools.length} madrasah aktif
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {schools.map((school) => (
-              <div
-                key={school.school_id}
-                className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3 hover:border-emerald-400 hover:shadow-md transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {school.logo_url ? (
-                      <img
-                        src={normalizeImageUrl(school.logo_url)}
-                        alt={school.school_name}
-                        className="w-8 h-8 object-contain rounded-lg border border-emerald-200 bg-white p-0.5"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          (e.target as HTMLElement).style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-xs">
-                        {school.level || 'M'}
+          {schools.length === 0 ? (
+            <div className="p-10 rounded-xl border border-slate-200 bg-[#FAFBF9] text-center space-y-2">
+              <Building2 className="w-7 h-7 text-slate-500 mx-auto" />
+              <div className="text-sm font-semibold text-slate-900">Data madrasah sedang dimuat</div>
+              <p className="text-xs text-slate-600">
+                Daftar madrasah aktif akan tampil setelah sinkronisasi data selesai.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {schools.map((school) => {
+                const totalQuota =
+                  school.quota_zonasi +
+                  school.quota_afirmasi +
+                  (school.quota_prestasi || 0) +
+                  (school.quota_mutasi || 0);
+
+                return (
+                  <article
+                    key={school.school_id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectSchool(school)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectSchool(school);
+                      }
+                    }}
+                    className="h-full flex flex-col justify-between bg-white rounded-xl border border-slate-200 hover:border-[#065f46] hover:shadow-md transition-all overflow-hidden cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#065f46]"
+                    aria-label={`Lihat profil lengkap dan kontak ${school.school_name}`}
+                  >
+                    <div>
+                      <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
+                      <div className="p-5 space-y-3.5">
+                        <div className="flex items-start gap-3">
+                          {school.logo_url ? (
+                            <img
+                              src={normalizeImageUrl(school.logo_url)}
+                              alt={school.school_name}
+                              className="w-10 h-10 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-slate-100 text-[#053b2e] border border-slate-200 flex items-center justify-center font-bold text-xs shrink-0">
+                              {school.level || 'M'}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-mono text-slate-600 tabular-nums">
+                              Jenjang {school.level} · NSM {school.nsm}
+                            </div>
+                            <h3 className="font-display font-bold text-base text-slate-950 group-hover:text-[#065f46] transition-colors leading-snug mt-0.5">
+                              {school.school_name}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-600 line-clamp-2 flex items-start gap-1.5 leading-relaxed">
+                          <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                          <span>{school.address || '-'}</span>
+                        </p>
+
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <SchoolMiniLocationMap school={school} />
+                        </div>
                       </div>
-                    )}
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-900 border border-emerald-200">
-                      Jenjang {school.level}
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-slate-500 font-bold">NSM: {school.nsm}</span>
-                </div>
+                    </div>
 
-                <h3 className="font-black text-sm text-slate-900 leading-snug">
-                  {school.school_name}
-                </h3>
-                <p className="text-xs text-slate-600 line-clamp-2 font-medium">{school.address}</p>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium">
-                  <div>
-                    <span className="text-slate-500">Radius Zonasi:</span>{' '}
-                    <strong className="text-slate-900">{school.zoning_radius_km} km</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Total Kuota:</span>{' '}
-                    <strong className="text-emerald-800 font-black">
-                      {school.quota_zonasi + school.quota_afirmasi + (school.quota_prestasi || 0) + (school.quota_mutasi || 0)} Murid
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                    <div className="border-t border-slate-200 bg-[#FAFBF9] px-5 py-3 space-y-2 text-xs tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-slate-600">Radius Zonasi: </span>
+                          <span className="font-semibold text-slate-950">{school.zoning_radius_km} km</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-600">Daya Tampung: </span>
+                          <span className="font-bold text-[#065f46]">{totalQuota} Murid</span>
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[#065f46] font-semibold">
+                        <span>Lihat Profil Lengkap &amp; Kontak</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Pengumuman Terbaru */}
+      {/* Official Announcements (Pure White Background) */}
       {announcements.length > 0 && (
-        <section id="pengumuman" className="py-16 bg-gradient-to-b from-slate-50/80 via-emerald-50/20 to-white border-b border-emerald-100/70">
-          <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-6">
-            <div className="text-center max-w-4xl mx-auto space-y-1">
-              <div className="text-xs font-black text-emerald-800 uppercase tracking-wider">
-                Informasi Resmi
+        <section id="pengumuman" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-1 rounded-full bg-[#065f46]" />
+                <span className="w-2.5 h-1 rounded-full bg-amber-500" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900">Pengumuman & Edaran PPDB</h2>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+                Pengumuman &amp; Edaran PPDB
+              </h2>
+              <p className="text-sm text-slate-600">
+                Pemberitahuan resmi jadwal, perubahan ketentuan, dan informasi panitia penerimaan.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
-              {announcements.slice(0, 4).map((a) => (
-                <div
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {announcements.slice(0, 6).map((a) => (
+                <article
                   key={a.announcement_id}
-                  className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-xs space-y-2 hover:shadow-md transition-shadow"
+                  className="bg-[#FAFBF9] p-5 rounded-xl border border-slate-200 space-y-2.5"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-900">{a.title}</span>
-                    <span className="text-[11px] font-mono text-emerald-800 font-bold">{a.date}</span>
+                  <div className="text-xs font-mono text-slate-500 tabular-nums">
+                    {a.date}
                   </div>
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-medium">{a.content}</p>
-                </div>
+                  <h3 className="font-display font-bold text-sm text-slate-950 leading-snug">
+                    {a.title}
+                  </h3>
+                  <p className="text-xs text-slate-700 line-clamp-3 leading-relaxed">
+                    {a.content}
+                  </p>
+                </article>
               ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* FAQ Section */}
-      <section id="faq" className="py-16 bg-white border-b border-emerald-100/70">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-6">
-          <div className="text-center max-w-4xl mx-auto space-y-2">
-            <div className="text-xs font-black text-emerald-800 uppercase tracking-wider">
-              Pusat Bantuan
+      {/* FAQ Editorial Accordion (Pure White Background) */}
+      <section id="faq" className="py-16 sm:py-20 bg-white">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-8 h-1 rounded-full bg-[#065f46]" />
+              <span className="w-2.5 h-1 rounded-full bg-amber-500" />
             </div>
-            <h2 className="text-2xl font-black text-slate-900">Pertanyaan yang Sering Diajukan</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+              Pusat Bantuan
+            </h2>
+            <p className="text-sm text-slate-600">
+              Pertanyaan yang sering diajukan mengenai proses pendaftaran dan verifikasi berkas.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 w-full">
+          <div className="w-full border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden bg-white">
             {faqs.map((f, idx) => (
-              <div
-                key={f.q}
-                className="border border-slate-200/90 rounded-xl overflow-hidden bg-slate-50/50"
-              >
+              <div key={f.q}>
                 <button
                   type="button"
                   onClick={() => toggleFaq(idx)}
-                  className="w-full p-4 text-left font-black text-xs text-slate-900 flex items-center justify-between gap-2 hover:bg-emerald-50/60 cursor-pointer transition-colors"
+                  className={`w-full px-5 py-4 text-left font-semibold text-xs sm:text-sm flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                    faqOpen === idx
+                      ? 'bg-[#FAFBF9] text-[#053b2e]'
+                      : 'bg-white text-slate-900 hover:bg-[#FAFBF9]'
+                  }`}
                 >
                   <span>{f.q}</span>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-500 transition-transform ${
-                      faqOpen === idx ? 'rotate-180 text-emerald-800' : ''
+                    className={`w-4 h-4 text-slate-500 transition-transform shrink-0 ${
+                      faqOpen === idx ? 'rotate-180 text-[#053b2e]' : ''
                     }`}
                   />
                 </button>
                 {faqOpen === idx && (
-                  <div className="p-4 pt-0 text-xs text-slate-700 leading-relaxed border-t border-emerald-100/80 bg-white font-medium">
+                  <div className="px-5 pb-4 pt-2 text-xs sm:text-sm text-slate-700 leading-relaxed text-justify bg-[#FAFBF9] border-t border-slate-100">
                     {f.a}
                   </div>
                 )}
@@ -547,33 +642,33 @@ export const LandingPage: React.FC<Props> = ({
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-950 text-white py-12 border-t border-emerald-900/50">
-        <div className="w-full max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-300">
+      {/* Solid Authoritative Institutional Footer */}
+      <footer className="bg-[#053b2e] border-t border-emerald-950 text-white py-8 mt-auto">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
           <div className="flex items-center gap-3">
             {appLogo ? (
               <img
                 src={normalizeImageUrl(appLogo)}
                 alt={appName}
-                className="w-8 h-8 object-contain rounded-lg border border-emerald-500/50 bg-white p-0.5"
+                className="w-8 h-8 object-contain rounded-lg border border-white/20 bg-white p-0.5 shrink-0"
                 referrerPolicy="no-referrer"
                 onError={(e) => handleImageError(e)}
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black">
+              <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 text-white flex items-center justify-center font-bold">
                 {appName.charAt(0) || 'S'}
               </div>
             )}
             <div>
-              <div className="font-bold text-white">{appName} - {appTagline}</div>
-              <div className="text-[11px] text-emerald-300/80">
+              <div className="font-semibold text-white text-sm">{appName} · {appTagline}</div>
+              <div className="text-xs text-amber-300 mt-0.5">
                 Madrasah Mandiri Berprestasi
               </div>
             </div>
           </div>
 
-          <div className="text-center md:text-right text-[11px]">
-            <div className="text-emerald-200/70">&copy; {new Date().getFullYear()} {appName}. Seluruh hak cipta dilindungi.</div>
+          <div className="text-center md:text-right text-xs text-emerald-100">
+            &copy; 2027 {appName}. Seluruh hak cipta dilindungi.
           </div>
         </div>
       </footer>

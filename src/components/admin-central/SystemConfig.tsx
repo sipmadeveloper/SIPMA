@@ -30,6 +30,8 @@ import {
   Archive,
   FolderCheck,
   Sparkles,
+  Mail,
+  Send,
 } from 'lucide-react';
 import { SystemSettings, ApiResponse } from '../../types/sipma';
 import { GAS_BACKEND_CODE, GAS_SETUP_STEPS } from '../../services/gasBackendCode';
@@ -90,6 +92,13 @@ export const SystemConfig: React.FC<Props> = ({
   const [sheetsStatus, setSheetsStatus] = useState<{ loading: boolean; result?: ApiResponse }>({ loading: false });
   const [driveStatus, setDriveStatus] = useState<{ loading: boolean; result?: ApiResponse }>({ loading: false });
   const [mapsStatus, setMapsStatus] = useState<{ loading: boolean; result?: ApiResponse }>({ loading: false });
+  const [testEmailAddress, setTestEmailAddress] = useState<string>(
+    () => storageService.getCurrentUser()?.email || ''
+  );
+  const [emailStatus, setEmailStatus] = useState<{
+    loading: boolean;
+    result?: ApiResponse & { recipient?: string; gas_sent?: boolean };
+  }>({ loading: false });
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -409,6 +418,29 @@ export const SystemConfig: React.FC<Props> = ({
     setMapsStatus({ loading: false, result: res });
   };
 
+  const testEmail = async () => {
+    const cleanEmail = testEmailAddress.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      showToast('Masukkan alamat email tujuan pengujian yang valid.', 'warning');
+      return;
+    }
+    setEmailStatus({ loading: true });
+    const cleanSs = extractSpreadsheetId(formData.spreadsheet_id || '');
+    const currentUser = storageService.getCurrentUser();
+    const res = await storageService.testEmailConnection(
+      cleanEmail,
+      formData.gas_web_app_url,
+      cleanSs,
+      currentUser?.name || 'Administrator Pusat PPDB'
+    );
+    setEmailStatus({ loading: false, result: res });
+    if (res.success) {
+      showToast(`Tes email berhasil dikirim ke ${cleanEmail}!`, 'success');
+    } else {
+      showToast(res.message || 'Gagal mengirim email uji coba.', 'error');
+    }
+  };
+
   const handleManualPushSync = async () => {
     if (!formData.gas_web_app_url) {
       showAlert(
@@ -620,6 +652,96 @@ export const SystemConfig: React.FC<Props> = ({
                 <RefreshCw className={`w-3.5 h-3.5 ${mapsStatus.loading ? 'animate-spin' : ''}`} />
                 <span>{mapsStatus.loading ? 'Menguji...' : 'Test Maps Connection'}</span>
               </button>
+            </div>
+          </div>
+
+          {/* Dedicated Automated Email Connection Tester */}
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
+            <div className="p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#053b2e] text-amber-300 flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-display font-bold text-sm text-slate-950">
+                        Tes Koneksi Email Otomatis (GAS Mailer)
+                      </h4>
+                      {emailStatus.result && (
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
+                            emailStatus.result.success
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-50 text-rose-800 border-rose-200'
+                          }`}
+                        >
+                          {emailStatus.result.success ? 'Terhubung & Terkirim' : 'Gagal Terhubung'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Uji pengiriman pesan otomatis (notifikasi verifikasi, pengumuman kelulusan, dan reset kata sandi otomatis) ke kotak masuk email tujuan.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="flex-1">
+                  <label htmlFor="sipma-test-email-input" className="sr-only">
+                    Email Tujuan Pengujian
+                  </label>
+                  <input
+                    id="sipma-test-email-input"
+                    type="email"
+                    value={testEmailAddress}
+                    onChange={(e) => setTestEmailAddress(e.target.value)}
+                    placeholder="Masukkan email tujuan tes (contoh: admin@madrasah.sch.id)..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-600 focus:bg-white outline-none transition-colors"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={testEmail}
+                  disabled={emailStatus.loading}
+                  className="px-4 py-2.5 bg-[#065f46] hover:bg-[#054634] text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  {emailStatus.loading ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5 text-amber-300" />
+                  )}
+                  <span>{emailStatus.loading ? 'Mengirim Tes Email...' : 'Kirim Tes Email'}</span>
+                </button>
+              </div>
+
+              {emailStatus.result && (
+                <div
+                  className={`p-3 rounded-lg border text-xs leading-relaxed flex items-start gap-2.5 ${
+                    emailStatus.result.success
+                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                      : 'bg-rose-50/70 border-rose-200 text-rose-950'
+                  }`}
+                >
+                  {emailStatus.result.success ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <div className="font-semibold">
+                      {emailStatus.result.success
+                        ? `Email uji berhasil dikirim ke ${emailStatus.result.recipient || testEmailAddress}`
+                        : 'Pengiriman email uji belum berhasil'}
+                    </div>
+                    <div className="text-[11px] opacity-90 mt-0.5">
+                      {emailStatus.result.message}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1089,20 +1211,20 @@ export const SystemConfig: React.FC<Props> = ({
           </div>
 
           {/* Feature: Automated Database Creation & Self-Update */}
-          <div className="p-5 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl border border-emerald-700/50 shadow-md space-y-4">
+          <div className="p-5 bg-gradient-to-r from-emerald-50 via-[#f6faf7] to-amber-50/40 text-slate-900 rounded-2xl border border-emerald-200 border-t-2 border-t-emerald-700 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center font-bold shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-700 text-amber-300 border border-amber-400/35 flex items-center justify-center font-bold shrink-0 shadow-2xs">
                   <Database className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-sm text-white">Inisialisasi & Update Otomatis Database</h4>
-                    <span className="px-2 py-0.5 bg-emerald-500/30 text-emerald-300 text-[10px] font-bold rounded-full border border-emerald-400/30">
-                      Auto-Create & Auto-Update
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-bold text-sm text-emerald-950">Inisialisasi &amp; Update Otomatis Database</h4>
+                    <span className="text-[11px] font-bold text-amber-700">
+                      · Auto-Create &amp; Auto-Update
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300 mt-0.5">
+                  <p className="text-xs text-slate-700 mt-0.5">
                     Buat seluruh 11 sheet tabel database secara otomatis di Google Spreadsheet kosong lengkap dengan header dan styling, serta sinkronkan data secara otomatis di latar belakang.
                   </p>
                 </div>
@@ -1112,28 +1234,28 @@ export const SystemConfig: React.FC<Props> = ({
                 type="button"
                 onClick={handleInitDatabase}
                 disabled={isInitializingDb}
-                className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg cursor-pointer shrink-0"
+                className="px-5 py-2.5 bg-gradient-to-r from-emerald-800 to-emerald-700 hover:from-emerald-900 hover:to-teal-800 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm cursor-pointer shrink-0"
               >
-                <RefreshCw className={`w-4 h-4 ${isInitializingDb ? 'animate-spin' : ''}`} />
-                <span>{isInitializingDb ? 'Membuat Seluruh Tabel...' : '🚀 Buat & Update Otomatis Database'}</span>
+                <RefreshCw className={`w-4 h-4 text-amber-300 ${isInitializingDb ? 'animate-spin' : ''}`} />
+                <span>{isInitializingDb ? 'Membuat Seluruh Tabel...' : 'Buat & Update Otomatis Database'}</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-700/50 text-[11px] text-slate-300">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-emerald-200/70 text-[11px] text-slate-700 font-medium">
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>11 Sheet Terbuat Otomatis</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Format & Header Hijau Emerald</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Auto-Sync Background (40s)</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Self-Healing Missing Sheets</span>
               </div>
             </div>

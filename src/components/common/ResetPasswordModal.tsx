@@ -35,8 +35,7 @@ export const ResetPasswordModal: React.FC<Props> = ({
   const [mode, setMode] = useState<'generate' | 'custom'>('generate');
   const [customPassword, setCustomPassword] = useState<string>('');
   const [generatedPassword, setGeneratedPassword] = useState<string>(() => {
-    // Generate an easy-to-read default secure password e.g. sipma + 4 digits
-    return `sipma${Math.floor(1000 + Math.random() * 9000)}`;
+    return storageService.generateClientSecurePassword('sipma');
   });
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [result, setResult] = useState<{
@@ -52,7 +51,7 @@ export const ResetPasswordModal: React.FC<Props> = ({
   const studentPhone = student?.phone || '';
 
   const handleGenerateNew = () => {
-    setGeneratedPassword(`sipma${Math.floor(1000 + Math.random() * 9000)}`);
+    setGeneratedPassword(storageService.generateClientSecurePassword('sipma'));
   };
 
   const handleCopy = (text: string) => {

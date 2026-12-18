@@ -12,16 +12,11 @@ import {
   History,
   Bell,
   FileEdit,
-  Printer,
   Download,
   User,
-  KeyRound,
-  LogOut,
   X,
-  PanelLeft,
   PanelLeftClose,
   GraduationCap,
-  Sparkles,
   Calendar,
   ChevronDown,
   ChevronRight,
@@ -80,7 +75,6 @@ interface Props {
 export const SidebarMenu: React.FC<Props> = ({
   isOpen,
   onClose,
-  onToggle,
   currentUser,
   currentSchool,
   settings,
@@ -88,14 +82,10 @@ export const SidebarMenu: React.FC<Props> = ({
   activeSubTab,
   onSelectTab,
   stats = {},
-  onLogout,
-  onOpenProfile,
 }) => {
-  // Track accordion state for each menu & sub-menu (must be before any early return)
   const [openMenuIds, setOpenMenuIds] = useState<Record<string, boolean>>({});
   const [openSubMenuIds, setOpenSubMenuIds] = useState<Record<string, boolean>>({});
 
-  // Auto-expand parent menu & sub-menu that contains the current active tab
   useEffect(() => {
     if (!currentUser) return;
     const isCentral = currentUser.role === 'admin_pusat';
@@ -141,7 +131,6 @@ export const SidebarMenu: React.FC<Props> = ({
   const isOperator = currentUser.role === 'operator_sekolah';
   const isSchoolAdmin = currentUser.role === 'admin_sekolah';
   const isCentralAdmin = currentUser.role === 'admin_pusat';
-  const isStudent = currentUser.role === 'calon_murid';
 
   const isSchoolStaff = isSchoolAdmin || isOperator;
   const targetSchool = isSchoolStaff
@@ -158,9 +147,8 @@ export const SidebarMenu: React.FC<Props> = ({
     ? nsmStr
       ? (nsmStr.toUpperCase().startsWith('NSM') ? nsmStr : `NSM: ${nsmStr}`)
       : (npsnStr ? `NPSN: ${npsnStr}` : 'Madrasah')
-    : 'Menu Navigasi';
+    : 'Portal Navigasi';
 
-  // Hierarchical Menus with Sub-menus for Each User Account
   const getNavMenus = (): NavParentMenu[] => {
     if (isCentralAdmin) {
       return [
@@ -237,7 +225,7 @@ export const SidebarMenu: React.FC<Props> = ({
           badge: stats.schoolDocsCount,
           subItems: [
             { id: 'archives', subTab: 'detection', label: 'Deteksi Kelengkapan Berkas', icon: CheckSquare },
-            { id: 'archives', subTab: 'files_gallery', label: 'Daftar Berkas Terarsip (List)', icon: Archive, badge: stats.schoolDocsCount },
+            { id: 'archives', subTab: 'files_gallery', label: 'Daftar Berkas Terarsip', icon: Archive, badge: stats.schoolDocsCount },
           ],
         },
         ...(!isOperator
@@ -256,7 +244,6 @@ export const SidebarMenu: React.FC<Props> = ({
       ];
     }
 
-    // Calon Murid / Wali Murid
     return [
       {
         id: 'menu_student_registration',
@@ -327,29 +314,29 @@ export const SidebarMenu: React.FC<Props> = ({
   };
 
   const sidebarContent = (
-    <div className="h-full flex flex-col justify-between bg-white text-slate-800">
-      {/* Top Header of Sidebar */}
+    <div className="h-full flex flex-col justify-between bg-white text-slate-800 border-r border-slate-200">
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="p-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70 shrink-0">
+        {/* Top Crest Header of Sidebar */}
+        <div className="px-4 py-3.5 bg-[#053b2e] text-white border-b border-emerald-950 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {displayLogo ? (
               <img
                 src={normalizeImageUrl(displayLogo)}
                 alt={displayName}
-                className="w-8 h-8 object-contain rounded-xl border border-emerald-200 bg-white p-0.5 shadow-2xs shrink-0"
+                className="w-9 h-9 object-contain rounded-lg border border-white/15 bg-white p-0.5 shrink-0"
                 referrerPolicy="no-referrer"
                 onError={(e) => handleImageError(e)}
               />
             ) : (
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-800 to-teal-600 text-white flex items-center justify-center font-black text-sm shadow-2xs shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#065f46] border border-emerald-400/25 text-amber-300 flex items-center justify-center font-bold text-sm shrink-0">
                 {displayName.charAt(0) || 'M'}
               </div>
             )}
             <div className="min-w-0">
-              <div className="font-black text-sm text-slate-900 leading-tight truncate" title={displayName}>
+              <div className="font-display font-bold text-sm text-white leading-tight truncate" title={displayName}>
                 {displayName}
               </div>
-              <div className="text-[10px] font-bold text-emerald-800 tracking-wider truncate uppercase font-mono">
+              <div className="text-[11px] font-medium text-amber-300 tracking-wide truncate font-mono tabular-nums">
                 {displaySubtitle}
               </div>
             </div>
@@ -358,7 +345,7 @@ export const SidebarMenu: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer"
+            className="p-1.5 text-emerald-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
             title="Tutup Menu Navigasi"
           >
             <PanelLeftClose className="w-4 h-4 hidden lg:block" />
@@ -366,37 +353,37 @@ export const SidebarMenu: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* User Identity Banner in Sidebar */}
-        <div className="px-4 py-3 bg-gradient-to-r from-emerald-950/5 via-teal-950/5 to-slate-100 border-b border-slate-200/70 shrink-0">
+        {/* User Identity Row */}
+        <div className="px-4 py-3 bg-[#FAFBF9] border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-              {currentUser.role === 'admin_pusat' && <ShieldCheck className="w-4 h-4 text-emerald-300" />}
+            <div className="w-8 h-8 rounded-lg bg-[#065f46] text-amber-200 flex items-center justify-center font-bold text-xs shrink-0">
+              {currentUser.role === 'admin_pusat' && <ShieldCheck className="w-4 h-4 text-amber-200" />}
               {(currentUser.role === 'admin_sekolah' || currentUser.role === 'operator_sekolah') && (
-                <Building2 className="w-4 h-4 text-emerald-300" />
+                <Building2 className="w-4 h-4 text-amber-200" />
               )}
-              {currentUser.role === 'calon_murid' && <GraduationCap className="w-4 h-4 text-emerald-300" />}
+              {currentUser.role === 'calon_murid' && <GraduationCap className="w-4 h-4 text-amber-200" />}
             </div>
             <div className="min-w-0">
               <div className="text-xs font-bold text-slate-900 truncate">
                 {currentUser.name}
               </div>
-              <div className="text-[10px] text-slate-500 truncate font-medium">
-                {currentUser.role === 'admin_pusat' && 'Admin Wilayah'}
+              <div className="text-[11px] text-slate-600 truncate font-medium tabular-nums">
+                {currentUser.role === 'admin_pusat' && 'Administrator Pusat'}
                 {currentUser.role === 'admin_sekolah' && (currentSchool?.school_name || 'Admin Madrasah')}
-                {currentUser.role === 'operator_sekolah' && (currentSchool?.school_name || 'Operator')}
-                {currentUser.role === 'calon_murid' && `No. Reg: ${currentUser.registration_number || '-'}`}
+                {currentUser.role === 'operator_sekolah' && (currentSchool?.school_name || 'Operator Madrasah')}
+                {currentUser.role === 'calon_murid' && `No. Reg ${currentUser.registration_number || '-'}`}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Navigation Links with Expandable Sub-menus */}
+        {/* Navigation Links */}
         <div className="p-3 space-y-2 overflow-y-auto flex-1 min-h-0">
-          <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
-            Daftar Menu & Sub Menu
+          <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Navigasi Utama
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {navMenus.map((menu) => {
               const MenuIcon = menu.icon;
               const isMenuOpen = Boolean(openMenuIds[menu.id]);
@@ -404,46 +391,44 @@ export const SidebarMenu: React.FC<Props> = ({
 
               return (
                 <div key={menu.id} className="space-y-1">
-                  {/* Primary Parent Menu Button */}
                   <button
                     type="button"
                     onClick={() => toggleMenu(menu.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer group ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer group ${
                       hasActiveChild
-                        ? 'bg-slate-100 text-slate-900 border border-slate-300/80 shadow-2xs'
+                        ? 'bg-emerald-50/90 text-emerald-950 border border-emerald-200/70'
                         : isMenuOpen
-                        ? 'bg-slate-50 text-slate-900 border border-slate-200'
-                        : 'text-slate-700 hover:text-emerald-950 hover:bg-emerald-50/70 border border-transparent'
+                        ? 'text-slate-900 hover:bg-emerald-50/50'
+                        : 'text-slate-600 hover:text-emerald-950 hover:bg-emerald-50/40'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <MenuIcon
-                        className={`w-4 h-4 shrink-0 transition-transform ${
+                        className={`w-4 h-4 shrink-0 transition-colors ${
                           hasActiveChild || isMenuOpen
-                            ? 'text-emerald-700'
-                            : 'text-slate-500 group-hover:text-emerald-600'
+                            ? 'text-emerald-800'
+                            : 'text-slate-500 group-hover:text-emerald-800'
                         }`}
                       />
                       <span className="truncate">{menu.label}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       {menu.badge !== undefined && menu.badge > 0 && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 border border-slate-300">
+                        <span className="text-[11px] font-semibold text-emerald-800 tabular-nums">
                           {menu.badge}
                         </span>
                       )}
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                          isMenuOpen ? 'rotate-0 text-emerald-700' : '-rotate-90 text-slate-400'
+                        className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                          isMenuOpen ? 'rotate-0 text-emerald-800' : '-rotate-90'
                         }`}
                       />
                     </div>
                   </button>
 
-                  {/* Collapsible Sub-menu Items */}
                   {isMenuOpen && (
-                    <div className="ml-3 pl-1.5 my-1 space-y-1 py-0.5 animate-in fade-in duration-200">
+                    <div className="ml-3 pl-2.5 border-l border-emerald-200/80 my-1 space-y-0.5 py-0.5 animate-in fade-in duration-200">
                       {menu.subItems.map((subItem, sIdx) => {
                         const SubIcon = subItem.icon || ChevronRight;
                         const hasSubSubItems = Boolean(subItem.subItems && subItem.subItems.length > 0);
@@ -453,23 +438,22 @@ export const SidebarMenu: React.FC<Props> = ({
 
                         if (hasSubSubItems) {
                           return (
-                            <div key={`${subItem.id}-${sIdx}`} className="space-y-1">
-                              {/* Sub Menu Toggle Header */}
+                            <div key={`${subItem.id}-${sIdx}`} className="space-y-0.5">
                               <button
                                 type="button"
                                 onClick={() => toggleSubMenu(subItem.id, subItem.subItems?.[0]?.subTab)}
                                 className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-all text-left cursor-pointer group ${
                                   isParentActive
-                                    ? 'bg-slate-900 text-white font-bold shadow-2xs'
-                                    : 'text-slate-700 hover:text-emerald-950 hover:bg-emerald-50/70 font-semibold'
+                                    ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200/70'
+                                    : 'text-slate-600 hover:text-emerald-950 hover:bg-emerald-50/50 font-medium'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <SubIcon
-                                    className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:scale-110 ${
+                                    className={`w-3.5 h-3.5 shrink-0 ${
                                       isParentActive
-                                        ? 'text-emerald-300'
-                                        : 'text-slate-500 group-hover:text-emerald-600'
+                                        ? 'text-emerald-800'
+                                        : 'text-slate-500 group-hover:text-emerald-800'
                                     }`}
                                   />
                                   <span className="truncate">{subItem.label}</span>
@@ -477,14 +461,13 @@ export const SidebarMenu: React.FC<Props> = ({
 
                                 <ChevronDown
                                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                                    isParentActive ? 'text-emerald-300' : 'text-slate-400'
+                                    isParentActive ? 'text-emerald-800' : 'text-slate-500'
                                   } ${isSubMenuOpen ? 'rotate-0' : '-rotate-90'}`}
                                 />
                               </button>
 
-                              {/* Sub-sub Menu Items */}
                               {isSubMenuOpen && subItem.subItems && (
-                                <div className="ml-2.5 pl-1.5 my-1 space-y-1 py-0.5 animate-in fade-in duration-150">
+                                <div className="ml-2.5 pl-2 border-l border-emerald-200/80 my-1 space-y-0.5 py-0.5 animate-in fade-in duration-150">
                                   {subItem.subItems.map((child, cIdx) => {
                                     const ChildIcon = child.icon || ChevronRight;
                                     const isChildActive = isSubItemActive(child);
@@ -494,104 +477,99 @@ export const SidebarMenu: React.FC<Props> = ({
                                         key={`${child.id}-${child.subTab || cIdx}`}
                                         type="button"
                                         onClick={() => handleSubItemClick(child)}
-                                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] transition-all text-left cursor-pointer group ${
-                                          isChildActive
-                                            ? 'bg-emerald-800 text-white font-bold shadow-2xs ring-1 ring-emerald-700'
-                                            : 'text-slate-600 hover:text-emerald-950 hover:bg-emerald-100/60 font-medium'
-                                        }`}
-                                      >
-                                        <div className="flex items-center gap-2 min-w-0">
-                                          <ChildIcon
-                                            className={`w-3 h-3 shrink-0 transition-transform group-hover:scale-110 ${
-                                              isChildActive
-                                                ? 'text-emerald-200'
-                                                : 'text-slate-400 group-hover:text-emerald-700'
-                                            }`}
-                                          />
-                                          <span className="truncate">{child.label}</span>
-                                        </div>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
+                                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] transition-colors text-left cursor-pointer group ${
+                                            isChildActive
+                                              ? 'bg-[#065f46] text-white font-semibold'
+                                              : 'text-slate-700 hover:text-emerald-950 hover:bg-slate-100 font-medium'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0">
+                                            <ChildIcon
+                                              className={`w-3 h-3 shrink-0 ${
+                                                isChildActive
+                                                  ? 'text-amber-300'
+                                                  : 'text-slate-500 group-hover:text-emerald-800'
+                                              }`}
+                                            />
+                                            <span className="truncate">{child.label}</span>
+                                          </div>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <button
+                              key={`${subItem.id}-${subItem.subTab || sIdx}`}
+                              type="button"
+                              onClick={() => handleSubItemClick(subItem)}
+                              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors text-left cursor-pointer group ${
+                                isActive
+                                  ? 'bg-[#065f46] text-white font-semibold'
+                                  : 'text-slate-700 hover:text-emerald-950 hover:bg-slate-100 font-medium'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <SubIcon
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isActive
+                                      ? 'text-amber-300'
+                                      : 'text-slate-500 group-hover:text-emerald-800'
+                                  }`}
+                                />
+                                <span className="truncate">{subItem.label}</span>
+                              </div>
+
+                              {subItem.badge !== undefined && subItem.badge > 0 && (
+                                <span
+                                  className={`text-[11px] font-semibold tabular-nums shrink-0 ${
+                                    isActive ? 'text-amber-200' : 'text-slate-600 group-hover:text-emerald-800'
+                                  }`}
+                                >
+                                  {subItem.badge}
+                                </span>
                               )}
-                            </div>
+                            </button>
                           );
-                        }
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
-                        return (
-                          <button
-                            key={`${subItem.id}-${subItem.subTab || sIdx}`}
-                            type="button"
-                            onClick={() => handleSubItemClick(subItem)}
-                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-all text-left cursor-pointer group ${
-                              isActive
-                                ? 'bg-emerald-900 text-white font-bold shadow-2xs ring-1 ring-emerald-800'
-                                : 'text-slate-600 hover:text-emerald-950 hover:bg-emerald-50/70 font-semibold'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <SubIcon
-                                className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:scale-110 ${
-                                  isActive
-                                    ? 'text-emerald-300'
-                                    : 'text-slate-400 group-hover:text-emerald-600'
-                                }`}
-                              />
-                              <span className="truncate">{subItem.label}</span>
-                            </div>
-
-                            {subItem.badge !== undefined && subItem.badge > 0 && (
-                              <span
-                                className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${
-                                  isActive
-                                    ? 'bg-emerald-800 text-emerald-200 border border-emerald-700'
-                                    : 'bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-emerald-100 group-hover:text-emerald-900'
-                                }`}
-                              >
-                                {subItem.badge}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        {/* Bottom Footer Area */}
+        <div className="p-3 border-t border-slate-200 bg-[#FAFBF9]">
+          <div className="px-3 py-2 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-slate-700 font-semibold">
+              <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="truncate">Tahun Pelajaran</span>
+            </div>
+            <span className="font-bold text-emerald-800 font-mono text-[11px] tabular-nums">
+              {academicYear}
+            </span>
           </div>
         </div>
       </div>
-
-      {/* Bottom Footer Area */}
-      <div className="p-3 border-t border-slate-200/80 bg-slate-50/80">
-        {/* Academic Year Indicator */}
-        <div className="px-3 py-1.5 bg-emerald-50/80 border border-emerald-200/80 rounded-xl flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-1.5 text-emerald-900 font-semibold">
-            <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span className="truncate">Tahun Pelajaran:</span>
-          </div>
-          <span className="font-bold text-emerald-950 font-mono text-[10px] bg-white px-2 py-0.5 rounded-md border border-emerald-300/80 shadow-2xs">
-            {academicYear}
-          </span>
-        </div>
-      </div>
-    </div>
   );
 
   return (
     <>
-      {/* Backdrop Overlay when open */}
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-40 animate-in fade-in duration-200"
           aria-hidden="true"
         />
       )}
 
-      {/* Slide-over Toggle Menu Drawer */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'

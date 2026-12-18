@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import zlib from 'zlib';
+import crypto from 'crypto';
 import compression from 'compression';
 
 function isSafeGasUrl(rawUrl?: string): boolean {
@@ -3071,6 +3072,290 @@ app.post('/api/user/update-profile', (req: Request, res: Response) => {
   }
 });
 
+// Pure-Node PNG CRC32 & Default SIPMA App Logo generator for reliable inline CID email logos
+const PNG_CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function pngCrc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = PNG_CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type: string, data: Buffer): Buffer {
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcInput = Buffer.concat([typeBuf, data]);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(pngCrc32(crcInput), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+let cachedDefaultEmailLogoBase64: string | null = null;
+function getDefaultAppLogoPngBase64(): string {
+  if (cachedDefaultEmailLogoBase64) return cachedDefaultEmailLogoBase64;
+  const size = 96;
+  const raw = Buffer.alloc(size * (1 + size * 4));
+  const cx = size / 2;
+  const cy = size / 2;
+  const cornerR = 20;
+
+  for (let y = 0; y < size; y++) {
+    const rowStart = y * (1 + size * 4);
+    raw[rowStart] = 0; // PNG filter type 0
+    for (let x = 0; x < size; x++) {
+      const px = rowStart + 1 + x * 4;
+      // Rounded square mask
+      const dx = Math.max(cornerR - x, 0, x - (size - 1 - cornerR));
+      const dy = Math.max(cornerR - y, 0, y - (size - 1 - cornerR));
+      const insideSquare = dx * dx + dy * dy <= cornerR * cornerR;
+      if (!insideSquare) {
+        raw[px] = 0;
+        raw[px + 1] = 0;
+        raw[px + 2] = 0;
+        raw[px + 3] = 0;
+        continue;
+      }
+
+      // Base emerald gradient (#065f46 -> #047857)
+      let r = 6;
+      let g = Math.round(95 + (y / size) * 24);
+      let b = Math.round(70 + (x / size) * 18);
+
+      // Subtle inner shield shape
+      const nx = Math.abs(x - cx) / 30;
+      const ny = (y - 16) / 64;
+      const inShield = nx <= 1 && ny >= 0 && ny <= 1 && (ny < 0.55 || nx <= 1 - (ny - 0.55) / 0.45);
+      if (inShield) {
+        r = 16;
+        g = 185;
+        b = 129;
+        // Inner white emblem dome + gold star
+        const starDist = Math.hypot(x - cx, y - 34);
+        const bookBar = Math.abs(x - cx) < 16 && y >= 50 && y <= 62 && Math.abs(x - cx) >= (y - 50) * 0.4;
+        if (starDist <= 6.5) {
+          r = 251;
+          g = 191;
+          b = 36;
+        } else if (bookBar || (Math.hypot(x - cx, y - 47) <= 7 && y <= 49)) {
+          r = 255;
+          g = 255;
+          b = 255;
+        }
+      }
+
+      raw[px] = r;
+      raw[px + 1] = g;
+      raw[px + 2] = b;
+      raw[px + 3] = 255;
+    }
+  }
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const compressed = zlib.deflateSync(raw);
+  const pngBuffer = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', compressed),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  cachedDefaultEmailLogoBase64 = pngBuffer.toString('base64');
+  return cachedDefaultEmailLogoBase64;
+}
+
+function resolveEmailAppLogo(explicitLogoUrl?: string): {
+  appLogoUrl: string;
+  appLogoDriveId: string;
+  appLogoBase64: string;
+  appLogoMime: string;
+} {
+  const settings = serverDb.settings || {};
+  let rawLogo = String(explicitLogoUrl || settings.app_logo || '').trim();
+  if (rawLogo.includes('6c787787-6585-4830-b0a6-9bfab3f1dba4')) {
+    rawLogo = '';
+  }
+
+  let appLogoDriveId = extractDriveFileId(rawLogo);
+  let appLogoUrl = '';
+  let appLogoBase64 = '';
+  let appLogoMime = 'image/png';
+
+  const extractDataUri = (dataStr: string) => {
+    const match = dataStr.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (match && match[2] && match[2].length <= 260000) {
+      appLogoMime = match[1];
+      appLogoBase64 = match[2];
+    }
+  };
+
+  if (rawLogo.startsWith('data:image/')) {
+    extractDataUri(rawLogo);
+  } else if (rawLogo.startsWith('https://')) {
+    appLogoUrl = rawLogo;
+  }
+
+  if (appLogoDriveId && !appLogoUrl) {
+    appLogoUrl = `https://lh3.googleusercontent.com/d/${appLogoDriveId}`;
+  }
+
+  // Check Documents table for uploaded logo_aplikasi if drive ID or base64 missing
+  if ((!appLogoBase64 || !appLogoDriveId) && Array.isArray(serverDb.documents)) {
+    const appLogoDoc = serverDb.documents.find(
+      (d: any) =>
+        normalizeDocType(d.document_type) === 'logo_aplikasi' ||
+        d.registration_number === 'SYSTEM'
+    );
+    if (appLogoDoc) {
+      if (!appLogoDriveId && appLogoDoc.drive_file_id && appLogoDoc.drive_file_id !== 'LOCAL_STORAGE') {
+        appLogoDriveId = appLogoDoc.drive_file_id;
+        if (!appLogoUrl) appLogoUrl = `https://lh3.googleusercontent.com/d/${appLogoDriveId}`;
+      }
+      if (!appLogoBase64 && appLogoDoc.file_data_base64?.startsWith('data:image/')) {
+        extractDataUri(appLogoDoc.file_data_base64);
+      }
+    }
+  }
+
+  // Check memory cache or local UPLOAD_DIR for custom app logo bytes so GAS can embed as CID inline image
+  if (!appLogoBase64) {
+    const memEntry =
+      memoryImageCache.get('app_logo') ||
+      (appLogoDriveId ? memoryImageCache.get(appLogoDriveId) : undefined);
+    if (memEntry && memEntry.buffer && memEntry.buffer.length <= 200000) {
+      appLogoBase64 = memEntry.buffer.toString('base64');
+      appLogoMime = memEntry.contentType || 'image/png';
+    }
+  }
+
+  if (!appLogoBase64 && fs.existsSync(UPLOAD_DIR)) {
+    try {
+      const files = fs.readdirSync(UPLOAD_DIR);
+      const matched = files.find(
+        (f) =>
+          f.startsWith('logo_app_') ||
+          (appLogoDriveId && f.includes(appLogoDriveId))
+      );
+      if (matched) {
+        const buf = fs.readFileSync(path.join(UPLOAD_DIR, matched));
+        if (buf.length <= 200000) {
+          appLogoBase64 = buf.toString('base64');
+          appLogoMime = matched.endsWith('.png')
+            ? 'image/png'
+            : matched.endsWith('.webp')
+            ? 'image/webp'
+            : 'image/jpeg';
+        }
+      }
+    } catch {}
+  }
+
+  // Guaranteed crisp default SIPMA PNG badge if no custom logo image is uploaded yet
+  if (!appLogoBase64 && !appLogoUrl && !appLogoDriveId) {
+    appLogoBase64 = getDefaultAppLogoPngBase64();
+    appLogoMime = 'image/png';
+  }
+
+  return { appLogoUrl, appLogoDriveId, appLogoBase64, appLogoMime };
+}
+
+function resolvePortalOrigin(req: Request): string {
+  const envUrl = String(process.env.APP_URL || '').trim();
+  if (envUrl && envUrl.startsWith('http') && !envUrl.includes('localhost')) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+  if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+    return `${proto}://${host}`;
+  }
+  return '';
+}
+
+function resolveTargetSchoolContact(
+  schoolId: string,
+  schoolName: string,
+  explicitEmail?: string,
+  explicitPhone?: string,
+  explicitAddress?: string
+) {
+  let targetSchool: any = null;
+  if (schoolId && Array.isArray(serverDb.schools)) {
+    targetSchool = serverDb.schools.find((s: any) => s.school_id === schoolId);
+  }
+  if (!targetSchool && schoolName && Array.isArray(serverDb.schools)) {
+    targetSchool = serverDb.schools.find(
+      (s: any) => String(s.school_name || '').toLowerCase() === String(schoolName).toLowerCase()
+    );
+  }
+
+  const finalSchoolName = schoolName || targetSchool?.school_name || 'Madrasah Pilihan';
+  let finalSchoolEmail = String(explicitEmail || targetSchool?.contact_email || '').trim();
+  let finalSchoolPhone = String(explicitPhone || targetSchool?.contact_phone || '').trim();
+  const finalSchoolAddress = String(explicitAddress || targetSchool?.address || '').trim();
+
+  const schId = targetSchool?.school_id || schoolId;
+  if ((!finalSchoolEmail || !finalSchoolEmail.includes('@')) && schId && Array.isArray(serverDb.users)) {
+    const schAdmin = serverDb.users.find(
+      (u: any) =>
+        u.school_id === schId &&
+        u.email &&
+        String(u.email).includes('@') &&
+        (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
+    );
+    if (schAdmin?.email) {
+      finalSchoolEmail = String(schAdmin.email).trim();
+    }
+  }
+  if (!finalSchoolPhone && schId && Array.isArray(serverDb.users)) {
+    const schAdmin = serverDb.users.find(
+      (u: any) =>
+        u.school_id === schId &&
+        u.phone &&
+        (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
+    );
+    if (schAdmin?.phone) {
+      finalSchoolPhone = String(schAdmin.phone).trim();
+    }
+  }
+
+  if ((!finalSchoolEmail || !finalSchoolEmail.includes('@')) && Array.isArray(serverDb.users)) {
+    const centralAdmin = serverDb.users.find(
+      (u: any) => u.role === 'admin_pusat' && u.email && String(u.email).includes('@')
+    );
+    if (centralAdmin?.email) {
+      finalSchoolEmail = String(centralAdmin.email).trim();
+    }
+  }
+
+  return {
+    targetSchool,
+    finalSchoolName,
+    finalSchoolEmail,
+    finalSchoolPhone,
+    finalSchoolAddress,
+  };
+}
+
 // 5b-2. Automated Email Notification Dispatcher (Triggered on EVERY Status & Event to BOTH Student & Target School)
 app.post('/api/notifications/send-status-email', async (req: Request, res: Response) => {
   const settings = serverDb.settings || {};
@@ -3114,34 +3399,14 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
     const parentProfile = studentIdKey && serverDb.parents ? (serverDb.parents[studentIdKey] || serverDb.parents[registration_number]) : null;
     const originProfile = studentIdKey && serverDb.school_origins ? (serverDb.school_origins[studentIdKey] || serverDb.school_origins[registration_number]) : null;
 
-    let targetSchool: any = null;
     const effectiveSchoolId = school_id || matchingApp?.school_id || '';
-    if (effectiveSchoolId && serverDb.schools) {
-      targetSchool = serverDb.schools.find((s: any) => s.school_id === effectiveSchoolId);
-    }
-    if (!targetSchool && school_name && serverDb.schools) {
-      targetSchool = serverDb.schools.find((s: any) => s.school_name?.toLowerCase() === String(school_name).toLowerCase());
-    }
-
-    const finalSchoolName = school_name || targetSchool?.school_name || 'Madrasah Pilihan';
-    let finalSchoolEmail = (school_email || targetSchool?.contact_email || '').trim();
-    let finalSchoolPhone = (school_phone || targetSchool?.contact_phone || '').trim();
-    const finalSchoolAddress = (school_address || targetSchool?.address || '').trim();
-
-    if (!finalSchoolEmail || !finalSchoolPhone) {
-      const schId = targetSchool?.school_id || effectiveSchoolId;
-      const schAdmin = schId
-        ? serverDb.users?.find(
-            (u: any) => u.school_id === schId && (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
-          )
-        : null;
-      if (!finalSchoolEmail) {
-        finalSchoolEmail = schAdmin?.email || 'mi02jatibarang.brebes@gmail.com';
-      }
-      if (!finalSchoolPhone) {
-        finalSchoolPhone = schAdmin?.phone ? String(schAdmin.phone) : '08988857555';
-      }
-    }
+    const {
+      targetSchool,
+      finalSchoolName,
+      finalSchoolEmail,
+      finalSchoolPhone,
+      finalSchoolAddress,
+    } = resolveTargetSchoolContact(effectiveSchoolId, school_name, school_email, school_phone, school_address);
 
     const cleanStudentEmail = String(email || studentProfile?.email || '').trim();
     const hasStudentEmail = cleanStudentEmail.includes('@');
@@ -3154,14 +3419,8 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       });
     }
 
-    // Automatically resolve public App Logo
-    let finalAppLogo = app_logo_url || settings.app_logo || '';
-    if (finalAppLogo.includes('drive.google.com') || (finalAppLogo.length > 20 && !finalAppLogo.includes('/') && !finalAppLogo.startsWith('data:'))) {
-      const driveId = extractDriveFileId(finalAppLogo) || finalAppLogo;
-      finalAppLogo = `https://lh3.googleusercontent.com/d/${driveId}`;
-    } else if (!finalAppLogo || finalAppLogo.startsWith('data:image/') || finalAppLogo.includes('localhost')) {
-      finalAppLogo = 'https://cdn.phototourl.com/free/2026-09-01-6c787787-6585-4830-b0a6-9bfab3f1dba4.png';
-    }
+    const logoAssets = resolveEmailAppLogo(app_logo_url);
+    const portalUrl = resolvePortalOrigin(req);
 
     const emailPayload = {
       action: 'sendNotificationEmail',
@@ -3190,7 +3449,11 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
         distance_km: distance_km !== undefined ? distance_km : (matchingApp?.distance_km ?? 0),
         submission_date: submission_date || matchingApp?.submission_date || new Date().toISOString(),
         app_name: app_name || settings.app_name || 'SIPMA',
-        app_logo_url: finalAppLogo,
+        app_logo_url: logoAssets.appLogoUrl,
+        app_logo_drive_id: logoAssets.appLogoDriveId,
+        app_logo_base64: logoAssets.appLogoBase64,
+        app_logo_mime: logoAssets.appLogoMime,
+        portal_url: portalUrl,
       },
     };
 
@@ -3261,6 +3524,115 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
   }
 });
 
+// 5b-2b. Admin Pusat Automated Email Connection Test Endpoint
+app.post('/api/notifications/test-email', async (req: Request, res: Response) => {
+  try {
+    const settings = serverDb.settings || {};
+    const targetEmail = String(req.body?.email || '').trim();
+    const recipientName = String(req.body?.recipient_name || 'Administrator Pusat PPDB').trim();
+    const gasUrl = String(req.body?.gas_web_app_url || settings.gas_web_app_url || '').trim();
+    const ssId = String(req.body?.spreadsheet_id || settings.spreadsheet_id || '').trim();
+
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      return res.status(400).json({
+        success: false,
+        gas_sent: false,
+        message: 'Masukkan alamat email tujuan pengujian yang valid terlebih dahulu.',
+      });
+    }
+
+    if (!isSafeGasUrl(gasUrl)) {
+      return res.status(400).json({
+        success: false,
+        gas_sent: false,
+        message: 'URL Google Apps Script Web App belum diisi atau tidak valid. Simpan URL GAS terlebih dahulu sebelum menguji email.',
+      });
+    }
+
+    const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
+    const portalUrl = resolvePortalOrigin(req);
+    const appName = settings.app_name || 'SIPMA';
+
+    const gasPayload = {
+      action: 'sendNotificationEmail',
+      spreadsheet_id: ssId,
+      data: {
+        email: targetEmail,
+        student_name: recipientName,
+        registration_number: 'TES-EMAIL-PUSAT',
+        school_name: `Panitia Pusat ${appName}`,
+        event_type: 'test_email',
+        new_status: 'connected',
+        notify_school: false,
+        title: `Tes Koneksi Email Otomatis ${appName}`,
+        notes: 'Pengujian pesan email otomatis dari panel Konfigurasi Admin Pusat berhasil terhubung dengan layanan Google Apps Script Mailer.',
+        app_name: appName,
+        app_logo_url: logoAssets.appLogoUrl,
+        app_logo_drive_id: logoAssets.appLogoDriveId,
+        app_logo_base64: logoAssets.appLogoBase64,
+        app_logo_mime: logoAssets.appLogoMime,
+        portal_url: portalUrl,
+      },
+    };
+
+    const gasRes = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(gasPayload),
+      redirect: 'follow',
+    });
+
+    const parsed = await parseGasJsonResponse(gasRes);
+    const gasSuccess = Boolean(parsed.isJson && parsed.data?.success);
+    const detailMsg = parsed.isJson
+      ? String(parsed.data?.message || '')
+      : parsed.isHtml
+      ? 'Google Apps Script mengembalikan halaman otorisasi HTML. Pastikan Web App di-deploy ulang dengan akses "Anyone" dan izin MailApp/Gmail sudah disetujui.'
+      : 'Google Apps Script mengembalikan respons tidak dikenal.';
+
+    if (!serverDb.audit_logs) serverDb.audit_logs = [];
+    serverDb.audit_logs.unshift({
+      log_id: `LOG-TESTMAIL-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      user_id: 'ADMIN_PUSAT',
+      username: 'Administrator Pusat',
+      role: 'admin_pusat',
+      action: 'TEST_EMAIL_CONNECTION',
+      target: targetEmail,
+      description: gasSuccess
+        ? `Uji koneksi email otomatis berhasil dikirim ke ${targetEmail}.`
+        : `Uji koneksi email ke ${targetEmail} gagal: ${detailMsg}`,
+      status: gasSuccess ? 'success' : 'warning',
+    });
+    if (serverDb.audit_logs.length > 500) {
+      serverDb.audit_logs.length = 500;
+    }
+    persistServerDb();
+
+    if (!gasSuccess) {
+      return res.status(502).json({
+        success: false,
+        gas_sent: false,
+        recipient: targetEmail,
+        message: detailMsg || 'Gagal mengirim email uji coba melalui Google Apps Script.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      gas_sent: true,
+      recipient: targetEmail,
+      message: detailMsg || `Email uji coba berhasil dikirim ke ${targetEmail}. Pesan otomatis sudah terhubung!`,
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      success: false,
+      gas_sent: false,
+      message: `Gagal menghubungi layanan email Google Apps Script: ${err?.message || 'Koneksi timeout / error'}`,
+    });
+  }
+});
+
 // 5d. Notifikasi Resmi Otomatis ke Email Madrasah Tujuan saat Ada Pendaftar Baru Masuk
 app.post('/api/notifications/notify-school-new-applicant', async (req: Request, res: Response) => {
   try {
@@ -3289,44 +3661,22 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
     const gasUrl = req.body.gas_web_app_url || settings.gas_web_app_url;
     const ssId = req.body.spreadsheet_id || settings.spreadsheet_id;
 
-    // Resolve target school
-    let targetSchool: any = null;
-    if (school_id && serverDb.schools) {
-      targetSchool = serverDb.schools.find((s: any) => s.school_id === school_id);
-    }
-    if (!targetSchool && school_name && serverDb.schools) {
-      targetSchool = serverDb.schools.find((s: any) => s.school_name?.toLowerCase() === school_name?.toLowerCase());
-    }
-    if (!targetSchool && registration_number && serverDb.applications) {
-      const app = serverDb.applications.find((a: any) => a.registration_number === registration_number);
-      if (app?.school_id && serverDb.schools) {
-        targetSchool = serverDb.schools.find((s: any) => s.school_id === app.school_id);
-      }
+    let effectiveSchoolId = school_id || '';
+    if (!effectiveSchoolId && registration_number && serverDb.applications) {
+      const appRow = serverDb.applications.find((a: any) => a.registration_number === registration_number);
+      if (appRow?.school_id) effectiveSchoolId = appRow.school_id;
     }
 
-    const finalSchoolName = school_name || targetSchool?.school_name || 'Madrasah Pilihan';
-    let finalSchoolEmail = school_email || targetSchool?.contact_email || '';
-    let finalSchoolPhone = school_phone || targetSchool?.contact_phone || '';
-    const finalSchoolAddress = school_address || targetSchool?.address || '';
+    const {
+      targetSchool,
+      finalSchoolName,
+      finalSchoolEmail,
+      finalSchoolPhone,
+      finalSchoolAddress,
+    } = resolveTargetSchoolContact(effectiveSchoolId, school_name, school_email, school_phone, school_address);
 
-    if (!finalSchoolEmail) {
-      const schId = targetSchool?.school_id || school_id;
-      const schAdmin = serverDb.users?.find((u: any) =>
-        (schId && u.school_id === schId) &&
-        (u.role === 'admin_sekolah' || u.role === 'operator_sekolah')
-      );
-      if (schAdmin?.email) {
-        finalSchoolEmail = schAdmin.email;
-      } else {
-        finalSchoolEmail = 'mi02jatibarang.brebes@gmail.com';
-      }
-    }
-
-    let finalAppLogo = app_logo_url || settings.app_logo || '';
-    if (finalAppLogo.includes('drive.google.com') || (finalAppLogo.length > 20 && !finalAppLogo.includes('/') && !finalAppLogo.startsWith('data:'))) {
-      const driveId = extractDriveFileId(finalAppLogo) || finalAppLogo;
-      finalAppLogo = `https://lh3.googleusercontent.com/d/${driveId}`;
-    }
+    const logoAssets = resolveEmailAppLogo(app_logo_url);
+    const portalUrl = resolvePortalOrigin(req);
 
     const payload = {
       action: 'notifySchoolNewApplicant',
@@ -3336,7 +3686,7 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
         student_name: student_name || 'Calon Murid',
         student_email: student_email || '',
         pathway: pathway || 'zonasi',
-        school_id: targetSchool?.school_id || school_id || '',
+        school_id: targetSchool?.school_id || effectiveSchoolId || '',
         school_name: finalSchoolName,
         school_email: finalSchoolEmail,
         school_phone: finalSchoolPhone,
@@ -3349,7 +3699,11 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
         distance_km: distance_km || 0,
         submission_date: submission_date || new Date().toISOString(),
         app_name: app_name || settings.app_name || 'SIPMA',
-        app_logo_url: finalAppLogo,
+        app_logo_url: logoAssets.appLogoUrl,
+        app_logo_drive_id: logoAssets.appLogoDriveId,
+        app_logo_base64: logoAssets.appLogoBase64,
+        app_logo_mime: logoAssets.appLogoMime,
+        portal_url: portalUrl,
       },
     };
 
@@ -3394,6 +3748,7 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
 
     res.json({
       success: true,
+      gas_sent: gasSent,
       message: gasSent ? gasMessage : `Notifikasi pendaftar baru untuk madrasah '${finalSchoolName}' berhasil disiapkan.`,
       school_email: finalSchoolEmail,
       school_name: finalSchoolName,
@@ -4054,12 +4409,326 @@ app.post('/api/data/delete-user', async (req: Request, res: Response) => {
   }
 });
 
-// 11. Direct Reset Password to Server DB & Google Sheets
+function generateSecureResetPassword(prefix: string = 'sipma'): string {
+  const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = crypto.randomBytes(6);
+  let suffix = '';
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += charset[bytes[i] % charset.length];
+  }
+  return `${prefix}-${suffix}`;
+}
+
+function maskEmailAddress(email: string): string {
+  const clean = String(email || '').trim();
+  const atIdx = clean.indexOf('@');
+  if (atIdx <= 1) return clean ? '***' : '';
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx + 1);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+// 11. Self-Service Lupa Password: Auto-Generate Password, Save to Spreadsheet & Email via GAS
+app.post('/api/data/forgot-password', async (req: Request, res: Response) => {
+  try {
+    const rawIdentifier = String(req.body?.identifier || '').trim();
+    const rawNik = String(req.body?.nik || '').replace(/\D/g, '').trim();
+    const requestedTab = String(req.body?.tab || 'auto').trim();
+
+    if (!rawIdentifier || rawIdentifier.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: 'Harap masukkan Email atau Nomor Registrasi yang terdaftar.',
+      });
+    }
+
+    const settings = serverDb.settings || {};
+    const gasUrl = req.body?.gas_web_app_url || settings.gas_web_app_url;
+    const ssId = req.body?.spreadsheet_id || settings.spreadsheet_id;
+    const cleanIdent = rawIdentifier.toLowerCase();
+
+    const findMatchingUserAndStudent = () => {
+      const usersList = Array.isArray(serverDb.users) ? serverDb.users : [];
+      const studentsMap = serverDb.students && typeof serverDb.students === 'object' ? serverDb.students : {};
+
+      let matchedUserIdx = -1;
+      for (let i = usersList.length - 1; i >= 0; i--) {
+        const u = usersList[i];
+        const uEmail = String(u?.email || '').toLowerCase().trim();
+        const uReg = String(u?.registration_number || '').toLowerCase().trim();
+        const uId = String(u?.user_id || '').toLowerCase().trim();
+        if (uEmail === cleanIdent || (uReg && uReg === cleanIdent) || (uId && uId === cleanIdent)) {
+          matchedUserIdx = i;
+          break;
+        }
+      }
+
+      let matchedStudent: any = null;
+      const matchedUser = matchedUserIdx >= 0 ? usersList[matchedUserIdx] : null;
+      if (matchedUser?.registration_number && studentsMap[matchedUser.registration_number]) {
+        matchedStudent = studentsMap[matchedUser.registration_number];
+      } else {
+        matchedStudent = Object.values(studentsMap).find((s: any) => {
+          const sEmail = String(s?.email || '').toLowerCase().trim();
+          const sReg = String(s?.registration_number || '').toLowerCase().trim();
+          return sEmail === cleanIdent || (sReg && sReg === cleanIdent);
+        }) || null;
+      }
+
+      return { matchedUserIdx, matchedUser, matchedStudent };
+    };
+
+    let { matchedUserIdx, matchedUser, matchedStudent } = findMatchingUserAndStudent();
+
+    // If user not found locally yet (e.g., fresh server memory), pull once from Google Sheets via GAS
+    if (!matchedUser && !matchedStudent && isSafeGasUrl(gasUrl)) {
+      try {
+        const pulled = await pullDataFromGasDirectly(gasUrl, ssId || '');
+        if (pulled.success && pulled.data) {
+          mergeGasDataIntoServerDb(pulled.data);
+          ({ matchedUserIdx, matchedUser, matchedStudent } = findMatchingUserAndStudent());
+        }
+      } catch {}
+    }
+
+    if (!matchedUser && !matchedStudent) {
+      return res.status(404).json({
+        success: false,
+        message: 'Akun dengan Email atau Nomor Registrasi tersebut tidak ditemukan di database.',
+      });
+    }
+
+    const effectiveRole = matchedUser?.role || 'calon_murid';
+    if (matchedUser?.status === 'inactive') {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun Anda berstatus non-aktif. Silakan hubungi Administrator Madrasah atau Panitia PPDB.',
+      });
+    }
+
+    // Security check: student accounts MUST verify 16-digit NIK; staff/admin accounts MUST match registered email exactly
+    if (effectiveRole === 'calon_murid') {
+      if (!rawNik || rawNik.length < 12) {
+        return res.status(400).json({
+          success: false,
+          message: 'Untuk akun Calon Murid, silakan masukkan 16 digit NIK siswa yang terdaftar saat pendaftaran.',
+        });
+      }
+      const studentNik = String(matchedStudent?.nik || '').replace(/\D/g, '').trim();
+      if (!studentNik || studentNik !== rawNik) {
+        return res.status(403).json({
+          success: false,
+          message: 'Data NIK yang Anda masukkan tidak sesuai dengan data pendaftaran siswa ini.',
+        });
+      }
+    } else if (requestedTab === 'calon_murid') {
+      return res.status(400).json({
+        success: false,
+        message: 'Email ini terdaftar sebagai akun Admin / Operator. Silakan pilih tab "Admin & Operator" saat reset password.',
+      });
+    } else {
+      const registeredEmail = String(matchedUser?.email || '').toLowerCase().trim();
+      if (!registeredEmail || registeredEmail !== cleanIdent) {
+        return res.status(400).json({
+          success: false,
+          message: 'Masukkan alamat email resmi akun Admin/Operator yang terdaftar.',
+        });
+      }
+    }
+
+    const targetEmail = String(matchedUser?.email || matchedStudent?.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@') || !targetEmail.includes('.')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Akun ini belum memiliki alamat email aktif yang valid untuk menerima kata sandi baru.',
+      });
+    }
+
+    let prefix = 'sipma';
+    if (effectiveRole === 'admin_pusat') prefix = 'pusat';
+    else if (effectiveRole === 'admin_sekolah') prefix = 'adm';
+    else if (effectiveRole === 'operator_sekolah') prefix = 'opr';
+
+    const generatedPass = generateSecureResetPassword(prefix);
+    const nowIso = new Date().toISOString();
+
+    if (!Array.isArray(serverDb.users)) serverDb.users = [];
+    let targetUser: any;
+
+    if (matchedUserIdx >= 0) {
+      serverDb.users[matchedUserIdx] = {
+        ...serverDb.users[matchedUserIdx],
+        password_hash: generatedPass,
+        updated_at: nowIso,
+      };
+      targetUser = serverDb.users[matchedUserIdx];
+    } else {
+      targetUser = {
+        user_id: matchedStudent?.user_id || `USR-${Date.now().toString(36)}`,
+        registration_number: matchedStudent?.registration_number || '',
+        name: matchedStudent?.name || 'Calon Murid',
+        email: targetEmail,
+        phone: matchedStudent?.phone || '',
+        role: 'calon_murid',
+        password_hash: generatedPass,
+        status: 'active',
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      serverDb.users.push(targetUser);
+    }
+
+    if (!Array.isArray(serverDb.audit_logs)) serverDb.audit_logs = [];
+    serverDb.audit_logs.unshift({
+      log_id: `LOG-PWDRST-${Date.now()}`,
+      timestamp: nowIso,
+      user_id: targetUser.user_id || 'SYSTEM',
+      username: targetUser.name || targetEmail,
+      role: effectiveRole,
+      action: 'FORGOT_PASSWORD_AUTO_RESET',
+      target: targetUser.registration_number || targetUser.user_id || targetEmail,
+      description: `Reset password otomatis via fitur Lupa Kata Sandi untuk ${targetUser.name || targetEmail}. Kata sandi baru disimpan di database & dikirim ke email terdaftar.`,
+      status: 'success',
+    });
+    if (serverDb.audit_logs.length > 500) serverDb.audit_logs = serverDb.audit_logs.slice(0, 500);
+
+    persistServerDb();
+    broadcastServerDbChange('password_reset');
+
+    let spreadsheetSaved = false;
+    let emailSent = false;
+    let emailDetailMsg = '';
+
+    // 1. Save immediately to Google Spreadsheet (Users sheet)
+    if (isSafeGasUrl(gasUrl)) {
+      try {
+        const gasResetRes = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'resetPassword',
+            spreadsheet_id: ssId,
+            data: {
+              user_id: targetUser.user_id,
+              registration_number: targetUser.registration_number || '',
+              name: targetUser.name || '',
+              email: targetEmail,
+              phone: targetUser.phone || '',
+              role: targetUser.role || 'calon_murid',
+              school_id: targetUser.school_id || '',
+              nip: targetUser.nip || '',
+              position: targetUser.position || '',
+              status: targetUser.status || 'active',
+              new_password: generatedPass,
+            },
+          }),
+          redirect: 'follow',
+        });
+        const parsedReset = await parseGasJsonResponse(gasResetRes);
+        if (parsedReset.isJson && parsedReset.data?.success) {
+          spreadsheetSaved = true;
+        }
+      } catch (gasErr: any) {
+        console.warn('GAS forgot-password resetPassword warning:', gasErr?.message);
+      }
+
+      // 2. Send Reset Password Email containing the new password to the target account's email
+      const matchingApp = targetUser.registration_number && Array.isArray(serverDb.applications)
+        ? serverDb.applications.find((a: any) => a.registration_number === targetUser.registration_number)
+        : null;
+      const effectiveSchoolId = targetUser.school_id || matchingApp?.school_id || '';
+      const {
+        targetSchool,
+        finalSchoolName,
+        finalSchoolEmail,
+        finalSchoolPhone,
+        finalSchoolAddress,
+      } = resolveTargetSchoolContact(
+        effectiveSchoolId,
+        effectiveRole === 'admin_pusat' ? 'Panitia Pusat PPDB Madrasah' : ''
+      );
+
+      const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
+      const portalUrl = resolvePortalOrigin(req);
+
+      try {
+        const gasMailRes = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sendNotificationEmail',
+            spreadsheet_id: ssId,
+            data: {
+              email: targetEmail,
+              student_name: targetUser.name || 'Pengguna Portal',
+              registration_number: targetUser.registration_number || targetUser.user_id || '',
+              school_id: targetSchool?.school_id || effectiveSchoolId,
+              school_name: finalSchoolName,
+              school_email: finalSchoolEmail,
+              school_phone: finalSchoolPhone,
+              school_address: finalSchoolAddress,
+              event_type: 'password_reset',
+              new_status: 'password_reset',
+              new_password: generatedPass,
+              notify_school: false,
+              title: 'Reset Kata Sandi Otomatis Akun Portal PPDB',
+              notes: `Sistem telah membuatkan kata sandi baru secara otomatis untuk akun Anda (${targetEmail}). Kata sandi baru sudah tersimpan di database Google Spreadsheet.`,
+              app_name: settings.app_name || 'SIPMA',
+              app_logo_url: logoAssets.appLogoUrl,
+              app_logo_drive_id: logoAssets.appLogoDriveId,
+              app_logo_base64: logoAssets.appLogoBase64,
+              app_logo_mime: logoAssets.appLogoMime,
+              portal_url: portalUrl,
+            },
+          }),
+          redirect: 'follow',
+        });
+        const parsedMail = await parseGasJsonResponse(gasMailRes);
+        if (parsedMail.isJson && parsedMail.data?.success) {
+          emailSent = true;
+          emailDetailMsg = parsedMail.data.message || 'Email reset password terkirim via GAS.';
+        } else {
+          emailDetailMsg = parsedMail.data?.message || 'GAS email belum merespons sukses.';
+        }
+      } catch (mailErr: any) {
+        console.warn('GAS forgot-password email warning:', mailErr?.message);
+        emailDetailMsg = mailErr?.message || 'Koneksi GAS email gagal.';
+      }
+    }
+
+    // Async full sync safeguard so Users sheet stays 100% consistent
+    forwardSyncAllToGas().catch(() => {});
+
+    const maskedEmail = maskEmailAddress(targetEmail);
+    return res.json({
+      success: true,
+      masked_email: maskedEmail,
+      account_name: targetUser.name,
+      role: effectiveRole,
+      spreadsheet_saved: spreadsheetSaved,
+      email_sent: emailSent,
+      email_detail: emailDetailMsg,
+      message: emailSent
+        ? `Kata sandi baru otomatis telah dibuat, disimpan ke Google Spreadsheet, dan dikirimkan ke email ${maskedEmail}.`
+        : `Kata sandi baru otomatis telah dibuat dan disimpan ke database${spreadsheetSaved ? ' & Google Spreadsheet' : ''}. Periksa email ${maskedEmail} atau pengaturan URL GAS jika email belum masuk.`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Gagal memproses reset kata sandi.' });
+  }
+});
+
+// 11b. Direct Reset Password to Server DB & Google Sheets
 app.post('/api/data/reset-password', async (req: Request, res: Response) => {
   try {
-    const { user_id, registration_number, email, new_password } = req.body;
-    if (!new_password) {
-      return res.status(400).json({ success: false, message: 'new_password wajib diisi' });
+    const { user_id, registration_number, email, new_password, auto_generate, send_email } = req.body;
+    const effectivePassword =
+      auto_generate || !new_password || !String(new_password).trim()
+        ? generateSecureResetPassword('sipma')
+        : String(new_password).trim();
+
+    if (effectivePassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Kata sandi baru minimal 6 karakter.' });
     }
 
     const settings = serverDb.settings || {};
@@ -4067,6 +4736,7 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
     const ssId = req.body.spreadsheet_id || settings.spreadsheet_id;
 
     // Update in server database memory & persist
+    let matchedUser: any = null;
     if (serverDb.users && Array.isArray(serverDb.users)) {
       const idx = serverDb.users.findIndex((u: any) =>
         (user_id && u.user_id === user_id) ||
@@ -4074,32 +4744,84 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
         (email && String(u.email || '').toLowerCase() === String(email || '').toLowerCase())
       );
       if (idx >= 0) {
-        serverDb.users[idx].password_hash = new_password;
+        serverDb.users[idx].password_hash = effectivePassword;
         serverDb.users[idx].updated_at = new Date().toISOString();
+        matchedUser = serverDb.users[idx];
         persistServerDb();
+        broadcastServerDbChange('password_reset');
       }
     }
 
+    let spreadsheetSaved = false;
     // Direct GAS trigger for sheet Users update
-    if (gasUrl && gasUrl.startsWith('http')) {
+    if (isSafeGasUrl(gasUrl)) {
       try {
-        await fetch(gasUrl, {
+        const gasRes = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'resetPassword',
             spreadsheet_id: ssId,
             data: {
-              user_id,
-              registration_number,
-              email,
-              new_password,
+              user_id: user_id || matchedUser?.user_id || '',
+              registration_number: registration_number || matchedUser?.registration_number || '',
+              name: matchedUser?.name || '',
+              email: email || matchedUser?.email || '',
+              phone: matchedUser?.phone || '',
+              role: matchedUser?.role || 'calon_murid',
+              school_id: matchedUser?.school_id || '',
+              new_password: effectivePassword,
             },
           }),
           redirect: 'follow',
         });
+        const parsed = await parseGasJsonResponse(gasRes);
+        if (parsed.isJson && parsed.data?.success) {
+          spreadsheetSaved = true;
+        }
       } catch (gasErr) {
         console.warn('Direct GAS resetPassword warning:', gasErr);
+      }
+
+      if (send_email && (email || matchedUser?.email)) {
+        const targetEmail = String(email || matchedUser?.email || '').trim();
+        if (targetEmail.includes('@')) {
+          const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
+          const portalUrl = resolvePortalOrigin(req);
+          const { targetSchool, finalSchoolName, finalSchoolEmail, finalSchoolPhone, finalSchoolAddress } =
+            resolveTargetSchoolContact(matchedUser?.school_id || '', '');
+          try {
+            await fetch(gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'sendNotificationEmail',
+                spreadsheet_id: ssId,
+                data: {
+                  email: targetEmail,
+                  student_name: matchedUser?.name || 'Pengguna Portal',
+                  registration_number: registration_number || matchedUser?.registration_number || user_id || '',
+                  school_id: targetSchool?.school_id || matchedUser?.school_id || '',
+                  school_name: finalSchoolName,
+                  school_email: finalSchoolEmail,
+                  school_phone: finalSchoolPhone,
+                  school_address: finalSchoolAddress,
+                  event_type: 'password_reset',
+                  new_status: 'password_reset',
+                  new_password: effectivePassword,
+                  notify_school: false,
+                  app_name: settings.app_name || 'SIPMA',
+                  app_logo_url: logoAssets.appLogoUrl,
+                  app_logo_drive_id: logoAssets.appLogoDriveId,
+                  app_logo_base64: logoAssets.appLogoBase64,
+                  app_logo_mime: logoAssets.appLogoMime,
+                  portal_url: portalUrl,
+                },
+              }),
+              redirect: 'follow',
+            });
+          } catch {}
+        }
       }
     }
 
@@ -4108,8 +4830,9 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
 
     res.json({
       success: true,
+      spreadsheet_saved: spreadsheetSaved,
       message: 'Kata sandi baru berhasil disimpan di database server & Google Sheets.',
-      new_password,
+      new_password: effectivePassword,
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err?.message || 'Error' });

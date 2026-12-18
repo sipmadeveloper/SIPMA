@@ -83,7 +83,7 @@ export const VerificationQRModal: React.FC<Props> = ({
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-auto">
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 text-white p-6 relative">
+        <div className="bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 madrasah-pattern-dark border-b-2 border-amber-400/55 text-white p-6 relative">
           <button
             type="button"
             onClick={onClose}
@@ -93,11 +93,11 @@ export const VerificationQRModal: React.FC<Props> = ({
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-emerald-300 border border-white/20 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-amber-300 border border-amber-300/35 shadow-md">
               <ShieldCheck className="w-7 h-7" />
             </div>
             <div>
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
                 Validasi QR Code SIPMA
               </div>
               <h2 className="text-lg font-black text-white leading-tight">

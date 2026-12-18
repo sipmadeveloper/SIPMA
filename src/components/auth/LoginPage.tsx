@@ -12,7 +12,6 @@ import {
   KeyRound,
   X,
   CheckCircle2,
-  HelpCircle,
 } from 'lucide-react';
 import { UserRole, SystemSettings } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
@@ -39,11 +38,17 @@ export const LoginPage: React.FC<Props> = ({
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
+  const [forgotTab, setForgotTab] = useState<'calon_murid' | 'admin'>('calon_murid');
   const [forgotEmail, setForgotEmail] = useState<string>('');
   const [forgotNik, setForgotNik] = useState<string>('');
-  const [forgotNewPassword, setForgotNewPassword] = useState<string>('');
-  const [forgotStep, setForgotStep] = useState<'verify' | 'new_password' | 'success'>('verify');
-  const [verifiedUser, setVerifiedUser] = useState<any>(null);
+  const [forgotStep, setForgotStep] = useState<'verify' | 'success'>('verify');
+  const [resetResult, setResetResult] = useState<{
+    maskedEmail?: string;
+    accountName?: string;
+    spreadsheetSaved?: boolean;
+    emailSent?: boolean;
+    message?: string;
+  } | null>(null);
 
   // App branding (strip any "Sistem Penerimaan Murid Madrasah" suffix/tagline as requested)
   const appName = (settings?.app_name || 'SIPMA')
@@ -58,63 +63,72 @@ export const LoginPage: React.FC<Props> = ({
   };
 
   const handleOpenForgot = () => {
+    setForgotTab(selectedTab);
     setForgotEmail(email.trim());
     setForgotNik('');
-    setForgotNewPassword('');
     setForgotStep('verify');
-    setVerifiedUser(null);
+    setResetResult(null);
     setShowForgotModal(true);
   };
 
-  const handleVerifyStudentReset = (e: React.FormEvent) => {
+  const handleRequestAutomaticReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotEmail.trim() || !forgotNik.trim()) {
-      showAlert('Data Belum Lengkap', 'Silakan masukkan Email/No. Registrasi dan NIK siswa.', 'warning');
+    const cleanIdent = forgotEmail.trim();
+    const cleanNik = forgotNik.replace(/\D/g, '').trim();
+
+    if (!cleanIdent) {
+      showAlert(
+        'Data Belum Lengkap',
+        forgotTab === 'calon_murid'
+          ? 'Silakan masukkan Email atau Nomor Registrasi yang terdaftar.'
+          : 'Silakan masukkan Email resmi akun Admin / Operator yang terdaftar.',
+        'warning'
+      );
       return;
     }
 
-    showLoading('Memverifikasi identitas pendaftar...');
-    setTimeout(() => {
+    if (forgotTab === 'calon_murid' && cleanNik.length < 12) {
+      showAlert(
+        'NIK Siswa Diperlukan',
+        'Untuk keamanan akun Calon Murid, harap masukkan 16 digit NIK siswa yang terdaftar.',
+        'warning'
+      );
+      return;
+    }
+
+    showLoading('Membuat kata sandi baru, menyimpan ke Spreadsheet & mengirim email...');
+    try {
+      const res = await storageService.requestAutomaticPasswordReset({
+        identifier: cleanIdent,
+        nik: cleanNik,
+        tab: forgotTab,
+      });
       hideLoading();
-      const res = storageService.verifyStudentForPasswordReset(forgotEmail, forgotNik);
+
       if (!res.success) {
-        showAlert('Verifikasi Gagal', res.message, 'error');
+        showAlert('Gagal Reset Kata Sandi', res.message, 'error');
         return;
       }
-      setVerifiedUser(res.user);
-      setForgotStep('new_password');
-    }, 400);
-  };
 
-  const handleSaveNewPassword = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!forgotNewPassword || forgotNewPassword.trim().length < 6) {
-      showAlert('Peringatan', 'Kata sandi baru minimal harus 6 karakter.', 'warning');
-      return;
-    }
-
-    if (!verifiedUser) return;
-
-    showLoading('Memperbarui kata sandi akun...');
-    setTimeout(() => {
-      hideLoading();
-      const res = storageService.resetAnyUserPassword(
-        verifiedUser.user_id,
-        forgotNewPassword.trim(),
-        'Calon Siswa (Reset Mandiri via NIK)'
-      );
-
-      if (res.success) {
-        setPassword(forgotNewPassword.trim());
-        setEmail(verifiedUser.email);
-        setForgotStep('success');
-      } else {
-        showAlert('Gagal Memperbarui', res.message, 'error');
+      if (cleanIdent.includes('@')) {
+        setEmail(cleanIdent);
       }
-    }, 400);
+      setPassword('');
+      setResetResult({
+        maskedEmail: res.masked_email,
+        accountName: res.account_name,
+        spreadsheetSaved: res.spreadsheet_saved,
+        emailSent: res.email_sent,
+        message: res.message,
+      });
+      setForgotStep('success');
+    } catch (err: any) {
+      hideLoading();
+      showAlert('Gagal Reset Kata Sandi', err?.message || 'Terjadi kesalahan saat memproses permintaan.', 'error');
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -130,9 +144,16 @@ export const LoginPage: React.FC<Props> = ({
 
     showLoading('Memverifikasi akun dan kata sandi...');
 
-    setTimeout(() => {
+    try {
+      let authRes = storageService.authenticateUser(cleanEmail, password, selectedTab);
+
+      // If local state failed (e.g. password was just reset via email or another device), sync once from server DB
+      if (!authRes.success && (authRes.code === 'INVALID_PASSWORD' || authRes.code === 'USER_NOT_FOUND')) {
+        await storageService.syncWithServer(false).catch(() => {});
+        authRes = storageService.authenticateUser(cleanEmail, password, selectedTab);
+      }
+
       hideLoading();
-      const authRes = storageService.authenticateUser(cleanEmail, password, selectedTab);
 
       if (!authRes.success) {
         setErrorMessage(authRes.message);
@@ -146,43 +167,52 @@ export const LoginPage: React.FC<Props> = ({
 
       const authenticatedUser = authRes.user!;
       onLogin(authenticatedUser.email, authenticatedUser.role);
-    }, 350);
+    } catch {
+      hideLoading();
+      setErrorMessage('Terjadi kesalahan saat memverifikasi akun.');
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-teal-50/40 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8" id="sipma-login-page">
-      <div className="w-full max-w-lg mx-auto text-center space-y-3 px-2">
-        <button
-          type="button"
-          onClick={onNavigateToHome}
-          className="inline-flex flex-col items-center justify-center gap-3 group transition-transform hover:scale-[1.01] cursor-pointer w-full"
-          title={`Kembali ke Beranda ${appName}`}
-        >
-          {appLogo ? (
-            <img
-              src={normalizeImageUrl(appLogo)}
-              alt={appName}
-              className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded-2xl border-2 border-emerald-300/80 shadow-lg bg-white p-1.5 shrink-0"
-              referrerPolicy="no-referrer"
-              onError={(e) => handleImageError(e)}
-            />
-          ) : (
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-emerald-800 to-teal-600 text-white flex items-center justify-center font-black text-2xl sm:text-3xl shadow-lg border-2 border-emerald-400/40 shrink-0">
-              {appName.charAt(0) || 'S'}
+    <div className="min-h-screen bg-[#F4F6F5] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8" id="sipma-login-page">
+      <div className="w-full max-w-md mx-auto">
+        <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
+          <div className="py-7 px-5 sm:px-8 space-y-5">
+          <div className="text-center space-y-3 pb-4 border-b border-slate-200">
+            <button
+              type="button"
+              onClick={onNavigateToHome}
+              className="inline-flex flex-col items-center justify-center gap-2.5 group cursor-pointer"
+              title={`Kembali ke Beranda ${appName}`}
+            >
+              {appLogo ? (
+                <img
+                  src={normalizeImageUrl(appLogo)}
+                  alt={appName}
+                  className="w-14 h-14 object-contain rounded-lg border border-slate-200 bg-white p-1 shrink-0 group-hover:border-emerald-700 transition-colors"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => handleImageError(e)}
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-lg bg-[#053b2e] text-white flex items-center justify-center font-display font-bold text-2xl shrink-0">
+                  {appName.charAt(0) || 'S'}
+                </div>
+              )}
+              <span className="font-display text-2xl font-bold tracking-tight text-slate-950 group-hover:text-[#065f46] transition-colors">
+                {appName}
+              </span>
+            </button>
+
+            <div>
+              <h2 className="font-display text-base sm:text-lg font-bold text-emerald-950">
+                Masuk ke Portal PPDB Madrasah
+              </h2>
+              <p className="text-xs font-medium text-slate-600 mt-0.5">
+                Gunakan email terdaftar untuk mengakses akun Anda.
+              </p>
             </div>
-          )}
-          <span className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 group-hover:text-emerald-800 transition-colors break-words w-full px-2 text-center leading-normal whitespace-normal overflow-visible">
-            {appName}
-          </span>
-        </button>
-
-        <div>
-          <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900">Masuk ke Portal PPDB Madrasah</h2>
-        </div>
-      </div>
-
-      <div className="mt-6 w-full max-w-md mx-auto">
-        <div className="bg-white/95 backdrop-blur-xs py-7 px-5 sm:px-8 shadow-xl rounded-2xl border border-emerald-100/90 space-y-5">
+          </div>
           {errorMessage && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-start gap-2 animate-in fade-in">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -191,84 +221,84 @@ export const LoginPage: React.FC<Props> = ({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            {/* Role Select - Calon Murid vs Admin */}
+            {/* Segmented Role Control */}
             <div>
-              <label className="block font-semibold text-slate-700 mb-1.5">Masuk Sebagai:</label>
-              <div className="grid grid-cols-2 gap-2">
+              <label className="block font-semibold text-slate-800 mb-1.5">Masuk Sebagai</label>
+              <div className="grid grid-cols-2 p-1 bg-slate-100 border border-slate-200 rounded-lg gap-1">
                 <button
                   type="button"
                   onClick={() => handleTabChange('calon_murid')}
-                  className={`py-2.5 px-3 rounded-xl font-bold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`py-2 px-3 rounded-md font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                     selectedTab === 'calon_murid'
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[#065f46] text-white'
+                      : 'text-slate-700 hover:text-slate-950'
                   }`}
                 >
-                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <GraduationCap className={`w-4 h-4 shrink-0 ${selectedTab === 'calon_murid' ? 'text-amber-300' : 'text-slate-600'}`} />
                   <span className="truncate">Calon Murid</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleTabChange('admin')}
-                  className={`py-2.5 px-3 rounded-xl font-bold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`py-2 px-3 rounded-md font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                     selectedTab === 'admin'
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[#065f46] text-white'
+                      : 'text-slate-700 hover:text-slate-950'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <ShieldCheck className={`w-4 h-4 shrink-0 ${selectedTab === 'admin' ? 'text-amber-300' : 'text-slate-600'}`} />
                   <span className="truncate">Admin & Operator</span>
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-800 mb-1.5">
                 {selectedTab === 'calon_murid' ? 'Email Calon Murid Terdaftar' : 'Email Admin / Operator Madrasah'}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={
                     selectedTab === 'calon_murid'
-                      ? 'Masukkan email akun pendaftar...'
-                      : 'Masukkan email admin atau operator madrasah...'
+                      ? 'nama@email.com'
+                      : 'admin@madrasah.sch.id'
                   }
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium text-xs"
+                  className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 outline-none font-medium text-xs transition-all"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block font-semibold text-slate-700">Kata Sandi</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block font-semibold text-slate-800">Kata Sandi</label>
                 <button
                   type="button"
                   onClick={handleOpenForgot}
-                  className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 hover:underline cursor-pointer"
                 >
                   Lupa Kata Sandi?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi..."
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium text-xs"
+                  className="w-full pl-9 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 outline-none font-medium text-xs transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                  className="absolute right-2.5 top-2.5 p-1 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer transition-colors"
                   title={showPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -278,38 +308,39 @@ export const LoginPage: React.FC<Props> = ({
 
             <button
               type="submit"
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
+              className="w-full py-3 bg-[#065f46] hover:bg-[#054634] text-white rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
             >
               <LogIn className="w-4 h-4" />
               <span>Masuk ke Portal</span>
             </button>
           </form>
 
-          <div className="pt-3 border-t border-slate-200 text-center space-y-2">
-            <div className="text-xs text-slate-500">
+          <div className="pt-4 border-t border-slate-200 text-center space-y-2">
+            <div className="text-xs font-medium text-slate-600">
               Belum memiliki akun calon murid?
             </div>
             <button
               type="button"
               onClick={onNavigateToRegister}
-              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-[#065f46] hover:underline cursor-pointer"
             >
               <span>Daftar Akun Calon Peserta Didik Baru</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
+          </div>
           </div>
         </div>
       </div>
 
       {/* Modal Lupa / Reset Kata Sandi */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-5 py-4 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white w-full max-w-md rounded-xl shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-[#053b2e] px-5 py-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <KeyRound className="w-5 h-5 text-emerald-200" />
+                <KeyRound className="w-5 h-5 text-amber-300" />
                 <div>
-                  <h3 className="font-bold text-sm leading-tight">Reset Kata Sandi Akun</h3>
+                  <h3 className="font-display font-bold text-sm leading-tight">Reset Kata Sandi Akun</h3>
                   <p className="text-[11px] text-emerald-100">Pemulihan akses portal PPDB Madrasah</p>
                 </div>
               </div>
@@ -324,104 +355,129 @@ export const LoginPage: React.FC<Props> = ({
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {forgotStep === 'verify' && (
-                <form onSubmit={handleVerifyStudentReset} className="space-y-4">
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 leading-relaxed">
-                    Untuk keamanan akun Calon Murid, silakan masukkan <strong>Email atau No. Registrasi</strong> serta <strong>16 digit NIK Siswa</strong> yang terdaftar saat pendaftaran.
+                <form onSubmit={handleRequestAutomaticReset} className="space-y-4">
+                  {/* Account type switcher */}
+                  <div className="grid grid-cols-2 p-1 bg-emerald-50 border border-emerald-900/15 rounded-xl gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setForgotTab('calon_murid')}
+                      className={`py-1.5 px-2.5 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        forgotTab === 'calon_murid'
+                          ? 'bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-900/10'
+                          : 'text-emerald-950/80 hover:text-emerald-950'
+                      }`}
+                    >
+                      <GraduationCap className={`w-3.5 h-3.5 ${forgotTab === 'calon_murid' ? 'text-emerald-700' : 'text-slate-600'}`} />
+                      <span>Calon Murid</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForgotTab('admin')}
+                      className={`py-1.5 px-2.5 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        forgotTab === 'admin'
+                          ? 'bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-900/10'
+                          : 'text-emerald-950/80 hover:text-emerald-950'
+                      }`}
+                    >
+                      <ShieldCheck className={`w-3.5 h-3.5 ${forgotTab === 'admin' ? 'text-blue-700' : 'text-slate-600'}`} />
+                      <span>Admin & Operator</span>
+                    </button>
+                  </div>
+
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-950 leading-relaxed">
+                    {forgotTab === 'calon_murid'
+                      ? 'Sistem akan memverifikasi Email/No. Registrasi serta 16 digit NIK Siswa, lalu otomatis membuat kata sandi baru, menyimpannya ke Spreadsheet, dan mengirimkannya ke email akun Anda.'
+                      : 'Masukkan Email resmi akun Admin Madrasah / Operator / Pusat Anda. Sistem akan otomatis membuat kata sandi baru, menyimpannya ke Spreadsheet, dan mengirimkannya ke email tersebut.'}
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Email / No. Registrasi</label>
+                    <label className="block font-semibold text-slate-800 mb-1">
+                      {forgotTab === 'calon_murid' ? 'Email / No. Registrasi' : 'Email Akun Terdaftar'}
+                    </label>
                     <input
                       type="text"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="contoh: user@gmail.com atau REG-2026-..."
-                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium"
+                      placeholder={forgotTab === 'calon_murid' ? 'contoh: siswa@gmail.com atau REG-...' : 'contoh: admin@madrasah.sch.id'}
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-600 focus:bg-white outline-none font-medium"
                       required
                     />
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">NIK Siswa (16 Digit)</label>
-                    <input
-                      type="text"
-                      value={forgotNik}
-                      onChange={(e) => setForgotNik(e.target.value)}
-                      placeholder="Masukkan 16 digit NIK sesuai KK/KTP..."
-                      maxLength={16}
-                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium"
-                      required
-                    />
-                  </div>
+                  {forgotTab === 'calon_murid' && (
+                    <div>
+                      <label className="block font-semibold text-slate-800 mb-1">NIK Siswa (16 Digit)</label>
+                      <input
+                        type="text"
+                        value={forgotNik}
+                        onChange={(e) => setForgotNik(e.target.value)}
+                        placeholder="Masukkan 16 digit NIK sesuai KK/KTP..."
+                        maxLength={16}
+                        className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-600 focus:bg-white outline-none font-medium"
+                        required
+                      />
+                    </div>
+                  )}
 
                   <div className="pt-2 flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(false)}
-                      className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-xl cursor-pointer"
+                      className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold rounded-xl cursor-pointer"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5"
+                      className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
-                      <span>Verifikasi Identitas</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-200 text-slate-500 text-[11px] leading-normal flex items-start gap-1.5">
-                    <HelpCircle className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>
-                      Untuk akun <strong>Admin Madrasah</strong> atau <strong>Operator</strong>, silakan hubungi Administrator Pusat PPDB Kementerian Agama untuk mengatur ulang kata sandi.
-                    </span>
-                  </div>
-                </form>
-              )}
-
-              {forgotStep === 'new_password' && (
-                <form onSubmit={handleSaveNewPassword} className="space-y-4">
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800">
-                    <p className="font-bold text-emerald-900 mb-0.5">Identitas Berhasil Diverifikasi!</p>
-                    <p className="text-[11px]">Akun: <strong>{verifiedUser?.name}</strong> ({verifiedUser?.email})</p>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Masukkan Kata Sandi Baru</label>
-                    <input
-                      type="password"
-                      value={forgotNewPassword}
-                      onChange={(e) => setForgotNewPassword(e.target.value)}
-                      placeholder="Minimal 6 karakter..."
-                      minLength={6}
-                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium"
-                      required
-                    />
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-end gap-2">
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Simpan & Terapkan Kata Sandi Baru</span>
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Reset & Kirim ke Email</span>
                     </button>
                   </div>
                 </form>
               )}
 
               {forgotStep === 'success' && (
-                <div className="text-center py-4 space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-7 h-7" />
+                <div className="py-3 space-y-4">
+                  <div className="text-center space-y-2">
+                    <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-7 h-7" />
+                    </div>
+                    <h4 className="font-bold text-base text-slate-900">Kata Sandi Baru Dibuat & Dikirim</h4>
+                    <p className="text-slate-700 text-xs leading-relaxed">
+                      {resetResult?.message || 'Kata sandi baru otomatis telah dibuat oleh sistem dan dikirimkan ke email akun Anda.'}
+                    </p>
                   </div>
-                  <h4 className="font-bold text-base text-slate-800">Kata Sandi Berhasil Diperbarui</h4>
-                  <p className="text-slate-600 text-xs px-4">
-                    Kata sandi baru Anda telah aktif. Form login telah terisi otomatis dengan kata sandi baru Anda.
-                  </p>
-                  <div className="pt-2">
+
+                  <div className="p-3.5 bg-slate-50 border border-slate-300 rounded-xl space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 font-medium">Pemilik Akun:</span>
+                      <span className="font-bold text-slate-900">{resetResult?.accountName || forgotEmail}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 font-medium">Email Tujuan:</span>
+                      <span className="font-mono font-bold text-blue-800">{resetResult?.maskedEmail || '-'}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 font-medium">Database & Spreadsheet:</span>
+                      <span className="font-semibold text-emerald-800">
+                        {resetResult?.spreadsheetSaved ? 'Tersimpan Permanen' : 'Tersimpan di Server (Sinkronisasi Aktif)'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 font-medium">Status Email GAS:</span>
+                      <span className={`font-semibold ${resetResult?.emailSent ? 'text-emerald-800' : 'text-amber-800'}`}>
+                        {resetResult?.emailSent ? 'Terkirim ke Kotak Masuk' : 'Sedang Diproses / Cek Pengaturan GAS'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900 leading-relaxed">
+                    Silakan buka kotak masuk email Anda (<strong>{resetResult?.maskedEmail}</strong>) untuk melihat kata sandi baru yang dikirimkan oleh sistem, lalu masukkan kata sandi tersebut pada form login.
+                  </div>
+
+                  <div>
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(false)}

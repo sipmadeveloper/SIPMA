@@ -38,14 +38,14 @@ interface AppSplashScreenProps {
 export const AppSplashScreen: React.FC<AppSplashScreenProps> = () => {
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs select-none pointer-events-auto"
+      className="fixed inset-0 z-[99999] flex items-center justify-center madrasah-bg-canvas madrasah-pattern-light select-none pointer-events-auto"
       role="status"
       aria-live="polite"
       aria-label="Memuat aplikasi..."
     >
-      {/* Elegant minimalist spinning circle without text and without background card */}
+      {/* Clean Madrasah emerald-and-gold dual-accent spinner */}
       <div className="relative flex items-center justify-center">
-        <div className="w-14 h-14 rounded-full border-4 border-white/20 border-t-emerald-500 animate-spin shadow-lg" />
+        <div className="w-14 h-14 rounded-full border-4 border-emerald-200/80 border-t-emerald-700 border-r-amber-500 animate-spin shadow-sm" />
       </div>
     </div>
   );

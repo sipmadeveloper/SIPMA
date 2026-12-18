@@ -190,23 +190,23 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
     >
       <div className="bg-white/98 backdrop-blur-md rounded-2xl shadow-2xl shadow-emerald-950/20 border-2 border-emerald-500/80 overflow-hidden ring-4 ring-emerald-500/10 transition-all transform animate-in slide-in-from-top-4 fade-in duration-300">
         {/* Animated Progress Bar */}
-        <div className="w-full bg-slate-100 h-1 overflow-hidden">
+        <div className="w-full bg-emerald-950/10 h-1 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all ease-linear"
+            className="h-full bg-gradient-to-r from-emerald-600 via-amber-400 to-teal-500 transition-all ease-linear"
             style={{ width: `${progress}%` }}
           />
         </div>
 
         {/* Header Ribbon */}
-        <div className="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 px-4 py-2.5 text-white flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 madrasah-pattern-dark border-b border-amber-400/50 px-4 py-2.5 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {/* Pulsing Live Dot */}
+            {/* Pulsing Live Dot (realtime connection) */}
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-300 ring-2 ring-white/50" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-80" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300 ring-2 ring-white/50" />
             </span>
-            <span className="font-extrabold text-xs tracking-wider uppercase text-emerald-100 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+            <span className="font-extrabold text-xs tracking-wider uppercase text-amber-200 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               Pendaftar Baru Masuk
             </span>
             {totalInQueue > 1 && (

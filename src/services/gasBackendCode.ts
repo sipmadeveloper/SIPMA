@@ -292,6 +292,10 @@ function doPost(e) {
       case "sendEmail":
         response = handleSendNotificationEmail(payload.data, targetSpreadsheetId);
         break;
+      case "testEmail":
+        if (payload.data) payload.data.event_type = "test_email";
+        response = handleSendNotificationEmail(payload.data, targetSpreadsheetId);
+        break;
       case "notifySchoolNewApplicant":
       case "notifySchool":
         response = handleNotifySchoolNewApplicant(payload.data, targetSpreadsheetId);
@@ -2041,9 +2045,101 @@ function handleDeleteUser(data, spreadsheetId) {
 }
 
 /**
+ * Helper Ekstrak Drive File ID dari berbagai format URL Google Drive / Proxy
+ */
+function extractDriveFileIdGAS(urlStr) {
+  if (!urlStr) return "";
+  var s = String(urlStr).trim();
+  if (!s) return "";
+  var mFile = s.match(/\\/d\\/([a-zA-Z0-9_-]{15,})/);
+  if (mFile && mFile[1]) return mFile[1];
+  var mParam = s.match(/[?&](?:id|fileId)=([a-zA-Z0-9_-]{15,})/);
+  if (mParam && mParam[1]) return mParam[1];
+  if (s.length >= 20 && s.length <= 80 && s.indexOf("/") === -1 && s.indexOf(" ") === -1) return s;
+  return "";
+}
+
+/**
+ * Helper Ambil Blob Logo Aplikasi untuk Disematkan Langsung di Email (CID Inline Image - Bebas Blokir & Anti-Spam)
+ */
+function resolveAppLogoInlineAsset(data, ss) {
+  var result = { blob: null, fallbackUrl: "" };
+  try {
+    var rawUrl = (data && data.app_logo_url) ? String(data.app_logo_url).trim() : "";
+    if (rawUrl.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") > -1 || rawUrl.indexOf("localhost") > -1) {
+      rawUrl = "";
+    }
+
+    // 1. Prioritas utama: inline base64 PNG/JPG yang dikirim server aplikasi (sudah termasuk logo custom / logo default SIPMA)
+    var b64 = (data && data.app_logo_base64) ? String(data.app_logo_base64).trim() : "";
+    var mime = (data && data.app_logo_mime) ? String(data.app_logo_mime).trim() : "image/png";
+    if (b64 && b64.length > 50) {
+      try {
+        if (b64.indexOf("base64,") > -1) b64 = b64.split("base64,")[1];
+        var bytes = Utilities.base64Decode(b64);
+        var ext = mime.indexOf("jpeg") > -1 || mime.indexOf("jpg") > -1 ? "jpg" : "png";
+        result.blob = Utilities.newBlob(bytes, mime, "logo-aplikasi." + ext);
+      } catch (bErr) {}
+    }
+
+    // 2. Drive File ID dari payload atau sheet Documents (logo_aplikasi)
+    var driveId = (data && data.app_logo_drive_id) ? String(data.app_logo_drive_id).trim() : "";
+    if (!driveId && rawUrl) {
+      driveId = extractDriveFileIdGAS(rawUrl);
+    }
+    if (!driveId && ss) {
+      try {
+        var docSheet = ss.getSheetByName(SHEETS.DOCUMENTS);
+        if (docSheet && docSheet.getLastRow() > 1) {
+          var docRows = docSheet.getDataRange().getValues();
+          for (var dr = docRows.length - 1; dr >= 1; dr--) {
+            var dType = String(docRows[dr][2] || "").toLowerCase();
+            var dFileId = String(docRows[dr][5] || "").trim();
+            if ((dType === "logo_aplikasi" || dType === "app_logo") && dFileId && dFileId !== "LOCAL_STORAGE") {
+              driveId = dFileId;
+              break;
+            }
+          }
+        }
+      } catch (docErr) {}
+    }
+
+    if (!result.blob && driveId) {
+      try {
+        var dFile = DriveApp.getFileById(driveId);
+        if (dFile && !dFile.isTrashed()) {
+          result.blob = dFile.getBlob().setName("logo-aplikasi.png");
+        }
+      } catch (drvErr) {}
+    }
+
+    // 3. Fallback URLFetch bila masih berupa URL HTTPS
+    if (!result.blob && rawUrl && rawUrl.indexOf("https://") === 0) {
+      try {
+        var resp = UrlFetchApp.fetch(rawUrl, { muteHttpExceptions: true, followRedirects: true });
+        if (resp.getResponseCode() === 200) {
+          var fetchedBlob = resp.getBlob();
+          if (fetchedBlob && String(fetchedBlob.getContentType() || "").indexOf("image") > -1) {
+            result.blob = fetchedBlob.setName("logo-aplikasi.png");
+          }
+        }
+      } catch (fetchErr) {}
+    }
+
+    if (driveId) {
+      result.fallbackUrl = "https://lh3.googleusercontent.com/d/" + driveId;
+    } else if (rawUrl && rawUrl.indexOf("https://") === 0) {
+      result.fallbackUrl = rawUrl;
+    }
+  } catch (e) {}
+  return result;
+}
+
+/**
  * 8. NOTIFIKASI EMAIL OTOMATIS (TERPICU PADA SELURUH TAHAP PENDAFTARAN, VERIFIKASI, SELEKSI, DAN SURAT)
- * Pengirim resmi menggunakan nama madrasah tujuan dan Reply-To diarahkan langsung ke email madrasah tujuan.
- * Saat ada pendaftar baru, sistem secara otomatis juga mengirimkan email notifikasi ke email panitia madrasah tujuan.
+ * - Logo aplikasi disematkan langsung via CID inlineImages (bebas blokir & anti-spam).
+ * - Reply-To disetel langsung ke email madrasah tujuan agar pendaftar dapat langsung membalas ke sekolahnya.
+ * - Mengirim notifikasi ke siswa sekaligus ke madrasah tujuan di setiap status.
  */
 function handleSendNotificationEmail(data, targetSpreadsheetId) {
   if (!data) return { success: false, message: "Data notifikasi kosong" };
@@ -2052,12 +2148,12 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   var email = (data.email || "").trim();
   var studentName = data.student_name || "Calon Murid";
   var regNumber = data.registration_number || "";
-  var eventType = data.event_type || "verification"; // "registration_submitted" | "revision_submitted" | "verification" | "selection" | "announcement" | "transfer" | "acceptance_letter" | "dispensation_letter" | "password_reset"
+  var eventType = data.event_type || "verification";
   var newStatus = String(data.new_status || "").toLowerCase();
   var notes = data.notes || "";
   var pathway = data.pathway || "";
   var appName = data.app_name || "SIPMA PPDB Madrasah";
-  var appLogoUrl = (data.app_logo_url && data.app_logo_url.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") === -1) ? data.app_logo_url : "";
+  var portalUrl = (data.portal_url && String(data.portal_url).indexOf("https://") === 0) ? String(data.portal_url).trim() : "";
 
   // Ambil data sekolah secara mandiri dari database jika belum lengkap
   var schoolInfo = getSchoolInfoById(ss, data.school_id, regNumber);
@@ -2066,7 +2162,6 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   var schoolPhone = (data.school_phone || schoolInfo.school_phone || "").trim();
   var schoolAddress = (data.school_address || schoolInfo.school_address || "").trim();
 
-  // Validasi email penerima (siswa & madrasah tujuan diproses independen agar tetap terkirim ke sekolah jika email siswa kosong)
   var hasValidStudentEmail = !!(email && email.indexOf("@") > -1 && email.indexOf(".") > -1);
   var hasValidSchoolEmail = !!(schoolEmail && schoolEmail.indexOf("@") > -1 && schoolEmail.indexOf(".") > -1);
 
@@ -2074,9 +2169,11 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     return { success: false, message: "Alamat email penerima (siswa maupun madrasah) tidak valid." };
   }
 
+  var logoAsset = resolveAppLogoInlineAsset(data, ss);
+
   var subject = "";
   var statusBadge = "";
-  var badgeColor = "#059669";
+  var badgeColor = "#065f46";
   var headline = "";
   var detailHtml = "";
 
@@ -2089,174 +2186,197 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
 
   // 1. TAHAP PENDAFTARAN BERHASIL DISERAHKAN
   if (eventType === "registration_submitted" || eventType === "submission") {
-    subject = "[PPDB " + schoolName + "] Bukti Pengajuan Pendaftaran: " + studentName + " (" + regNumber + ")";
-    statusBadge = "PENDAFTARAN BERHASIL DIAJUKAN";
-    badgeColor = "#059669"; // Emerald
-    headline = "Formulir pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + safeSchoolName + ".";
-    detailHtml = "<p>Data biodata diri, data orang tua/wali, titik lokasi tempat tinggal, serta dokumen berkas persyaratan Anda telah tercatat di sistem panitia pemeriksa.</p>" +
-      "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:14px;margin:14px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
-      "<b>Langkah Selanjutnya:</b> Panitia PPDB " + safeSchoolName + " akan memverifikasi kelengkapan dan keabsahan berkas yang Anda unggah. Pantau status berkas secara berkala melalui akun portal pendaftaran Anda." +
-      "</div>" +
-      "<p style='margin-top:10px;'>Nomor registrasi resmi Anda: <b>" + safeRegNumber + "</b>.</p>";
+    subject = "Bukti Pengajuan Pendaftaran PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = "Pendaftaran Berhasil Diajukan";
+    badgeColor = "#065f46";
+    headline = "Formulir pendaftaran Anda telah tercatat resmi oleh Panitia PPDB " + safeSchoolName + ".";
+    detailHtml = "<p style='margin:0 0 12px 0;'>Biodata diri, data orang tua/wali, titik koordinat lokasi, serta dokumen persyaratan Anda telah tersimpan dalam sistem verifikasi madrasah.</p>" +
+      "<div style='background-color:#f0fdf4;border:1px solid #bbf7d0;padding:14px 16px;margin:14px 0;border-radius:8px;font-size:13px;color:#14532d;line-height:1.55;'>" +
+      "<strong>Langkah Selanjutnya:</strong> Panitia PPDB " + safeSchoolName + " akan memeriksa kelengkapan berkas yang Anda unggah. Anda dapat memantau hasil verifikasi melalui akun portal pendaftaran." +
+      "</div>";
   }
   // 1b. TAHAP PERBAIKAN BERKAS DISERAHKAN ULANG
   else if (eventType === "revision_submitted") {
-    subject = "[PPDB " + schoolName + "] Bukti Penyerahan Berkas Perbaikan: " + studentName + " (" + regNumber + ")";
-    statusBadge = "BERKAS PERBAIKAN DITERIMA";
-    badgeColor = "#2563eb"; // Blue
-    headline = "Perbaikan berkas dan data pendaftaran Anda telah berhasil diserahkan ke Panitia PPDB " + safeSchoolName + ".";
-    detailHtml = "<p>Dokumen revisi yang Anda unggah telah tercatat di sistem dan masuk kembali ke antrean verifikasi panitia pemeriksa.</p>" +
-      "<div style='background-color:#eff6ff;border-left:4px solid #3b82f6;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#1e40af;'>" +
-      "<b>Status Saat Ini:</b> Menunggu peninjauan ulang oleh Panitia PPDB " + safeSchoolName + ". Anda akan menerima email notifikasi segera setelah berkas selesai diverifikasi." +
+    subject = "Konfirmasi Penyerahan Perbaikan Berkas - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = "Berkas Perbaikan Diterima";
+    badgeColor = "#1d4ed8";
+    headline = "Dokumen perbaikan pendaftaran Anda telah diserahkan kembali ke Panitia PPDB " + safeSchoolName + ".";
+    detailHtml = "<p style='margin:0 0 12px 0;'>Dokumen revisi yang Anda unggah telah masuk ke antrean pemeriksaan ulang panitia.</p>" +
+      "<div style='background-color:#eff6ff;border:1px solid #bfdbfe;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#1e3a8a;line-height:1.55;'>" +
+      "<strong>Status Saat Ini:</strong> Menunggu peninjauan ulang oleh Panitia PPDB " + safeSchoolName + "." +
       "</div>";
   }
   // 2. TAHAP VERIFIKASI BERKAS
   else if (eventType === "verification") {
     if (newStatus === "terverifikasi") {
-      subject = "[PPDB " + schoolName + "] Hasil Verifikasi Berkas: Terverifikasi (Lengkap) - " + studentName + " (" + regNumber + ")";
-      statusBadge = "BERKAS TERVERIFIKASI (VALID)";
-      badgeColor = "#059669"; // Emerald
-      headline = "Kabar Baik: Seluruh berkas persyaratan pendaftaran Anda telah selesai diverifikasi oleh Panitia PPDB " + safeSchoolName + ".";
-      detailHtml = "<p>Seluruh dokumen dan berkas persyaratan yang Anda unggah telah diperiksa oleh panitia dan dinyatakan <b>LENGKAP, VALID & MEMENUHI SYARAT</b>.</p>" +
-        "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
-        "<b>Tahap Berikutnya:</b> Nama calon peserta didik kini secara resmi masuk ke tahap perangkingan dan seleksi penerimaan murid baru sesuai kuota jalur yang dipilih." +
+      subject = "Hasil Verifikasi Berkas: Lengkap & Valid - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Berkas Terverifikasi (Valid)";
+      badgeColor = "#065f46";
+      headline = "Seluruh berkas persyaratan pendaftaran Anda telah selesai diperiksa oleh Panitia PPDB " + safeSchoolName + ".";
+      detailHtml = "<p style='margin:0 0 12px 0;'>Dokumen persyaratan Anda dinyatakan lengkap dan memenuhi ketentuan administrasi pendaftaran.</p>" +
+        "<div style='background-color:#f0fdf4;border:1px solid #bbf7d0;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#14532d;line-height:1.55;'>" +
+        "<strong>Tahap Berikutnya:</strong> Data pendaftaran Anda masuk ke proses seleksi dan pemeringkatan sesuai jalur pendaftaran yang dipilih." +
         "</div>";
     } else if (newStatus === "perlu_perbaikan") {
-      subject = "[PPDB " + schoolName + "] Catatan Verifikasi Berkas: Perlu Perbaikan - " + studentName + " (" + regNumber + ")";
-      statusBadge = "PERLU PERBAIKAN BERKAS";
-      badgeColor = "#d97706"; // Amber
-      headline = "Perhatian: Terdapat berkas pendaftaran yang memerlukan perbaikan dari Anda.";
-      detailHtml = "<p>Panitia pemeriksa berkas di <b>" + safeSchoolName + "</b> memberikan catatan pada dokumen pendaftaran:</p>" +
-        "<div style='background-color:#fef3c7;border-left:4px solid #f59e0b;padding:14px;margin:12px 0;border-radius:6px;font-size:14px;color:#92400e;line-height:1.5;'>" +
-        "<b>Catatan Panitia:</b><br/>" + (safeNotes || "Mohon periksa kembali kelengkapan dokumen dan unggah berkas pengganti yang lebih jelas.") +
+      subject = "Pemberitahuan Perbaikan Berkas PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Perlu Perbaikan Berkas";
+      badgeColor = "#b45309";
+      headline = "Terdapat berkas persyaratan pendaftaran di " + safeSchoolName + " yang perlu Anda perbaiki.";
+      detailHtml = "<p style='margin:0 0 12px 0;'>Panitia pemeriksa berkas memberikan catatan berikut:</p>" +
+        "<div style='background-color:#fffbeb;border:1px solid #fde68a;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:14px;color:#78350f;line-height:1.55;'>" +
+        "<strong>Catatan Panitia:</strong><br/>" + (safeNotes || "Mohon periksa kembali kelengkapan dokumen dan unggah berkas pengganti yang terbaca jelas.") +
         "</div>" +
-        "<p><b>Tindakan Diperlukan:</b> Akses formulir pendaftaran Anda pada portal SIPMA, masuk ke menu unggah dokumen, lalu klik tombol <b>Ganti File</b> untuk mengunggah dokumen revisi agar pendaftaran Anda dapat segera disetujui.</p>";
+        "<p style='margin:0;'>Silakan login ke portal pendaftaran, buka bagian unggah dokumen, lalu gunakan tombol <strong>Ganti File</strong> untuk mengunggah berkas revisi.</p>";
     } else if (newStatus === "ditolak") {
-      subject = "[PPDB " + schoolName + "] Hasil Verifikasi Berkas: Berkas Ditolak - " + studentName + " (" + regNumber + ")";
-      statusBadge = "BERKAS DITOLAK";
-      badgeColor = "#dc2626"; // Red
-      headline = "Pemberitahuan hasil pemeriksaan berkas persyaratan administrasi pendaftaran.";
-      detailHtml = "<p>Mohon maaf, berdasarkan verifikasi panitia di <b>" + safeSchoolName + "</b>, berkas persyaratan yang diajukan belum dapat kami terima dengan catatan:</p>" +
-        "<div style='background-color:#fee2e2;border-left:4px solid #ef4444;padding:12px;margin:12px 0;border-radius:6px;font-size:14px;color:#991b1b;'>" +
-        "<b>Alasan Penolakan:</b> " + (safeNotes || "Tidak memenuhi ketentuan kriteria administrasi yang dipersyaratkan.") +
+      subject = "Hasil Verifikasi Berkas PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Berkas Belum Memenuhi Syarat";
+      badgeColor = "#b91c1c";
+      headline = "Pemberitahuan hasil pemeriksaan berkas persyaratan pendaftaran di " + safeSchoolName + ".";
+      detailHtml = "<p style='margin:0 0 12px 0;'>Berdasarkan pemeriksaan panitia di <strong>" + safeSchoolName + "</strong>, berkas persyaratan yang diajukan belum dapat disetujui dengan keterangan:</p>" +
+        "<div style='background-color:#fef2f2;border:1px solid #fecaca;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:14px;color:#7f1d1d;line-height:1.55;'>" +
+        "<strong>Keterangan:</strong> " + (safeNotes || "Tidak memenuhi ketentuan administrasi yang dipersyaratkan.") +
         "</div>" +
-        "<p>Akun pendaftaran Anda telah dibuka kembali. Anda dapat memperbaiki data atau memilih madrasah alternatif lain yang sesuai melalui portal SIPMA.</p>";
+        "<p style='margin:0;'>Akun pendaftaran Anda telah dibuka kembali agar Anda dapat melengkapi data atau memilih madrasah alternatif lain pada portal.</p>";
     } else {
-      subject = "[PPDB " + schoolName + "] Status Verifikasi: Menunggu Pemeriksaan - " + studentName + " (" + regNumber + ")";
-      statusBadge = "MENUNGGU VERIFIKASI BERKAS";
-      badgeColor = "#64748b";
-      headline = "Status verifikasi berkas pendaftaran Anda saat ini dalam antrean pemeriksaan Panitia PPDB " + safeSchoolName + ".";
-      detailHtml = "<p>" + (safeNotes || "Berkas Anda sedang dalam antrean peninjauan panitia pemeriksa.") + "</p>";
+      subject = "Status Verifikasi Berkas: Dalam Antrean - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Menunggu Verifikasi Berkas";
+      badgeColor = "#475569";
+      headline = "Berkas pendaftaran Anda saat ini sedang dalam antrean pemeriksaan Panitia PPDB " + safeSchoolName + ".";
+      detailHtml = "<p style='margin:0;'>" + (safeNotes || "Berkas Anda sedang menunggu peninjauan tim pemeriksa panitia.") + "</p>";
     }
   }
   // 3. TAHAP SELEKSI AKHIR & KELULUSAN
   else if (eventType === "selection") {
     if (newStatus === "lulus") {
-      subject = "[PPDB " + schoolName + "] Pengumuman Kelulusan Seleksi: Dinyatakan LULUS - " + studentName + " (" + regNumber + ")";
-      statusBadge = "SELAMAT, ANDA LULUS SELEKSI!";
-      badgeColor = "#059669"; // Emerald
-      headline = "Alhamdulillah! Anda secara resmi dinyatakan LULUS dalam seleksi penerimaan murid baru.";
-      detailHtml = "<p>Panitia PPDB mengumumkan bahwa calon peserta didik:</p>" +
-        "<div style='background-color:#ecfdf5;border:1px solid #a7f3d0;padding:14px 16px;border-radius:8px;margin:12px 0;font-size:14px;color:#065f46;'>" +
-        "Nama Calon Murid: <b>" + safeStudentName + "</b><br/>" +
-        "Nomor Registrasi: <b>" + safeRegNumber + "</b><br/>" +
-        "Madrasah Diterima: <b>" + safeSchoolName + "</b>" +
-        (pathway ? ("<br/>Jalur: <b>" + escapeHtmlGAS(pathway.toUpperCase()) + "</b>") : "") +
+      subject = "Pengumuman Hasil Seleksi: Dinyatakan Lulus - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Dinyatakan Lulus Seleksi";
+      badgeColor = "#065f46";
+      headline = "Calon peserta didik dinyatakan lulus seleksi penerimaan murid baru di " + safeSchoolName + ".";
+      detailHtml = "<div style='background-color:#f0fdf4;border:1px solid #bbf7d0;padding:14px 16px;border-radius:8px;margin:12px 0;font-size:14px;color:#14532d;line-height:1.6;'>" +
+        "Nama Calon Murid: <strong>" + safeStudentName + "</strong><br/>" +
+        "Nomor Registrasi: <strong>" + safeRegNumber + "</strong><br/>" +
+        "Madrasah Diterima: <strong>" + safeSchoolName + "</strong>" +
+        (pathway ? ("<br/>Jalur: <strong>" + escapeHtmlGAS(pathway.toUpperCase()) + "</strong>") : "") +
         "</div>" +
-        "<p><b>Instruksi Daftar Ulang:</b> Silakan masuk ke akun portal SIPMA Anda untuk mengunduh dan mencetak <b>Bukti Tanda Lulus Seleksi</b> serta melihat jadwal pelaksanaan daftar ulang di " + safeSchoolName + ".</p>";
+        "<p style='margin:0;'><strong>Instruksi Daftar Ulang:</strong> Silakan masuk ke akun portal pendaftaran Anda untuk mengunduh <strong>Surat Keterangan Diterima</strong> dan melihat jadwal daftar ulang di " + safeSchoolName + ".</p>";
     } else if (newStatus === "tidak_lulus") {
-      subject = "[PPDB " + schoolName + "] Pengumuman Hasil Seleksi: Belum Masuk Kuota - " + studentName + " (" + regNumber + ")";
-      statusBadge = "TIDAK LULUS SELEKSI";
-      badgeColor = "#64748b"; // Slate
-      headline = "Pengumuman Hasil Seleksi Akhir PPDB Madrasah.";
-      detailHtml = "<p>Terima kasih atas partisipasi Anda dalam proses seleksi penerimaan murid baru di <b>" + safeSchoolName + "</b>.</p>" +
-        "<p>Berdasarkan kuota daya tampung dan perangkingan seleksi akhir saat ini, calon peserta didik atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") belum masuk dalam kuota penerimaan di madrasah ini.</p>" +
-        "<div style='background-color:#f1f5f9;border-left:4px solid #64748b;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#334155;'>" +
-        "<b>Rekomendasi Lanjutan:</b> Sistem SIPMA menyediakan fitur pencarian madrasah alternatif terdekat yang masih memiliki sisa kuota. Silakan login ke portal SIPMA untuk melihat pilihan rekomendasi madrasah lain." +
+      subject = "Pengumuman Hasil Seleksi PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Belum Masuk Kuota Seleksi";
+      badgeColor = "#475569";
+      headline = "Pemberitahuan hasil seleksi akhir penerimaan murid baru di " + safeSchoolName + ".";
+      detailHtml = "<p style='margin:0 0 12px 0;'>Berdasarkan kuota daya tampung dan pemeringkatan seleksi akhir saat ini, calon peserta didik atas nama <strong>" + safeStudentName + "</strong> (" + safeRegNumber + ") belum termasuk dalam kuota penerimaan di madrasah ini.</p>" +
+        "<div style='background-color:#f8fafc;border:1px solid #cbd5e1;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#334155;line-height:1.55;'>" +
+        "<strong>Rekomendasi Lanjutan:</strong> Anda dapat melihat rekomendasi madrasah terdekat lain yang masih memiliki sisa kuota melalui akun portal pendaftaran Anda." +
         "</div>";
     } else if (newStatus === "cadangan" || newStatus === "waiting_list") {
-      subject = "[PPDB " + schoolName + "] Informasi Status Cadangan (Waiting List) - " + studentName + " (" + regNumber + ")";
-      statusBadge = "STATUS CADANGAN (WAITING LIST)";
-      badgeColor = "#d97706"; // Amber
-      headline = "Status Seleksi: Anda Masuk Daftar Cadangan / Waiting List.";
-      detailHtml = "<p>Calon peserta didik atas nama <b>" + safeStudentName + "</b> berada di daftar cadangan kuota penerimaan di <b>" + safeSchoolName + "</b>.</p>" +
-        "<p>Apabila terdapat peserta utama yang tidak melakukan daftar ulang hingga batas waktu yang ditentukan, panitia akan memanggil peserta dari daftar cadangan sesuai urutan perangkingan.</p>";
+      subject = "Informasi Daftar Cadangan Seleksi PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Status Cadangan (Waiting List)";
+      badgeColor = "#b45309";
+      headline = "Calon peserta didik tercatat dalam daftar cadangan kuota di " + safeSchoolName + ".";
+      detailHtml = "<p style='margin:0;'>Apabila terdapat calon murid utama yang tidak melakukan daftar ulang sesuai batas waktu, panitia akan memanggil peserta dari daftar cadangan sesuai urutan pemeringkatan.</p>";
     } else {
-      subject = "[PPDB " + schoolName + "] Status Seleksi: Menunggu Keputusan - " + studentName + " (" + regNumber + ")";
-      statusBadge = "SELEKSI MENUNGGU KEPUTUSAN";
-      badgeColor = "#64748b";
-      headline = "Status seleksi Anda di " + safeSchoolName + " diperbarui menjadi Menunggu Keputusan.";
-      detailHtml = "<p>" + (safeNotes || "Panitia PPDB sedang memproses pemeringkatan dan seleksi akhir sesuai kuota jalur.") + "</p>";
+      subject = "Pembaruan Status Seleksi PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+      statusBadge = "Seleksi Menunggu Keputusan";
+      badgeColor = "#475569";
+      headline = "Status seleksi Anda di " + safeSchoolName + " saat ini menunggu penetapan keputusan akhir.";
+      detailHtml = "<p style='margin:0;'>" + (safeNotes || "Panitia PPDB sedang memproses pemeringkatan dan seleksi akhir sesuai kuota jalur.") + "</p>";
     }
   }
   // 4. PENGUMUMAN RESMI DARI MADRASAH
   else if (eventType === "announcement") {
-    subject = "[PPDB " + schoolName + "] Pengumuman Resmi: " + (data.title || "Pemberitahuan Pendaftar");
-    statusBadge = "PENGUMUMAN RESMI";
-    badgeColor = "#2563eb"; // Blue
+    subject = "Pengumuman Resmi PPDB " + schoolName + ": " + (data.title || "Pemberitahuan Pendaftar");
+    statusBadge = "Pengumuman Resmi";
+    badgeColor = "#1d4ed8";
     headline = safeTitle || ("Pemberitahuan Resmi dari Panitia PPDB " + safeSchoolName);
-    detailHtml = "<div style='background-color:#eff6ff;border-left:4px solid #3b82f6;padding:14px;margin:12px 0;border-radius:6px;font-size:14px;color:#1e40af;line-height:1.6;'>" +
-      (safeNotes || safeAnnouncementContent || "Terdapat pengumuman resmi terbaru terkait pelaksanaan PPDB di madrasah pilihan Anda.") +
-      "</div>" +
-      "<p>Informasi selengkapnya dapat dilihat langsung pada papan pengumuman di portal SIPMA.</p>";
+    detailHtml = "<div style='background-color:#eff6ff;border:1px solid #bfdbfe;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:14px;color:#1e3a8a;line-height:1.6;'>" +
+      (safeNotes || safeAnnouncementContent || "Terdapat pengumuman resmi terbaru terkait pelaksanaan PPDB di madrasah tujuan Anda.") +
+      "</div>";
   }
   // 5. PEMINDAHAN / PENGALIHAN BERKAS
   else if (eventType === "transfer" || eventType === "reroute") {
-    subject = "[PPDB " + schoolName + "] Pemberitahuan Pemindahan Berkas Pendaftaran - " + studentName + " (" + regNumber + ")";
-    statusBadge = "BERKAS DIALIHKAN";
-    badgeColor = "#7c3aed"; // Purple
-    headline = "Berkas pendaftaran Anda telah berhasil dialihkan ke madrasah tujuan baru.";
-    detailHtml = "<p>Pendaftaran Anda atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") telah dialihkan ke <b>" + safeSchoolName + "</b>.</p>" +
-      "<div style='background-color:#f5f3ff;border-left:4px solid #8b5cf6;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#5b21b6;'>" +
-      (safeNotes || "Berkas pendaftaran siap ditinjau oleh Panitia PPDB madrasah tujuan baru.") +
+    subject = "Pemberitahuan Pengalihan Berkas PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = "Berkas Dialihkan";
+    badgeColor = "#6d28d9";
+    headline = "Berkas pendaftaran Anda telah dialihkan ke madrasah tujuan baru (" + safeSchoolName + ").";
+    detailHtml = "<p style='margin:0 0 12px 0;'>Pendaftaran atas nama <strong>" + safeStudentName + "</strong> (" + safeRegNumber + ") kini tercatat di <strong>" + safeSchoolName + "</strong>.</p>" +
+      "<div style='background-color:#f5f3ff;border:1px solid #ddd6fe;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#4c1d95;line-height:1.55;'>" +
+      (safeNotes || "Berkas pendaftaran siap ditinjau oleh Panitia PPDB madrasah tujuan.") +
       "</div>";
   }
   // 6. PENERBITAN SURAT BUKTI KELULUSAN / TANDA DITERIMA
   else if (eventType === "acceptance_letter") {
-    subject = "[PPDB " + schoolName + "] Surat Tanda Diterima Resmi: " + studentName + " (" + regNumber + ")";
-    statusBadge = "SURAT BUKTI DITERIMA RESMI";
-    badgeColor = "#059669"; // Emerald
-    headline = "Surat Tanda Diterima resmi calon murid baru telah diterbitkan oleh Panitia PPDB " + safeSchoolName + ".";
-    detailHtml = "<p>Dokumen Surat Keputusan Penerimaan Murid Baru atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") dengan verifikasi QR-Code resmi telah siap.</p>" +
-      "<div style='background-color:#ecfdf5;border-left:4px solid #10b981;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#065f46;'>" +
-      (safeNotes || "Silakan login ke portal SIPMA untuk mengunduh dan mencetak dokumen Tanda Bukti Diterima resmi sebagai syarat daftar ulang.") +
+    subject = "Surat Keterangan Diterima PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = "Surat Keterangan Diterima";
+    badgeColor = "#065f46";
+    headline = "Surat Keterangan Diterima telah diterbitkan oleh Panitia PPDB " + safeSchoolName + ".";
+    detailHtml = "<p style='margin:0 0 12px 0;'>Dokumen resmi penerimaan murid baru atas nama <strong>" + safeStudentName + "</strong> (" + safeRegNumber + ") telah siap diunduh melalui portal.</p>" +
+      "<div style='background-color:#f0fdf4;border:1px solid #bbf7d0;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#14532d;line-height:1.55;'>" +
+      (safeNotes || "Silakan login ke portal pendaftaran untuk mengunduh dan mencetak dokumen sebagai kelengkapan daftar ulang.") +
       "</div>";
   }
   // 7. SURAT DISPENSASI RESMI
   else if (eventType === "dispensation_letter") {
-    subject = "[PPDB " + schoolName + "] Surat Dispensasi Pendaftaran: " + studentName + " (" + regNumber + ")";
-    statusBadge = "SURAT DISPENSASI RESMI";
-    badgeColor = "#d97706"; // Amber
-    headline = "Surat dispensasi resmi untuk pendaftaran di PPDB " + safeSchoolName + " telah diterbitkan/diproses.";
-    detailHtml = "<p>Permohonan dispensasi untuk pendaftaran atas nama <b>" + safeStudentName + "</b> (" + safeRegNumber + ") telah tercatat pada sistem panitia.</p>" +
-      "<div style='background-color:#fef3c7;border-left:4px solid #f59e0b;padding:12px;margin:12px 0;border-radius:6px;font-size:13px;color:#92400e;'>" +
-      (safeNotes || "Surat dispensasi telah tercatat dalam sistem dan dapat diunduh pada portal SIPMA.") +
+    subject = "Informasi Surat Dispensasi PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = "Surat Dispensasi Pendaftaran";
+    badgeColor = "#b45309";
+    headline = "Permohonan surat dispensasi pendaftaran di " + safeSchoolName + " telah tercatat.";
+    detailHtml = "<p style='margin:0 0 12px 0;'>Pengajuan dispensasi untuk pendaftaran atas nama <strong>" + safeStudentName + "</strong> (" + safeRegNumber + ") telah masuk ke sistem panitia.</p>" +
+      "<div style='background-color:#fffbeb;border:1px solid #fde68a;padding:14px 16px;margin:12px 0;border-radius:8px;font-size:13px;color:#78350f;line-height:1.55;'>" +
+      (safeNotes || "Dokumen permohonan dispensasi telah tercatat dan dapat diunduh pada portal.") +
       "</div>";
   }
   // 8. RESET PASSWORD / INFORMASI AKUN
   else if (eventType === "password_reset" || eventType === "account_update") {
-    subject = "[PPDB " + schoolName + "] Informasi Kredensial & Reset Kata Sandi Akun - " + studentName + " (" + regNumber + ")";
-    statusBadge = "KATA SANDI AKUN DIPERBARUI";
-    badgeColor = "#2563eb"; // Blue
-    headline = "Kata sandi akun portal pendaftaran Anda telah berhasil diperbarui oleh Panitia PPDB " + safeSchoolName + ".";
-    detailHtml = "<p>Berikut adalah informasi pembaruan akun pendaftaran Anda:</p>" +
-      "<div style='background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin:12px 0;font-size:14px;color:#1e40af;'>" +
-      (safeNotes || "Silakan login ke portal SIPMA dengan kata sandi baru Anda dan simpan dengan aman.") +
+    var newPassVal = String(data.new_password || "").trim();
+    var safeNewPassVal = escapeHtmlGAS(newPassVal);
+    var safeLoginEmail = escapeHtmlGAS(email || "-");
+    subject = "Reset Kata Sandi Akun " + appName + " - " + studentName;
+    statusBadge = "Reset Kata Sandi Otomatis";
+    badgeColor = "#0060d0";
+    headline = "Sistem telah membuatkan kata sandi baru secara otomatis untuk akun portal Anda.";
+    detailHtml =
+      (newPassVal ? (
+        "<div style='background-color:#eff6ff;border:2px solid #93c5fd;border-radius:10px;padding:16px 18px;margin:12px 0;color:#1e3a8a;'>" +
+        "<div style='font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#1d4ed8;margin-bottom:8px;'>Kredensial Login Baru Anda</div>" +
+        "<table role='presentation' width='100%' cellspacing='0' cellpadding='6' style='font-size:13px;'>" +
+        "<tr><td width='130' style='color:#475569;'>Email Akun</td><td style='font-weight:700;color:#0f172a;'>" + safeLoginEmail + "</td></tr>" +
+        "<tr><td style='color:#475569;'>Kata Sandi Baru</td><td><span style='display:inline-block;background-color:#ffffff;border:1px solid #60a5fa;border-radius:6px;padding:6px 12px;font-family:monospace;font-size:16px;font-weight:700;letter-spacing:0.8px;color:#0f172a;'>" + safeNewPassVal + "</span></td></tr>" +
+        "</table>" +
+        "</div>"
+      ) : "") +
+      "<div style='background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:13px;color:#14532d;line-height:1.55;'>" +
+      (safeNotes || "Kata sandi baru Anda sudah otomatis disimpan di database sistem dan Google Spreadsheet. Silakan gunakan kata sandi baru di atas untuk masuk ke portal.") +
       "</div>" +
-      "<p style='font-size:13px;color:#64748b;'>Demi keamanan akun Anda, segera ganti kata sandi setelah berhasil login.</p>";
+      "<p style='font-size:13px;color:#475569;margin:0;'>Demi keamanan akun Anda, simpan kredensial ini dengan baik atau segera ubah kata sandi setelah berhasil masuk ke portal.</p>";
+  }
+  // 9. TES KONEKSI EMAIL OTOMATIS (ADMIN PUSAT)
+  else if (eventType === "test_email" || eventType === "email_test") {
+    var testTimestamp = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd MMMM yyyy, HH:mm:ss 'WIB'");
+    subject = "Tes Koneksi Email Otomatis " + appName + " - Berhasil Terhubung";
+    statusBadge = "Koneksi Email Terhubung";
+    badgeColor = "#065f46";
+    headline = "Pesan otomatis dari sistem " + escapeHtmlGAS(appName) + " sudah terhubung dengan layanan Google Apps Script.";
+    detailHtml =
+      "<div style='background-color:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px 16px;margin:12px 0;font-size:13px;color:#14532d;line-height:1.6;'>" +
+      "<strong>Konfirmasi Uji Coba Pengiriman Email:</strong><br/>" +
+      "Portal <strong>" + escapeHtmlGAS(appName) + "</strong> telah berhasil mengirimkan pesan uji melalui <strong>Google Apps Script Mailer</strong>.<br/>" +
+      "Waktu Pengujian: <strong>" + escapeHtmlGAS(testTimestamp) + "</strong><br/>" +
+      "Email Tujuan Uji: <strong>" + escapeHtmlGAS(email) + "</strong>" +
+      "</div>" +
+      "<p style='margin:0;font-size:13px;color:#475569;'>Seluruh fitur email otomatis (notifikasi status pendaftaran, pengumuman kelulusan, dan reset kata sandi otomatis) siap beroperasi normal.</p>";
   }
 
-  // Fallback subjek jika belum terisi
   if (!subject) {
-    subject = "[PPDB " + schoolName + "] Pemberitahuan Pendaftaran - " + studentName + " (" + regNumber + ")";
-    statusBadge = (newStatus || "PEMBERITAHUAN").toUpperCase();
-    headline = "Terdapat pembaruan status pendaftaran Anda di sistem SIPMA.";
-    detailHtml = "<p>" + (safeNotes || "Silakan cek akun portal pendaftaran Anda untuk informasi lebih lengkap.") + "</p>";
+    subject = "Pemberitahuan Status PPDB - " + studentName + " (" + regNumber + ") - " + schoolName;
+    statusBadge = newStatus ? newStatus.replace(/_/g, " ") : "Pemberitahuan Pendaftaran";
+    headline = "Terdapat pembaruan status pendaftaran Anda di " + safeSchoolName + ".";
+    detailHtml = "<p style='margin:0;'>" + (safeNotes || "Silakan cek akun portal pendaftaran Anda untuk rincian selengkapnya.") + "</p>";
   }
 
+  var useCidLogo = !!logoAsset.blob;
   var htmlBody = buildNotificationEmailHtml({
     appName: appName,
-    appLogoUrl: appLogoUrl,
+    appLogoUrl: useCidLogo ? "cid:appLogo" : logoAsset.fallbackUrl,
     schoolName: schoolName,
     schoolEmail: schoolEmail,
     schoolPhone: schoolPhone,
@@ -2267,27 +2387,29 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     statusBadge: statusBadge,
     badgeColor: badgeColor,
     headline: headline,
-    detailHtml: detailHtml
+    detailHtml: detailHtml,
+    portalUrl: portalUrl,
+    subject: subject
   });
 
-  // Plain-text alternative (Anti-Spam standard: avoids MIME_HTML_ONLY penalty)
-  var plainTextBody = (appName || "SIPMA PPDB Madrasah") + "\n" +
-    "Panitia PPDB: " + schoolName + "\n\n" +
-    "Yth. " + studentName + " (No. Reg: " + regNumber + ")\n" +
-    "Status: " + statusBadge + "\n\n" +
-    headline + "\n\n" +
-    (notes ? ("Catatan Panitia: " + notes + "\n\n") : "") +
-    "Jika ada pertanyaan atau ingin menanggapi pesan ini, Anda dapat LANGSUNG MEMBALAS (REPLY) email ini ke panitia di: " + (schoolEmail || "-") + "\n\n" +
-    "Untuk informasi selengkapnya, silakan kunjungi portal SIPMA.\n\n" +
-    "Panitia Penerimaan Peserta Didik Baru (PPDB)\n" +
-    schoolName + "\n" +
-    (schoolAddress ? ("Alamat: " + schoolAddress + "\n") : "") +
-    (schoolEmail ? ("Email: " + schoolEmail + "\n") : "") +
-    (schoolPhone ? ("Telp/WA: " + schoolPhone + "\n") : "");
+  // Plain-text body yang lengkap & seimbang dengan HTML (standar RFC anti-spam)
+  var newPassPlain = String(data.new_password || "").trim();
+  var plainTextBody = appName + "\\n" +
+    "Panitia PPDB " + schoolName + "\\n\\n" +
+    "Yth. " + studentName + (regNumber ? (" (ID/Reg: " + regNumber + ")") : "") + "\\n" +
+    "Status: " + statusBadge + "\\n\\n" +
+    headline + "\\n\\n" +
+    (newPassPlain ? ("KREDENSIAL LOGIN BARU ANDA:\\nEmail Akun      : " + email + "\\nKata Sandi Baru : " + newPassPlain + "\\n\\n") : "") +
+    (notes ? ("Keterangan: " + notes + "\\n\\n") : "") +
+    (hasValidSchoolEmail ? ("BALAS LANGSUNG KE MADRASAH:\\nJika Anda memiliki pertanyaan atau perlu mengirim konfirmasi, silakan langsung membalas (Reply) email ini. Balasan Anda otomatis ditujukan ke email resmi " + schoolName + " (" + schoolEmail + ").\\n\\n") : "") +
+    (portalUrl ? ("Tautan Portal: " + portalUrl + "\\n\\n") : "") +
+    "Hormat kami,\\n" +
+    "Panitia Penerimaan Peserta Didik Baru (PPDB)\\n" +
+    schoolName + "\\n" +
+    (schoolAddress ? ("Alamat: " + schoolAddress + "\\n") : "") +
+    (schoolEmail ? ("Email: " + schoolEmail + "\\n") : "") +
+    (schoolPhone ? ("Kontak: " + schoolPhone + "\\n") : "");
 
-  // Konfigurasi pengirim email:
-  // Nama Pengirim: Panitia PPDB [Nama Madrasah]
-  // Reply-To: [Email Madrasah yang dipilih saat mendaftar] -> Pendaftar bisa langsung membalas ke email madrasah
   var senderDisplayName = schoolName ? ("Panitia PPDB " + schoolName) : (appName || "SIPMA PPDB Madrasah");
 
   var studentSendSuccess = false;
@@ -2298,36 +2420,39 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       subject: subject,
       body: plainTextBody,
       htmlBody: htmlBody,
-      name: senderDisplayName
+      name: senderDisplayName,
+      noReply: false
     };
 
+    if (useCidLogo) {
+      mailOptions.inlineImages = { appLogo: logoAsset.blob };
+    }
     if (hasValidSchoolEmail) {
       mailOptions.replyTo = schoolEmail;
-      try {
-        var aliases = GmailApp.getAliases();
-        if (aliases && aliases.indexOf(schoolEmail) > -1) {
-          mailOptions.from = schoolEmail;
-        }
-      } catch (aliasErr) {}
     }
 
     try {
       MailApp.sendEmail(mailOptions);
       studentSendSuccess = true;
-      studentSendMsg = "Email notifikasi berhasil dikirim via MailApp ke " + email;
+      studentSendMsg = "Email notifikasi berhasil dikirim via MailApp ke " + email + (hasValidSchoolEmail ? " (Reply-To: " + schoolEmail + ")" : "");
     } catch (errMail) {
       try {
         var gmailOptions = {
           htmlBody: htmlBody,
-          name: senderDisplayName,
-          replyTo: hasValidSchoolEmail ? schoolEmail : undefined
+          name: senderDisplayName
         };
-        try {
-          var gAliases = GmailApp.getAliases();
-          if (hasValidSchoolEmail && gAliases && gAliases.indexOf(schoolEmail) > -1) {
-            gmailOptions.from = schoolEmail;
-          }
-        } catch (e2) {}
+        if (useCidLogo) {
+          gmailOptions.inlineImages = { appLogo: logoAsset.blob };
+        }
+        if (hasValidSchoolEmail) {
+          gmailOptions.replyTo = schoolEmail;
+          try {
+            var gAliases = GmailApp.getAliases();
+            if (gAliases && gAliases.indexOf(schoolEmail) > -1) {
+              gmailOptions.from = schoolEmail;
+            }
+          } catch (e2) {}
+        }
 
         GmailApp.sendEmail(email, subject, plainTextBody, gmailOptions);
         studentSendSuccess = true;
@@ -2341,9 +2466,9 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
     studentSendMsg = "Email siswa tidak valid/kosong, dilewati";
   }
 
-  // OTOMATIS UNTUK SETIAP STATUS: Kirim email notifikasi ke madrasah tujuan untuk SEMUA perubahan status/event
+  // OTOMATIS UNTUK SETIAP STATUS: Kirim email notifikasi ke madrasah tujuan untuk SEMUA perubahan status/event (kecuali uji coba tes email)
   var schoolAlertResult = null;
-  var shouldNotifySchool = data.notify_school !== false && hasValidSchoolEmail;
+  var shouldNotifySchool = data.notify_school !== false && hasValidSchoolEmail && eventType !== "test_email" && eventType !== "email_test";
   if (shouldNotifySchool) {
     if (eventType === "registration_submitted" || eventType === "submission") {
       try {
@@ -2365,7 +2490,11 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
           distance_km: data.distance_km || 0,
           submission_date: data.submission_date,
           app_name: appName,
-          app_logo_url: appLogoUrl
+          app_logo_url: data.app_logo_url || "",
+          app_logo_drive_id: data.app_logo_drive_id || "",
+          app_logo_base64: data.app_logo_base64 || "",
+          app_logo_mime: data.app_logo_mime || "",
+          portal_url: portalUrl
         }, targetSpreadsheetId);
       } catch (schErr) {
         Logger.log("Auto notify school new applicant error: " + schErr.toString());
@@ -2373,22 +2502,22 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
       }
     } else {
       try {
-        var schSubject = "[PPDB Info Status - " + schoolName + "] " + statusBadge + ": " + studentName + " (" + regNumber + ")";
-        var schPlain = "Yth. Kepala Madrasah & Panitia PPDB " + schoolName + ",\n\n" +
-          "Sistem SIPMA mencatat pembaruan status pada pendaftaran calon peserta didik berikut:\n\n" +
-          "- Nomor Registrasi : " + regNumber + "\n" +
-          "- Nama Calon Murid : " + studentName + "\n" +
-          "- Jalur PPDB       : " + (pathway || "-") + "\n" +
-          "- Jenis Aktivitas  : " + eventType + "\n" +
-          "- Status Terbaru   : " + statusBadge + "\n" +
-          (notes ? ("- Catatan / Info   : " + notes + "\n") : "") +
-          (hasValidStudentEmail ? ("- Email Pendaftar  : " + email + "\n") : "") +
-          "\nAnda dapat langsung membalas email ini untuk menghubungi pendaftar atau mengecek Dashboard Admin/Operator Madrasah SIPMA.\n\n" +
-          "--\nPemberitahuan Otomatis " + appName;
+        var schSubject = "Info Status PPDB " + schoolName + " - " + statusBadge + ": " + studentName + " (" + regNumber + ")";
+        var schPlain = "Yth. Kepala Madrasah & Panitia PPDB " + schoolName + ",\\n\\n" +
+          "Sistem mencatat pembaruan status pendaftaran calon peserta didik berikut:\\n\\n" +
+          "- Nomor Registrasi : " + regNumber + "\\n" +
+          "- Nama Calon Murid : " + studentName + "\\n" +
+          "- Jalur PPDB       : " + (pathway || "-") + "\\n" +
+          "- Aktivitas        : " + eventType + "\\n" +
+          "- Status Terbaru   : " + statusBadge + "\\n" +
+          (notes ? ("- Catatan / Info   : " + notes + "\\n") : "") +
+          (hasValidStudentEmail ? ("- Email Pendaftar  : " + email + "\\n") : "") +
+          "\\nAnda dapat langsung membalas email ini untuk menghubungi pendaftar atau memeriksa detailnya melalui Dashboard Admin/Operator Madrasah.\\n\\n" +
+          "Hormat kami,\\n" + appName;
 
         var schHtml = buildSchoolStatusUpdateEmailHtml({
           appName: appName,
-          appLogoUrl: appLogoUrl,
+          appLogoUrl: useCidLogo ? "cid:appLogo" : logoAsset.fallbackUrl,
           schoolName: schoolName,
           schoolEmail: schoolEmail,
           studentName: studentName,
@@ -2407,8 +2536,12 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
           subject: schSubject,
           body: schPlain,
           htmlBody: schHtml,
-          name: appName + " - Info Status PPDB"
+          name: appName + " - Info Status PPDB",
+          noReply: false
         };
+        if (useCidLogo) {
+          schMailOpts.inlineImages = { appLogo: logoAsset.blob };
+        }
         if (hasValidStudentEmail) {
           schMailOpts.replyTo = email;
         }
@@ -2421,6 +2554,7 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
               htmlBody: schHtml,
               name: appName + " - Info Status PPDB"
             };
+            if (useCidLogo) gOptsSch.inlineImages = { appLogo: logoAsset.blob };
             if (hasValidStudentEmail) gOptsSch.replyTo = email;
             GmailApp.sendEmail(schoolEmail, schSubject, schPlain, gOptsSch);
             schoolAlertResult = { success: true, message: "Notifikasi status dikirim ke madrasah (" + schoolEmail + ") via GmailApp", school_email: schoolEmail };
@@ -2470,44 +2604,43 @@ function buildSchoolStatusUpdateEmailHtml(params) {
   var studentEmail = escapeHtmlGAS(params.studentEmail || "-");
   var regNumber = escapeHtmlGAS(params.regNumber || "-");
   var pathway = params.pathway ? escapeHtmlGAS(String(params.pathway).toUpperCase()) : "-";
-  var statusBadge = escapeHtmlGAS(params.statusBadge || "PEMBARUAN STATUS");
-  var badgeColor = params.badgeColor || "#059669";
+  var statusBadge = escapeHtmlGAS(params.statusBadge || "Pembaruan Status");
+  var badgeColor = params.badgeColor || "#065f46";
   var notes = escapeHtmlGAS(params.notes || "-");
 
   var logoCellHtml = appLogoUrl ?
-    '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + escapeHtmlGAS(appLogoUrl) + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
-    '<td width="56" valign="middle" style="padding-right:16px;"><div style="width:48px;height:48px;border-radius:12px;background-color:#047857;border:2px solid #10b981;color:#ffffff;font-size:22px;font-weight:800;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
+    '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + escapeHtmlGAS(appLogoUrl) + '" alt="' + appName + '" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:10px;background-color:#ffffff;padding:2px;object-fit:contain;" /></td>' :
+    '<td width="56" valign="middle" style="padding-right:16px;"><div style="width:48px;height:48px;border-radius:10px;background-color:#047857;border:1px solid #34d399;color:#ffffff;font-size:20px;font-weight:700;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
 
   return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Info Status PPDB - ' + schoolName + '</title></head>' +
-    '<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1e293b;">' +
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;"><tr><td align="center">' +
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">' +
-    '<tr><td style="background-color:#065f46;padding:22px 26px;color:#ffffff;"><table width="100%" cellspacing="0" cellpadding="0"><tr>' + logoCellHtml +
-    '<td valign="middle"><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a7f3d0;">Notifikasi Status PPDB untuk Madrasah</div>' +
-    '<h1 style="margin:4px 0 0 0;font-size:20px;font-weight:800;color:#ffffff;">' + appName + '</h1></td></tr></table></td></tr>' +
-    '<tr><td style="padding:24px 26px;">' +
-    '<div style="text-align:center;margin-bottom:18px;"><span style="display:inline-block;padding:8px 18px;border-radius:9999px;font-size:12px;font-weight:800;color:#ffffff;background-color:' + badgeColor + ';">' + statusBadge + '</span></div>' +
-    '<p style="margin:0 0 14px 0;font-size:14px;color:#334155;">Yth. <b>Panitia PPDB ' + schoolName + '</b>,<br/>Sistem mencatat pembaruan status pendaftaran calon peserta didik berikut:</p>' +
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;margin-bottom:16px;">' +
+    '<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1e293b;">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:24px 12px;"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">' +
+    '<tr><td style="background-color:#064e3b;padding:20px 24px;color:#ffffff;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>' + logoCellHtml +
+    '<td valign="middle"><div style="font-size:11px;font-weight:600;letter-spacing:0.6px;color:#a7f3d0;">Notifikasi Status PPDB untuk Madrasah</div>' +
+    '<h1 style="margin:4px 0 0 0;font-size:19px;font-weight:700;color:#ffffff;">' + appName + '</h1></td></tr></table></td></tr>' +
+    '<tr><td style="padding:24px;">' +
+    '<div style="margin-bottom:16px;"><span style="display:inline-block;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:700;color:#ffffff;background-color:' + badgeColor + ';">' + statusBadge + '</span></div>' +
+    '<p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#334155;">Yth. <strong>Panitia PPDB ' + schoolName + '</strong>,<br/>Sistem mencatat pembaruan status pendaftaran calon peserta didik berikut:</p>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="9" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;margin-bottom:16px;">' +
     '<tr><td width="38%" style="color:#64748b;border-bottom:1px solid #e2e8f0;">No. Registrasi</td><td style="font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + regNumber + '</td></tr>' +
     '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Nama Calon Murid</td><td style="font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + studentName + '</td></tr>' +
     '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Jalur PPDB</td><td style="font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + pathway + '</td></tr>' +
-    '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Email Pendaftar</td><td style="font-weight:600;color:#047857;border-bottom:1px solid #e2e8f0;">' + studentEmail + '</td></tr>' +
-    '<tr><td style="color:#64748b;">Catatan / Keterangan</td><td style="color:#334155;">' + notes + '</td></tr>' +
+    '<tr><td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Email Pendaftar</td><td style="font-weight:600;color:#065f46;border-bottom:1px solid #e2e8f0;">' + studentEmail + '</td></tr>' +
+    '<tr><td style="color:#64748b;">Catatan</td><td style="color:#334155;">' + notes + '</td></tr>' +
     '</table>' +
-    '<p style="margin:0;font-size:12px;color:#64748b;">Anda dapat langsung membalas email ini untuk menghubungi pendaftar atau memeriksa detailnya melalui Dashboard Admin Madrasah SIPMA.</p>' +
+    '<p style="margin:0;font-size:12px;color:#475569;line-height:1.5;">Anda dapat langsung membalas (Reply) email ini untuk menghubungi pendaftar atau memeriksa detailnya melalui Dashboard Admin Madrasah.</p>' +
     '</td></tr>' +
-    '<tr><td style="background-color:#f8fafc;padding:16px 26px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">Notifikasi Otomatis ' + appName + ' • Terkirim ke ' + schoolEmail + '</td></tr>' +
+    '<tr><td style="background-color:#f8fafc;padding:16px 24px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;text-align:center;">Notifikasi Transaksional ' + appName + ' &middot; Dikirim ke ' + schoolEmail + '</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
 /**
- * Format Template HTML Email Elegan, Rapi, & Kompatibel Semua Email Client
- * Bagian atas menampilkan Nama Aplikasi, Logo Aplikasi, serta Identitas Madrasah Pengirim
+ * Format Template HTML Email Transaksional Bersih, Anti-Spam, Logo CID Inline & Reply Langsung ke Sekolah
  */
 function buildNotificationEmailHtml(params) {
   var appName = escapeHtmlGAS(params.appName || "SIPMA");
-  var appLogoUrl = (params.appLogoUrl && params.appLogoUrl.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") === -1) ? escapeHtmlGAS(params.appLogoUrl) : "";
+  var appLogoUrl = params.appLogoUrl ? escapeHtmlGAS(params.appLogoUrl) : "";
   var schoolName = escapeHtmlGAS(params.schoolName || "Madrasah");
   var schoolEmail = escapeHtmlGAS(params.schoolEmail || "");
   var schoolPhone = escapeHtmlGAS(params.schoolPhone || "");
@@ -2515,16 +2648,24 @@ function buildNotificationEmailHtml(params) {
   var studentName = escapeHtmlGAS(params.studentName || "Calon Murid");
   var regNumber = escapeHtmlGAS(params.regNumber || "");
   var pathway = params.pathway || "";
-  var statusBadge = escapeHtmlGAS(params.statusBadge || "PEMBERITAHUAN");
-  var badgeColor = params.badgeColor || "#059669";
+  var statusBadge = escapeHtmlGAS(params.statusBadge || "Pemberitahuan");
+  var badgeColor = params.badgeColor || "#065f46";
   var headline = params.headline || "";
   var detailHtml = params.detailHtml || "";
+  var portalUrl = (params.portalUrl && String(params.portalUrl).indexOf("https://") === 0) ? escapeHtmlGAS(params.portalUrl) : "";
+  var replySubject = encodeURIComponent("Tanggapan Pendaftaran PPDB - " + (params.studentName || "") + " (" + (params.regNumber || "") + ")");
 
   var pathwayLabel = escapeHtmlGAS(pathway ? (pathway === 'zonasi' ? 'Zonasi' : pathway === 'afirmasi' ? 'Afirmasi' : pathway === 'prestasi' ? 'Prestasi' : pathway === 'mutasi' ? 'Perpindahan Orang Tua' : pathway) : '-');
 
   var logoCellHtml = appLogoUrl ?
-    '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
-    '<td width="56" valign="middle" style="padding-right:16px;"><div style="width:48px;height:48px;border-radius:12px;background-color:#047857;border:2px solid #10b981;color:#ffffff;font-size:22px;font-weight:800;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
+    '<td width="56" valign="middle" style="padding-right:14px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:10px;background-color:#ffffff;padding:2px;object-fit:contain;" /></td>' :
+    '<td width="56" valign="middle" style="padding-right:14px;"><div style="width:48px;height:48px;border-radius:10px;background-color:#047857;border:1px solid #34d399;color:#ffffff;font-size:20px;font-weight:700;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
+
+  var portalBtnHtml = portalUrl ?
+    '<a href="' + portalUrl + '" target="_blank" style="display:inline-block;padding:11px 22px;background-color:#065f46;color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;margin-right:8px;">Buka Portal PPDB</a>' : '';
+
+  var replyBtnHtml = schoolEmail ?
+    '<a href="mailto:' + schoolEmail + '?subject=' + replySubject + '" style="display:inline-block;padding:11px 22px;background-color:#f8fafc;color:#065f46;text-decoration:none;border:1px solid #065f46;border-radius:8px;font-size:13px;font-weight:600;">Balas ke Email Madrasah</a>' : '';
 
   return '<!DOCTYPE html>' +
     '<html lang="id">' +
@@ -2533,97 +2674,66 @@ function buildNotificationEmailHtml(params) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">' +
     '  <title>' + appName + ' - ' + statusBadge + '</title>' +
     '</head>' +
-    '<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e293b;line-height:1.6;">' +
-    '  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;">' +
+    '<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e293b;line-height:1.6;">' +
+    '  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">' + escapeHtmlGAS(headline) + '</div>' +
+    '  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:24px 12px;">' +
     '    <tr>' +
     '      <td align="center">' +
-    '        <!-- Container Utama -->' +
-    '        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 25px -5px rgba(0,0,0,0.06);">' +
-    '          ' +
-    '          <!-- HEADER ATAS: LOGO APLIKASI & NAMA APLIKASI -->' +
+    '        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">' +
     '          <tr>' +
-    '            <td style="background-color:#065f46;padding:24px 28px;text-align:left;border-bottom:3px solid #047857;">' +
+    '            <td style="background-color:#064e3b;padding:22px 26px;text-align:left;border-bottom:2px solid #047857;">' +
     '              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">' +
     '                <tr>' +
     logoCellHtml +
     '                  <td valign="middle">' +
-    '                    <h1 style="margin:0;font-size:22px;font-weight:800;color:#ffffff;letter-spacing:0.5px;line-height:1.2;">' + appName + '</h1>' +
-    '                    <p style="margin:3px 0 0 0;font-size:12px;color:#a7f3d0;font-weight:500;letter-spacing:0.3px;">Penerimaan Murid Baru Madrasah</p>' +
+    '                    <h1 style="margin:0;font-size:20px;font-weight:700;color:#ffffff;line-height:1.2;">' + appName + '</h1>' +
+    '                    <p style="margin:3px 0 0 0;font-size:12px;color:#a7f3d0;font-weight:500;">Penerimaan Murid Baru Madrasah &middot; ' + schoolName + '</p>' +
     '                  </td>' +
     '                </tr>' +
     '              </table>' +
     '            </td>' +
     '          </tr>' +
-    '          ' +
-    '          <!-- BARIS IDENTITAS PENGIRIM: NAMA MADRASAH -->' +
     '          <tr>' +
-    '            <td style="background-color:#f0fdf4;padding:12px 28px;border-bottom:1px solid #dcfce7;font-size:12px;color:#166534;">' +
-    '              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">' +
-    '                <tr>' +
-    '                  <td>' +
-    '                    <span style="font-weight:700;color:#065f46;">Pengirim Resmi:</span> Panitia PPDB <b>' + schoolName + '</b>' +
-    '                    ' + (schoolEmail ? ('<br/><span style="color:#15803d;">Email Kontak: <b>' + schoolEmail + '</b></span>') : '') +
-    '                  </td>' +
-    '                </tr>' +
-    '              </table>' +
+    '            <td style="background-color:#f0fdf4;padding:12px 26px;border-bottom:1px solid #dcfce7;font-size:12px;color:#14532d;">' +
+    '              <strong>Pengirim Resmi:</strong> Panitia PPDB ' + schoolName +
+    (schoolEmail ? ('<br/><span>Balas pesan ini untuk terhubung langsung ke email madrasah: <strong>' + schoolEmail + '</strong></span>') : '') +
     '            </td>' +
     '          </tr>' +
-    '          ' +
-    '          <!-- BADGE STATUS -->' +
     '          <tr>' +
-    '            <td style="padding:24px 28px 12px 28px;text-align:center;">' +
-    '              <span style="display:inline-block;padding:8px 20px;border-radius:9999px;font-size:13px;font-weight:800;letter-spacing:0.5px;color:#ffffff;background-color:' + badgeColor + ';box-shadow:0 2px 6px rgba(0,0,0,0.1);">' +
-    '                ' + statusBadge +
-    '              </span>' +
+    '            <td style="padding:22px 26px 8px 26px;">' +
+    '              <span style="display:inline-block;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:700;color:#ffffff;background-color:' + badgeColor + ';">' + statusBadge + '</span>' +
     '            </td>' +
     '          </tr>' +
-    '          ' +
-    '          <!-- KONTEN INTI -->' +
     '          <tr>' +
-    '            <td style="padding:12px 28px 24px 28px;">' +
-    '              <p style="font-size:15px;font-weight:700;color:#0f172a;margin:0 0 14px 0;">' +
-    '                Yth. Calon Peserta Didik & Orang Tua / Wali: <u>' + studentName + '</u>' +
-    '              </p>' +
-    '              ' +
-    '              <!-- KOTAK DATA RINGKASAN -->' +
-    '              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:18px;font-size:13px;">' +
+    '            <td style="padding:10px 26px 24px 26px;">' +
+    '              <p style="font-size:15px;font-weight:600;color:#0f172a;margin:0 0 14px 0;">Yth. Calon Peserta Didik dan Orang Tua/Wali: ' + studentName + '</p>' +
+    '              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;font-size:13px;">' +
     '                <tr>' +
-    '                  <td style="padding:10px 14px;color:#64748b;width:140px;border-bottom:1px solid #edf2f7;">Nomor Registrasi</td>' +
-    '                  <td style="padding:10px 14px;font-weight:700;color:#0f172a;font-family:monospace;font-size:14px;border-bottom:1px solid #edf2f7;">' + regNumber + '</td>' +
+    '                  <td style="padding:9px 14px;color:#64748b;width:140px;border-bottom:1px solid #e2e8f0;">Nomor Registrasi</td>' +
+    '                  <td style="padding:9px 14px;font-weight:700;color:#0f172a;font-family:monospace;font-size:13px;border-bottom:1px solid #e2e8f0;">' + regNumber + '</td>' +
     '                </tr>' +
     '                <tr>' +
-    '                  <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #edf2f7;">Nama Murid</td>' +
-    '                  <td style="padding:10px 14px;font-weight:700;color:#0f172a;border-bottom:1px solid #edf2f7;">' + studentName + '</td>' +
+    '                  <td style="padding:9px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;">Nama Murid</td>' +
+    '                  <td style="padding:9px 14px;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">' + studentName + '</td>' +
     '                </tr>' +
     '                <tr>' +
-    '                  <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #edf2f7;">Madrasah Tujuan</td>' +
-    '                  <td style="padding:10px 14px;font-weight:700;color:#065f46;border-bottom:1px solid #edf2f7;">' + schoolName + '</td>' +
+    '                  <td style="padding:9px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;">Madrasah Tujuan</td>' +
+    '                  <td style="padding:9px 14px;font-weight:600;color:#065f46;border-bottom:1px solid #e2e8f0;">' + schoolName + '</td>' +
     '                </tr>' +
-    '                ' + (pathwayLabel !== '-' ? ('<tr><td style="padding:10px 14px;color:#64748b;">Jalur Pendaftaran</td><td style="padding:10px 14px;font-weight:600;color:#0f172a;">' + pathwayLabel + '</td></tr>') : '') +
+    (pathwayLabel !== '-' ? ('<tr><td style="padding:9px 14px;color:#64748b;">Jalur Pendaftaran</td><td style="padding:9px 14px;font-weight:600;color:#0f172a;">' + pathwayLabel + '</td></tr>') : '') +
     '              </table>' +
-    '              ' +
-    '              <!-- HEADLINE & DETAIL -->' +
-    '              <p style="font-size:15px;line-height:1.6;font-weight:600;color:#1e293b;margin:0 0 12px 0;">' + headline + '</p>' +
+    '              <p style="font-size:14px;line-height:1.6;font-weight:600;color:#1e293b;margin:0 0 10px 0;">' + headline + '</p>' +
     '              <div style="font-size:14px;line-height:1.65;color:#334155;">' + detailHtml + '</div>' +
-    '              ' +
-    '              <!-- TOMBOL AKSES PORTAL -->' +
-    '              <div style="text-align:center;margin:28px 0 16px 0;">' +
-    '                <a href="https://ais-pre-r6ibehii5xazujavc2lern-297916787355.asia-southeast1.run.app" target="_blank" style="display:inline-block;padding:12px 28px;background-color:#065f46;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.3px;box-shadow:0 4px 10px rgba(6,95,70,0.25);">' +
-    '                  Masuk ke Portal Pendaftaran' +
-    '                </a>' +
-    '              </div>' +
+    (portalBtnHtml || replyBtnHtml ? ('<div style="margin:22px 0 8px 0;">' + portalBtnHtml + replyBtnHtml + '</div>') : '') +
     '            </td>' +
     '          </tr>' +
-    '          ' +
-    '          <!-- FOOTER: INFORMASI RESMI MADRASAH PENGIRIM -->' +
     '          <tr>' +
-    '            <td style="background-color:#f8fafc;padding:20px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5;">' +
-    '              <p style="margin:0 0 6px 0;font-weight:700;color:#334155;">Panitia Penerimaan Peserta Didik Baru (PPDB)</p>' +
-    '              <p style="margin:0 0 4px 0;font-weight:600;color:#065f46;">' + schoolName + '</p>' +
-    '              ' + (schoolAddress ? ('<p style="margin:0 0 4px 0;">Alamat: ' + schoolAddress + '</p>') : '') +
-    '              ' + (schoolEmail || schoolPhone ? ('<p style="margin:0 0 4px 0;">' + (schoolEmail ? ('Email: ' + schoolEmail) : '') + (schoolEmail && schoolPhone ? ' | ' : '') + (schoolPhone ? ('Telp: ' + schoolPhone) : '') + '</p>') : '') +
-    '              <p style="margin:12px 0 0 0;padding-top:10px;border-top:1px dashed #cbd5e1;font-size:11px;color:#94a3b8;text-align:center;">' +
-    '                Notifikasi ini dikirimkan otomatis oleh ' + appName + ' kepada Calon Peserta Didik yang terdaftar. Untuk pertanyaan resmi, Anda dapat membalas (reply) langsung ke email madrasah di atas.' +
+    '            <td style="background-color:#f8fafc;padding:18px 26px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;line-height:1.55;">' +
+    '              <p style="margin:0 0 4px 0;font-weight:700;color:#1e293b;">Panitia Penerimaan Peserta Didik Baru (PPDB) ' + schoolName + '</p>' +
+    (schoolAddress ? ('<p style="margin:0 0 4px 0;">Alamat: ' + schoolAddress + '</p>') : '') +
+    (schoolEmail || schoolPhone ? ('<p style="margin:0 0 4px 0;">' + (schoolEmail ? ('Email Resmi: ' + schoolEmail) : '') + (schoolEmail && schoolPhone ? ' &middot; ' : '') + (schoolPhone ? ('Telp/WA: ' + schoolPhone) : '') + '</p>') : '') +
+    '              <p style="margin:10px 0 0 0;padding-top:10px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">' +
+    '                Email pemberitahuan resmi dari ' + appName + '. Tekan Balas (Reply) pada pesan ini untuk menghubungi panitia ' + schoolName + ' secara langsung.' +
     '              </p>' +
     '            </td>' +
     '          </tr>' +
@@ -2637,8 +2747,6 @@ function buildNotificationEmailHtml(params) {
 
 /**
  * 8b. NOTIFIKASI EMAIL RESMI KE MADRASAH TUJUAN SAAT ADA PENDAFTAR BARU MASUK
- * Menjamin email resmi dikirim ke email madrasah dengan replyTo disetel ke email calon murid,
- * sehingga pihak madrasah dapat langsung menekan tombol "Balas" / "Reply" di aplikasi email mereka.
  */
 function handleNotifySchoolNewApplicant(data, spreadsheetId) {
   if (!data) return { success: false, message: "Data pendaftar baru kosong" };
@@ -2660,50 +2768,16 @@ function handleNotifySchoolNewApplicant(data, spreadsheetId) {
   var distanceKm = data.distance_km !== undefined ? (typeof data.distance_km === 'number' ? data.distance_km.toFixed(2) : data.distance_km) : "";
   var submissionDate = data.submission_date || (Utilities.formatDate(new Date(), "GMT+7", "dd MMMM yyyy HH:mm") + " WIB");
   var appName = String(data.app_name || "SIPMA PPDB").trim();
-  var appLogoUrl = (data.app_logo_url && data.app_logo_url.indexOf("6c787787-6585-4830-b0a6-9bfab3f1dba4") === -1) ? data.app_logo_url : "";
 
   var ss = getOrOpenSpreadsheet(spreadsheetId || SPREADSHEET_ID);
-  
-  // Jika targetSchoolEmail belum ada atau tidak valid, cari dari sheet Schools di Google Sheets
+  var schoolInfo = getSchoolInfoById(ss, schoolId, regNum);
   if (!targetSchoolEmail || targetSchoolEmail.indexOf("@") === -1) {
-    var schSheet = ss ? ss.getSheetByName(SHEETS.SCHOOLS) : null;
-    if (schSheet && schSheet.getLastRow() > 1) {
-      var schRows = schSheet.getDataRange().getValues();
-      for (var s = 1; s < schRows.length; s++) {
-        var rowSchId = String(schRows[s][0] || "").trim();
-        var rowSchName = String(schRows[s][1] || "").trim();
-        var match = false;
-        if (schoolId && (rowSchId === schoolId || rowSchId.toLowerCase() === schoolId.toLowerCase())) match = true;
-        if (schoolName && (rowSchName.toLowerCase() === schoolName.toLowerCase())) match = true;
-        if (match) {
-          if (!targetSchoolEmail) targetSchoolEmail = String(schRows[s][22] || "").trim(); // Col 23: contact_email
-          if (!schoolName) schoolName = rowSchName;
-          if (!schoolPhone) schoolPhone = String(schRows[s][21] || "").trim(); // Col 22: contact_phone
-          if (!schoolAddress) schoolAddress = String(schRows[s][6] || "").trim(); // Col 7: address
-          break;
-        }
-      }
-    }
+    targetSchoolEmail = schoolInfo.school_email || "";
   }
+  if (!schoolName) schoolName = schoolInfo.school_name || "Madrasah";
+  if (!schoolPhone) schoolPhone = schoolInfo.school_phone || "";
+  if (!schoolAddress) schoolAddress = schoolInfo.school_address || "";
 
-  // Jika masih kosong, cari user admin/operator sekolah di sheet Users
-  if (!targetSchoolEmail || targetSchoolEmail.indexOf("@") === -1) {
-    var uSheet = ss ? ss.getSheetByName(SHEETS.USERS) : null;
-    if (uSheet && uSheet.getLastRow() > 1) {
-      var uRows = uSheet.getDataRange().getValues();
-      for (var u = 1; u < uRows.length; u++) {
-        var uRole = String(uRows[u][8] || "").trim();
-        var uSchId = String(uRows[u][9] || "").trim();
-        var uEmail = String(uRows[u][3] || "").trim();
-        if ((uRole === "admin_sekolah" || uRole === "operator_sekolah") && (schoolId && uSchId === schoolId) && uEmail.indexOf("@") > -1) {
-          targetSchoolEmail = uEmail;
-          break;
-        }
-      }
-    }
-  }
-
-  // Jika tetap tidak ditemukan email madrasah, log dan laporkan
   if (!targetSchoolEmail || targetSchoolEmail.indexOf("@") === -1) {
     return {
       success: false,
@@ -2711,34 +2785,35 @@ function handleNotifySchoolNewApplicant(data, spreadsheetId) {
     };
   }
 
+  var logoAsset = resolveAppLogoInlineAsset(data, ss);
+  var useCidLogo = !!logoAsset.blob;
+
   var pathwayName = pathway === "zonasi" ? "Zonasi" :
                     pathway === "afirmasi" ? "Afirmasi" :
                     pathway === "prestasi" ? "Prestasi" :
                     pathway === "mutasi" ? "Perpindahan Tugas Orang Tua" : pathway;
 
-  var emailSubject = "[PPDB Pendaftar Baru] Pendaftaran Masuk: " + studentName + " (" + regNum + ") - Jalur " + pathwayName;
+  var emailSubject = "Pendaftar Baru PPDB " + (schoolName || "Madrasah") + " - " + studentName + " (" + regNum + ")";
 
-  var plainText = "Yth. Kepala Madrasah & Panitia PPDB " + (schoolName || "Madrasah") + ",\n\n" +
-    "Sistem SIPMA memberitahukan bahwa terdapat Calon Peserta Didik Baru yang resmi mendaftar ke madrasah Anda dengan rincian sebagai berikut:\n\n" +
-    "- Nomor Registrasi : " + regNum + "\n" +
-    "- Nama Lengkap     : " + studentName + "\n" +
-    "- Jalur PPDB       : " + pathwayName + "\n" +
-    "- NIK / NISN       : " + nik + " / " + nisn + "\n" +
-    "- Asal Sekolah     : " + schoolOrigin + "\n" +
-    "- Orang Tua / Wali : " + parentName + "\n" +
-    "- No. Kontak / WA  : " + studentPhone + "\n" +
-    "- Email Pendaftar  : " + (studentEmail || "-") + "\n" +
-    (distanceKm ? ("- Jarak ke Madrasah: " + distanceKm + " km\n") : "") +
-    "- Waktu Submit     : " + submissionDate + "\n\n" +
-    "Silakan buka portal Admin / Operator Madrasah SIPMA untuk memverifikasi dokumen persyaratan calon murid ini.\n\n" +
-    (studentEmail ? "PENTING: Anda dapat langsung menekan tombol Balas (Reply) pada email ini untuk membalas ke email pendaftar (" + studentEmail + ").\n\n" : "") +
-    "--\n" +
-    "Pemberitahuan Otomatis " + appName + "\n" +
-    "Kementerian Agama Republik Indonesia";
+  var plainText = "Yth. Kepala Madrasah & Panitia PPDB " + (schoolName || "Madrasah") + ",\\n\\n" +
+    "Sistem mencatat seorang calon peserta didik baru telah resmi mengajukan pendaftaran ke madrasah Anda:\\n\\n" +
+    "- Nomor Registrasi : " + regNum + "\\n" +
+    "- Nama Lengkap     : " + studentName + "\\n" +
+    "- Jalur PPDB       : " + pathwayName + "\\n" +
+    "- NIK / NISN       : " + nik + " / " + nisn + "\\n" +
+    "- Asal Sekolah     : " + schoolOrigin + "\\n" +
+    "- Orang Tua / Wali : " + parentName + "\\n" +
+    "- No. Kontak / WA  : " + studentPhone + "\\n" +
+    "- Email Pendaftar  : " + (studentEmail || "-") + "\\n" +
+    (distanceKm ? ("- Jarak ke Madrasah: " + distanceKm + " km\\n") : "") +
+    "- Waktu Submit     : " + submissionDate + "\\n\\n" +
+    "Silakan buka portal Admin/Operator Madrasah untuk memverifikasi dokumen persyaratan pendaftar ini.\\n" +
+    (studentEmail ? ("Anda dapat langsung membalas (Reply) email ini untuk menghubungi pendaftar (" + studentEmail + ").\\n\\n") : "\\n") +
+    "Hormat kami,\\n" + appName;
 
   var htmlBody = buildSchoolAlertEmailHtml({
     appName: appName,
-    appLogoUrl: appLogoUrl,
+    appLogoUrl: useCidLogo ? "cid:appLogo" : logoAsset.fallbackUrl,
     schoolName: schoolName || "Madrasah Pilihan",
     targetSchoolEmail: targetSchoolEmail,
     regNum: regNum,
@@ -2759,10 +2834,13 @@ function handleNotifySchoolNewApplicant(data, spreadsheetId) {
     subject: emailSubject,
     body: plainText,
     htmlBody: htmlBody,
-    name: "SIPMA PPDB - Pendaftar Baru"
+    name: appName + " - Pendaftar Baru",
+    noReply: false
   };
 
-  // Reply-To disetel ke email calon murid sehingga pihak madrasah dapat langsung membalas
+  if (useCidLogo) {
+    mailOptions.inlineImages = { appLogo: logoAsset.blob };
+  }
   if (studentEmail && studentEmail.indexOf("@") > -1) {
     mailOptions.replyTo = studentEmail;
   }
@@ -2777,8 +2855,11 @@ function handleNotifySchoolNewApplicant(data, spreadsheetId) {
     try {
       var gmailOptions = {
         htmlBody: htmlBody,
-        name: "SIPMA PPDB - Pendaftar Baru"
+        name: appName + " - Pendaftar Baru"
       };
+      if (useCidLogo) {
+        gmailOptions.inlineImages = { appLogo: logoAsset.blob };
+      }
       if (studentEmail && studentEmail.indexOf("@") > -1) {
         gmailOptions.replyTo = studentEmail;
       }
@@ -2823,8 +2904,8 @@ function buildSchoolAlertEmailHtml(params) {
   var submissionDate = escapeHtmlGAS(params.submissionDate || "");
 
   var logoCellHtml = appLogoUrl ?
-    '<td width="56" valign="middle" style="padding-right:16px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:12px;background-color:#ffffff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,0.2);object-fit:contain;" /></td>' :
-    '<td width="56" valign="middle" style="padding-right:16px;"><div style="width:48px;height:48px;border-radius:12px;background-color:#047857;border:2px solid #10b981;color:#ffffff;font-size:22px;font-weight:800;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
+    '<td width="56" valign="middle" style="padding-right:14px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:10px;background-color:#ffffff;padding:2px;object-fit:contain;" /></td>' :
+    '<td width="56" valign="middle" style="padding-right:14px;"><div style="width:48px;height:48px;border-radius:10px;background-color:#047857;border:1px solid #34d399;color:#ffffff;font-size:20px;font-weight:700;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
 
   return '<!DOCTYPE html>' +
     '<html lang="id">' +
@@ -2833,68 +2914,60 @@ function buildSchoolAlertEmailHtml(params) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">' +
     '  <title>Notifikasi Pendaftar Baru - ' + schoolName + '</title>' +
     '</head>' +
-    '<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif;color:#1e293b;-webkit-font-smoothing:antialiased;">' +
-    '  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;padding:28px 12px;">' +
+    '<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:#1e293b;">' +
+    '  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;padding:24px 12px;">' +
     '    <tr>' +
     '      <td align="center">' +
-    '        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 10px 25px -5px rgba(0,0,0,0.08),0 8px 10px -6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;">' +
+    '        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">' +
     '          <tr>' +
-    '            <td style="background:linear-gradient(135deg,#064e3b 0%,#047857 50%,#059669 100%);padding:28px;color:#ffffff;">' +
-    '              <table width="100%" cellpadding="0" cellspacing="0" border="0">' +
+    '            <td style="background-color:#064e3b;padding:22px 26px;color:#ffffff;">' +
+    '              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
     '                <tr>' +
     '                  ' + logoCellHtml +
     '                  <td valign="middle">' +
-    '                    <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a7f3d0;margin-bottom:4px;">Notifikasi Resmi PPDB Madrasah</div>' +
-    '                    <h1 style="margin:0;font-size:20px;font-weight:800;line-height:1.2;color:#ffffff;">' + appName + '</h1>' +
-    '                    <div style="font-size:13px;color:#ecfdf5;margin-top:4px;font-weight:500;">Pemberitahuan Pendaftar Baru Masuk</div>' +
+    '                    <div style="font-size:11px;font-weight:600;letter-spacing:0.6px;color:#a7f3d0;margin-bottom:4px;">Notifikasi Resmi PPDB Madrasah</div>' +
+    '                    <h1 style="margin:0;font-size:19px;font-weight:700;line-height:1.2;color:#ffffff;">' + appName + '</h1>' +
+    '                    <div style="font-size:12px;color:#ecfdf5;margin-top:3px;">Pemberitahuan Pendaftar Baru Masuk</div>' +
     '                  </td>' +
     '                </tr>' +
     '              </table>' +
     '            </td>' +
     '          </tr>' +
     '          <tr>' +
-    '            <td style="padding:28px 28px 20px 28px;">' +
-    '              <div style="display:inline-block;padding:6px 14px;background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:9999px;font-size:12px;font-weight:700;color:#047857;margin-bottom:16px;">' +
-    '                📌 CALON PESERTA DIDIK BARU RESMI MENDAFTAR' +
+    '            <td style="padding:24px 26px;">' +
+    '              <div style="display:inline-block;padding:6px 14px;background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:12px;font-weight:700;color:#065f46;margin-bottom:14px;">' +
+    '                Pendaftar Baru Resmi Diajukan' +
     '              </div>' +
-    '              <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#334155;">' +
-    '                Yth. <strong>Kepala Madrasah & Tim Panitia PPDB ' + schoolName + '</strong>,<br/>' +
-    '                Sistem SIPMA menginformasikan bahwa seorang calon peserta didik baru telah resmi menyelesaikan formulir dan mengajukan berkas pendaftaran ke madrasah Anda dengan data sebagai berikut:' +
+    '              <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#334155;">' +
+    '                Yth. <strong>Kepala Madrasah dan Panitia PPDB ' + schoolName + '</strong>,<br/>' +
+    '                Seorang calon peserta didik baru telah menyelesaikan pengajuan formulir pendaftaran ke madrasah Anda:' +
     '              </p>' +
-    '              <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px;margin-bottom:20px;">' +
-    '                <table width="100%" cellpadding="6" cellspacing="0" border="0" style="font-size:13px;line-height:1.6;">' +
-    '                  <tr><td width="38%" style="color:#64748b;font-weight:600;">No. Pendaftaran</td><td width="62%" style="font-weight:800;font-size:14px;letter-spacing:0.5px;color:#047857;">' + regNum + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Nama Calon Siswa</td><td style="color:#0f172a;font-weight:700;border-top:1px dashed #e2e8f0;">' + studentName + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Jalur Pendaftaran</td><td style="color:#0f172a;font-weight:700;border-top:1px dashed #e2e8f0;"><span style="background-color:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:6px;font-size:12px;">' + pathwayName + '</span></td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">NIK / NISN</td><td style="color:#0f172a;border-top:1px dashed #e2e8f0;">' + nik + ' / ' + nisn + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Asal Madrasah/Sekolah</td><td style="color:#0f172a;border-top:1px dashed #e2e8f0;">' + schoolOrigin + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Orang Tua / Wali</td><td style="color:#0f172a;border-top:1px dashed #e2e8f0;">' + parentName + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">No. Kontak / WA</td><td style="color:#0f172a;border-top:1px dashed #e2e8f0;">' + studentPhone + '</td></tr>' +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Email Pendaftar</td><td style="color:#047857;font-weight:700;border-top:1px dashed #e2e8f0;">' + (studentEmail || "-") + '</td></tr>' +
-    (distanceKm ? ('<tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Jarak Domisili</td><td style="color:#0f172a;font-weight:600;border-top:1px dashed #e2e8f0;">' + distanceKm + ' km</td></tr>') : '') +
-    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px dashed #e2e8f0;">Waktu Submit</td><td style="color:#64748b;border-top:1px dashed #e2e8f0;">' + submissionDate + '</td></tr>' +
+    '              <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 18px;margin-bottom:18px;">' +
+    '                <table role="presentation" width="100%" cellpadding="6" cellspacing="0" border="0" style="font-size:13px;line-height:1.6;">' +
+    '                  <tr><td width="38%" style="color:#64748b;font-weight:600;">No. Pendaftaran</td><td width="62%" style="font-weight:700;font-size:13px;color:#065f46;font-family:monospace;">' + regNum + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Nama Calon Siswa</td><td style="color:#0f172a;font-weight:700;border-top:1px solid #e2e8f0;">' + studentName + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Jalur Pendaftaran</td><td style="color:#0f172a;font-weight:600;border-top:1px solid #e2e8f0;">' + pathwayName + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">NIK / NISN</td><td style="color:#0f172a;border-top:1px solid #e2e8f0;">' + nik + ' / ' + nisn + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Asal Madrasah/Sekolah</td><td style="color:#0f172a;border-top:1px solid #e2e8f0;">' + schoolOrigin + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Orang Tua / Wali</td><td style="color:#0f172a;border-top:1px solid #e2e8f0;">' + parentName + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">No. Kontak / WA</td><td style="color:#0f172a;border-top:1px solid #e2e8f0;">' + studentPhone + '</td></tr>' +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Email Pendaftar</td><td style="color:#065f46;font-weight:600;border-top:1px solid #e2e8f0;">' + (studentEmail || "-") + '</td></tr>' +
+    (distanceKm ? ('<tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Jarak Domisili</td><td style="color:#0f172a;font-weight:600;border-top:1px solid #e2e8f0;">' + distanceKm + ' km</td></tr>') : '') +
+    '                  <tr><td style="color:#64748b;font-weight:600;border-top:1px solid #e2e8f0;">Waktu Submit</td><td style="color:#64748b;border-top:1px solid #e2e8f0;">' + submissionDate + '</td></tr>' +
     '                </table>' +
     '              </div>' +
-    '              <div style="background-color:#ecfdf5;border:1px solid #10b981;border-radius:10px;padding:14px 16px;margin-bottom:20px;">' +
-    '                <table width="100%" cellpadding="0" cellspacing="0" border="0">' +
-    '                  <tr>' +
-    '                    <td width="28" valign="top" style="font-size:18px;line-height:1;">✉️</td>' +
-    '                    <td style="font-size:13px;line-height:1.5;color:#065f46;">' +
-    '                      <strong>Fitur Balas Langsung (Direct Reply):</strong><br/>' +
-    '                      Anda dapat langsung menekan tombol <strong>Balas (Reply)</strong> pada aplikasi email Anda (Gmail/Outlook/Yahoo/dsb.) untuk mengirim pesan balasan resmi langsung ke alamat email pendaftar: <strong>' + (studentEmail || 'pendaftar') + '</strong>.' +
-    '                    </td>' +
-    '                  </tr>' +
-    '                </table>' +
+    '              <div style="background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;line-height:1.5;color:#14532d;">' +
+    '                <strong>Balas Langsung ke Pendaftar:</strong> Anda dapat menekan tombol <strong>Balas (Reply)</strong> pada email ini untuk menghubungi pendaftar di <strong>' + (studentEmail || 'alamat email pendaftar') + '</strong>.' +
     '              </div>' +
     '              <p style="margin:0;font-size:13px;color:#475569;line-height:1.6;">' +
-    '                Harap segera membuka Dashboard Operator Madrasah SIPMA untuk memverifikasi keabsahan dokumen dan data pendaftar ini.' +
+    '                Silakan buka Dashboard Operator Madrasah untuk memverifikasi kelengkapan dokumen pendaftar ini.' +
     '              </p>' +
     '            </td>' +
     '          </tr>' +
     '          <tr>' +
-    '            <td style="background-color:#f8fafc;padding:18px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5;text-align:center;">' +
-    '              <p style="margin:0 0 4px 0;font-weight:700;color:#334155;">' + appName + ' • Penerimaan Murid Baru Madrasah</p>' +
-    '              <p style="margin:0;color:#94a3b8;font-size:11px;">Notifikasi dikirimkan ke email resmi madrasah: ' + targetSchoolEmail + '</p>' +
+    '            <td style="background-color:#f8fafc;padding:16px 26px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;line-height:1.5;text-align:center;">' +
+    '              <p style="margin:0 0 4px 0;font-weight:700;color:#334155;">' + appName + ' &middot; Penerimaan Murid Baru Madrasah</p>' +
+    '              <p style="margin:0;color:#64748b;">Dikirim ke email resmi madrasah: ' + targetSchoolEmail + '</p>' +
     '            </td>' +
     '          </tr>' +
     '        </table>' +
@@ -3436,37 +3509,76 @@ function handleSaveAnnouncement(data, spreadsheetId) {
 }
 
 /**
- * 14. RESET PASSWORD PENGGUNA
+ * 14. RESET PASSWORD PENGGUNA (OTOMATIS SIMPAN KE SPREADSHEET USERS SHEET)
  */
 function handleResetPassword(data, spreadsheetId) {
   if (!data) return { success: false, message: "Data reset password kosong" };
-  var userId = data.user_id || "";
-  var email = (data.email || "").toLowerCase().trim();
-  var regNum = data.registration_number || "";
-  var newPassword = data.new_password || "123456";
-
-  var ss = SpreadsheetApp.openById(spreadsheetId || SPREADSHEET_ID);
-  ensureAllSheetsExist(ss);
-  var userSheet = ss.getSheetByName(SHEETS.USERS);
-  if (!userSheet || userSheet.getLastRow() <= 1) {
-    return { success: false, message: "Sheet Users kosong atau tidak ditemukan" };
+  var userId = String(data.user_id || "").trim();
+  var email = String(data.email || "").toLowerCase().trim();
+  var regNum = String(data.registration_number || "").trim();
+  var newPassword = String(data.new_password || "").trim();
+  if (!newPassword) {
+    newPassword = "sipma-" + Utilities.getUuid().replace(/-/g, "").substring(0, 6);
   }
 
+  var ss = getOrOpenSpreadsheet(spreadsheetId || SPREADSHEET_ID);
+  ensureAllSheetsExist(ss);
+  var userSheet = ss.getSheetByName(SHEETS.USERS);
+  if (!userSheet) {
+    return { success: false, message: "Sheet Users tidak ditemukan" };
+  }
+
+  var nowIso = new Date().toISOString();
   var rows = userSheet.getDataRange().getValues();
   for (var r = 1; r < rows.length; r++) {
-    var rowUserId = String(rows[r][0]).trim();
-    var rowReg = String(rows[r][1]).trim();
-    var rowEmail = String(rows[r][3]).toLowerCase().trim();
+    var rowUserId = String(rows[r][0] || "").trim();
+    var rowReg = String(rows[r][1] || "").trim();
+    var rowEmail = String(rows[r][3] || "").toLowerCase().trim();
 
-    if ((userId && rowUserId === userId) || (email && rowEmail === email) || (regNum && rowReg === regNum)) {
+    if (
+      (userId && rowUserId.toLowerCase() === userId.toLowerCase()) ||
+      (email && rowEmail === email) ||
+      (regNum && rowReg.toLowerCase() === regNum.toLowerCase())
+    ) {
       userSheet.getRange(r + 1, 8).setValue(newPassword); // password_hash (column 8)
-      userSheet.getRange(r + 1, 14).setValue(new Date().toISOString()); // updated_at (column 14)
+      userSheet.getRange(r + 1, 14).setValue(nowIso); // updated_at (column 14)
+      SpreadsheetApp.flush();
       return {
         success: true,
-        message: "Password untuk " + (rows[r][2] || email) + " berhasil direset.",
+        spreadsheet_saved: true,
+        message: "Password untuk " + (rows[r][2] || email || userId) + " berhasil direset dan disimpan di Spreadsheet.",
         new_password: newPassword
       };
     }
+  }
+
+  // Jika baris pengguna belum tercatat di sheet Users, tambahkan baris baru secara otomatis
+  if (email || userId || regNum) {
+    var finalUserId = userId || ("USR-" + new Date().getTime());
+    var finalName = String(data.name || email || regNum || "Pengguna Portal").trim();
+    userSheet.appendRow([
+      finalUserId,
+      regNum,
+      finalName,
+      email,
+      formatPhoneForSheetGAS(data.phone || ""),
+      String(data.nip || ""),
+      String(data.position || ""),
+      newPassword,
+      String(data.role || "calon_murid"),
+      String(data.school_id || ""),
+      String(data.status || "active"),
+      "",
+      nowIso,
+      nowIso
+    ]);
+    SpreadsheetApp.flush();
+    return {
+      success: true,
+      spreadsheet_saved: true,
+      message: "Akun baru ditambahkan & kata sandi berhasil disimpan di Spreadsheet.",
+      new_password: newPassword
+    };
   }
 
   return { success: false, message: "Akun pengguna tidak ditemukan di database." };
@@ -3730,10 +3842,16 @@ function getSchoolInfoById(ss, schoolId, regNumber) {
   }
 
   if (!schoolInfo.school_email) {
-    schoolInfo.school_email = "mi02jatibarang.brebes@gmail.com";
-  }
-  if (!schoolInfo.school_phone) {
-    schoolInfo.school_phone = "08988857555";
+    var uSheetFallback = ss.getSheetByName(SHEETS.USERS);
+    if (uSheetFallback && uSheetFallback.getLastRow() > 1) {
+      var uRowsFallback = uSheetFallback.getDataRange().getValues();
+      for (var uf = 1; uf < uRowsFallback.length; uf++) {
+        if (String(uRowsFallback[uf][8]).trim() === "admin_pusat" && String(uRowsFallback[uf][3]).indexOf("@") > -1) {
+          schoolInfo.school_email = String(uRowsFallback[uf][3]).trim();
+          break;
+        }
+      }
+    }
   }
 
   return schoolInfo;

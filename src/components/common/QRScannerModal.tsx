@@ -251,16 +251,16 @@ export const QRScannerModal: React.FC<Props> = ({
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-auto">
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-800 to-teal-800 text-white p-5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 madrasah-pattern-dark border-b-2 border-amber-400/55 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-2xl bg-white/15 border border-amber-300/35 flex items-center justify-center text-amber-300">
               <Scan className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-base leading-tight">
                 Pindai QR Bukti Pendaftaran
               </h3>
-              <p className="text-xs text-emerald-200 mt-0.5">
+              <p className="text-xs text-emerald-100/90 mt-0.5">
                 Verifikasi otomatis berkas calon murid SIPMA
               </p>
             </div>

@@ -22,6 +22,7 @@ import {
 import { storageService } from './services/storageService';
 import { Navbar } from './components/layout/Navbar';
 import { LandingPage } from './components/landing/LandingPage';
+import { SchoolDetailPage } from './components/landing/SchoolDetailPage';
 import { LoginPage } from './components/auth/LoginPage';
 import { RegisterPage } from './components/auth/RegisterPage';
 import { StudentDashboard } from './components/student/StudentDashboard';
@@ -44,6 +45,7 @@ import { useFeedback } from './context/FeedbackContext';
 import { SidebarMenu, SidebarStats } from './components/layout/SidebarMenu';
 import {
   AppRoute,
+  ViewMode,
   CentralTab,
   SchoolTab,
   StudentTab,
@@ -51,8 +53,6 @@ import {
   hashToRoute,
   navigateToRoute,
 } from './utils/router';
-
-type ViewMode = 'landing' | 'login' | 'register' | 'app' | 'print_preview';
 
 export default function App() {
   const { showAlert, showToast, showLoading, hideLoading } = useFeedback();
@@ -739,7 +739,7 @@ export default function App() {
   }, [schools.length, applications, documents, auditLogs.length, currentSchool?.school_id, currentUser?.school_id]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/25 to-teal-50/30 flex flex-col font-sans selection:bg-emerald-600 selection:text-white text-slate-800">
+    <div className="min-h-screen madrasah-bg-canvas flex flex-col font-sans selection:bg-emerald-700 selection:text-white text-slate-900">
       {/* App Splash Screen on initial boot / sync */}
       {isAppInitialLoading && (
         <AppSplashScreen settings={settings} />
@@ -756,8 +756,8 @@ export default function App() {
         />
       )}
 
-      {/* Navbar on app/auth pages (LandingPage has its own dedicated navigation header) */}
-      {viewMode !== 'print_preview' && viewMode !== 'landing' && (
+      {/* Navbar on app/auth pages (LandingPage and SchoolDetailPage have dedicated navigation headers) */}
+      {viewMode !== 'print_preview' && viewMode !== 'landing' && viewMode !== 'school_detail' && (
         <Navbar
           currentUser={currentUser}
           currentSchool={currentSchool}
@@ -788,8 +788,48 @@ export default function App() {
             onNavigateToLogin={() => updateViewMode('login')}
             onNavigateToRegister={() => updateViewMode('register')}
             onCheckStatus={handleCheckStatus}
+            onSelectSchool={(school) => {
+              navigate({ viewMode: 'school_detail', schoolDetailId: school.school_id });
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
           />
         )}
+
+        {/* ================= 1b. SCHOOL DETAIL PAGE ================= */}
+        {viewMode === 'school_detail' && (() => {
+          const selectedSchool =
+            schools.find((s) => s.school_id === currentRoute.schoolDetailId) || schools[0];
+          if (!selectedSchool) {
+            return (
+              <LandingPage
+                schools={schools}
+                announcements={announcements}
+                settings={settings}
+                onNavigateToLogin={() => updateViewMode('login')}
+                onNavigateToRegister={() => updateViewMode('register')}
+                onCheckStatus={handleCheckStatus}
+                onSelectSchool={(school) => {
+                  navigate({ viewMode: 'school_detail', schoolDetailId: school.school_id });
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+              />
+            );
+          }
+          return (
+            <SchoolDetailPage
+              school={selectedSchool}
+              announcements={announcements}
+              settings={settings}
+              onBack={() => updateViewMode('landing')}
+              onNavigateToLogin={() => updateViewMode('login')}
+              onNavigateToRegister={() => updateViewMode('register')}
+            />
+          );
+        })()}
 
         {/* ================= 2. LOGIN PAGE ================= */}
         {viewMode === 'login' && (
@@ -815,7 +855,7 @@ export default function App() {
 
         {/* ================= 4. AUTHENTICATED APP PORTAL ================= */}
         {viewMode === 'app' && currentUser && (
-          <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50/60 relative w-full overflow-x-hidden">
+          <div className="flex min-h-[calc(100vh-4rem)] madrasah-bg-canvas relative w-full overflow-x-hidden">
             {/* Left Collapsible Toggle Sidebar for all accounts */}
             <SidebarMenu
               isOpen={isSidebarOpen}

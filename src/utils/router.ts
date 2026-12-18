@@ -4,7 +4,7 @@
  * and robust last-opened page persistence across reloads.
  */
 
-export type ViewMode = 'landing' | 'login' | 'register' | 'app' | 'print_preview';
+export type ViewMode = 'landing' | 'login' | 'register' | 'app' | 'print_preview' | 'school_detail';
 
 export type CentralTab =
   | 'overview'
@@ -27,6 +27,7 @@ export interface AppRoute {
   studentTab?: StudentTab;
   printRegNumber?: string | null;
   verifyRegNumber?: string | null;
+  schoolDetailId?: string | null;
 }
 
 const STORAGE_KEY = 'sipma_active_route';
@@ -46,6 +47,10 @@ export function routeToHash(route: AppRoute): string {
       return '#/login';
     case 'register':
       return '#/register';
+    case 'school_detail':
+      return route.schoolDetailId
+        ? `#/madrasah?id=${encodeURIComponent(route.schoolDetailId)}`
+        : '#/landing';
     case 'print_preview':
       return route.printRegNumber
         ? `#/print?reg=${encodeURIComponent(route.printRegNumber)}`
@@ -96,6 +101,19 @@ export function hashToRoute(hashStr: string, userRole?: string): AppRoute {
   }
   if (pathPart === 'register' || pathPart === 'daftar') {
     return { viewMode: 'register' };
+  }
+
+  // 2b. Madrasah Detail Page
+  if (pathPart === 'madrasah' || pathPart.startsWith('madrasah/')) {
+    const idFromPath = pathPart.startsWith('madrasah/') ? decodeURIComponent(pathPart.replace('madrasah/', '')) : null;
+    const id = params.get('id') || idFromPath || localStorage.getItem('sipma_school_detail_id') || null;
+    if (id) {
+      return {
+        viewMode: 'school_detail',
+        schoolDetailId: id,
+      };
+    }
+    return { viewMode: 'landing' };
   }
 
   // 3. Print
@@ -226,6 +244,9 @@ export function saveRoute(route: AppRoute): void {
     localStorage.setItem(VIEW_MODE_KEY, route.viewMode);
     if (route.printRegNumber) {
       localStorage.setItem('sipma_print_reg', route.printRegNumber);
+    }
+    if (route.schoolDetailId) {
+      localStorage.setItem('sipma_school_detail_id', route.schoolDetailId);
     }
   } catch (e) {
     console.error('Failed to save route to storage', e);
