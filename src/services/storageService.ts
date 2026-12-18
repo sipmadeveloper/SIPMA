@@ -5358,10 +5358,7 @@ class StorageService {
     new_password?: string;
   }): Promise<{ success: boolean; message: string; sender_name?: string; sender_email?: string; recipient?: string; gas_sent?: boolean }> {
     const settings = this.getSettings();
-    const portalUrl =
-      typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('localhost')
-        ? window.location.origin
-        : '';
+    const portalUrl = 'https://sipma-app.vercel.app';
     const requestPayload = {
       ...params,
       notify_school: params.notify_school !== false,
@@ -5519,10 +5516,7 @@ class StorageService {
       const schoolName = recipientInfo.schoolName || school?.school_name || 'Madrasah';
       const schoolEmail = recipientInfo.schoolEmail || school?.contact_email || '';
 
-      const portalUrl =
-        typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('localhost')
-          ? window.location.origin
-          : '';
+      const portalUrl = 'https://sipma-app.vercel.app';
       const payload = {
         registration_number: registrationNumber,
         student_name: student?.name || recipientInfo.studentName || 'Calon Murid',
@@ -6435,6 +6429,8 @@ class StorageService {
     const cleanEmail = (targetEmail || '').trim();
     const targetGasUrl = (gasWebAppUrl ?? settings.gas_web_app_url ?? '').trim();
     const targetSsId = (spreadsheetId ?? settings.spreadsheet_id ?? '').trim();
+    const appName = settings.app_name || 'SIPMA';
+    const recipient = recipientName || 'Administrator Pusat PPDB';
 
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return {
@@ -6444,33 +6440,108 @@ class StorageService {
       };
     }
 
+    let serverHttpStatus: number | null = null;
+    let serverErrMsg = '';
+
     try {
       const res = await fetch('/api/notifications/test-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: cleanEmail,
-          recipient_name: recipientName || 'Administrator Pusat PPDB',
+          recipient_name: recipient,
           gas_web_app_url: targetGasUrl,
           spreadsheet_id: targetSsId,
         }),
       });
+      serverHttpStatus = res.status;
       const parsed = await safeParseJsonResponse(res);
-      if (parsed.isJson && parsed.data) {
+      if (parsed.isJson && parsed.data && typeof parsed.data.success === 'boolean') {
         return parsed.data;
       }
-      return {
-        success: false,
-        gas_sent: false,
-        message: 'Server gagal memproses pengujian email otomatis.',
-      };
+      serverErrMsg = parsed.isHtml
+        ? `Endpoint server mengembalikan halaman HTML (HTTP ${res.status}).`
+        : `Respons server tidak valid (HTTP ${res.status}).`;
     } catch (err: any) {
-      return {
-        success: false,
-        gas_sent: false,
-        message: err?.message || 'Koneksi ke server gagal saat menguji pengiriman email.',
-      };
+      serverErrMsg = err?.message || 'Endpoint server tidak dapat dijangkau.';
     }
+
+    // Direct browser GAS fallback if /api/notifications/test-email failed or returned non-JSON (e.g. proxy/static host)
+    if (targetGasUrl && targetGasUrl.startsWith('http')) {
+      try {
+        const portalUrl = 'https://sipma-app.vercel.app';
+        const directRes = await fetch(targetGasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'testEmail',
+            spreadsheet_id: targetSsId,
+            data: {
+              email: cleanEmail,
+              student_name: recipient,
+              registration_number: 'TES-EMAIL-PUSAT',
+              school_name: `Panitia Pusat ${appName}`,
+              event_type: 'test_email',
+              new_status: 'connected',
+              notify_school: false,
+              title: `Tes Koneksi Email Otomatis ${appName}`,
+              notes:
+                'Pengujian pesan email otomatis dari panel Konfigurasi Admin Pusat berhasil terhubung dengan layanan Google Apps Script Mailer.',
+              app_name: appName,
+              app_logo_url: settings.app_logo && settings.app_logo.startsWith('https://') ? settings.app_logo : '',
+              portal_url: portalUrl,
+            },
+          }),
+          redirect: 'follow',
+        });
+
+        const directParsed = await safeParseJsonResponse(directRes);
+        if (directParsed.isJson && directParsed.data) {
+          const ok = Boolean(directParsed.data.success);
+          const rawMsg = String(directParsed.data.message || '');
+          const isMailPermError =
+            rawMsg.includes('script.send_mail') ||
+            rawMsg.includes('MailApp.sendEmail') ||
+            rawMsg.includes('GmailApp.sendEmail');
+          return {
+            success: ok,
+            gas_sent: ok,
+            recipient: cleanEmail,
+            message: ok
+              ? rawMsg || `Email uji coba berhasil dikirim ke ${cleanEmail}. Pesan otomatis sudah terhubung!`
+              : isMailPermError
+              ? `Izin kirim email (MailApp) di Google Apps Script belum disetujui pada deployment Web App aktif. Detail teknis: ${rawMsg}`
+              : rawMsg || 'Gagal mengirim email uji coba melalui Google Apps Script.',
+          };
+        }
+
+        if (directParsed.isHtml) {
+          return {
+            success: false,
+            gas_sent: false,
+            recipient: cleanEmail,
+            message:
+              'Google Apps Script mengembalikan halaman otorisasi HTML. Pastikan Web App di-deploy ulang dengan opsi "Who has access: Anyone".',
+          };
+        }
+      } catch (gasErr: any) {
+        return {
+          success: false,
+          gas_sent: false,
+          recipient: cleanEmail,
+          message: `Gagal menghubungi Google Apps Script langsung maupun server (${serverErrMsg || gasErr?.message || 'Network error'}).`,
+        };
+      }
+    }
+
+    return {
+      success: false,
+      gas_sent: false,
+      recipient: cleanEmail,
+      message:
+        serverErrMsg ||
+        `Server gagal memproses pengujian email otomatis${serverHttpStatus ? ` (HTTP ${serverHttpStatus})` : ''}.`,
+    };
   }
 
   // ================= LOCK & SECURITY ENGINE =================

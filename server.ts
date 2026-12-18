@@ -295,6 +295,33 @@ function warmUpImageCache() {
 
 warmUpImageCache();
 
+// Background pre-warm for HTTPS/Drive app_logo so every email dispatch embeds CID logo in 0ms without DriveApp/UrlFetch delay
+let cachedLogoSourceUrl = '';
+async function warmUpAppLogoFromRemoteUrl(force = false) {
+  try {
+    const rawLogo = String(serverDb.settings?.app_logo || '').trim();
+    if (!rawLogo || !rawLogo.startsWith('https://')) return;
+    if (!force && cachedLogoSourceUrl === rawLogo && memoryImageCache.has('app_logo')) return;
+    const driveMatch =
+      rawLogo.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+      rawLogo.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    const fetchTarget = driveMatch?.[1]
+      ? `https://lh3.googleusercontent.com/d/${driveMatch[1]}=s256`
+      : rawLogo;
+    const resp = await fetch(fetchTarget, { signal: AbortSignal.timeout(6000), redirect: 'follow' });
+    if (!resp.ok) return;
+    const contentType = resp.headers.get('content-type') || 'image/png';
+    if (!contentType.startsWith('image/')) return;
+    const buf = Buffer.from(await resp.arrayBuffer());
+    if (buf.length > 0 && buf.length <= 200000) {
+      setMemoryImageCache('app_logo', { buffer: buf, contentType, etag: '"app_logo"' });
+      cachedLogoSourceUrl = rawLogo;
+    }
+  } catch {}
+}
+
+warmUpAppLogoFromRemoteUrl(true).catch(() => {});
+
 // Active Server-Sent Events (SSE) clients for instant real-time synchronization (< 50ms)
 const sseClients: Response[] = [];
 const MAX_SSE_CLIENTS = 1200;
@@ -1261,6 +1288,7 @@ app.post('/api/settings', async (req: Request, res: Response) => {
       // Prevent immediate background GAS pull from reverting newly edited settings
       lastGasPullTimestamp = Date.now();
       persistServerDb();
+      warmUpAppLogoFromRemoteUrl(true).catch(() => {});
 
       // Forward new settings to GAS asynchronously
       forwardSyncAllToGas().catch(() => {});
@@ -3278,17 +3306,10 @@ function resolveEmailAppLogo(explicitLogoUrl?: string): {
   return { appLogoUrl, appLogoDriveId, appLogoBase64, appLogoMime };
 }
 
-function resolvePortalOrigin(req: Request): string {
-  const envUrl = String(process.env.APP_URL || '').trim();
-  if (envUrl && envUrl.startsWith('http') && !envUrl.includes('localhost')) {
-    return envUrl.replace(/\/+$/, '');
-  }
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
-  if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
-    return `${proto}://${host}`;
-  }
-  return '';
+const OFFICIAL_PORTAL_URL = 'https://sipma-app.vercel.app';
+
+function resolvePortalOrigin(_req?: Request): string {
+  return OFFICIAL_PORTAL_URL;
 }
 
 function resolveTargetSchoolContact(
@@ -3467,6 +3488,7 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(emailPayload),
+          signal: AbortSignal.timeout(15000),
           redirect: 'follow',
         });
         const parsed = await parseGasJsonResponse(gasRes);
@@ -3579,6 +3601,7 @@ app.post('/api/notifications/test-email', async (req: Request, res: Response) =>
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(gasPayload),
+      signal: AbortSignal.timeout(20000),
       redirect: 'follow',
     });
 
@@ -3619,7 +3642,7 @@ app.post('/api/notifications/test-email', async (req: Request, res: Response) =>
     persistServerDb();
 
     if (!gasSuccess) {
-      return res.status(502).json({
+      return res.status(200).json({
         success: false,
         gas_sent: false,
         recipient: targetEmail,
@@ -3634,7 +3657,7 @@ app.post('/api/notifications/test-email', async (req: Request, res: Response) =>
       message: detailMsg || `Email uji coba berhasil dikirim ke ${targetEmail}. Pesan otomatis sudah terhubung!`,
     });
   } catch (err: any) {
-    return res.status(502).json({
+    return res.status(200).json({
       success: false,
       gas_sent: false,
       message: `Gagal menghubungi layanan email Google Apps Script: ${err?.message || 'Koneksi timeout / error'}`,
@@ -3725,6 +3748,7 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000),
           redirect: 'follow',
         });
         const parsed = await parseGasJsonResponse(gasRes);
@@ -4609,9 +4633,27 @@ app.post('/api/data/forgot-password', async (req: Request, res: Response) => {
     let emailSent = false;
     let emailDetailMsg = '';
 
-    // 1. Save immediately to Google Spreadsheet (Users sheet)
+    // Execute Spreadsheet password save AND Reset Password Email dispatch concurrently for maximum speed
     if (isSafeGasUrl(gasUrl)) {
-      try {
+      const matchingApp = targetUser.registration_number && Array.isArray(serverDb.applications)
+        ? serverDb.applications.find((a: any) => a.registration_number === targetUser.registration_number)
+        : null;
+      const effectiveSchoolId = targetUser.school_id || matchingApp?.school_id || '';
+      const {
+        targetSchool,
+        finalSchoolName,
+        finalSchoolEmail,
+        finalSchoolPhone,
+        finalSchoolAddress,
+      } = resolveTargetSchoolContact(
+        effectiveSchoolId,
+        effectiveRole === 'admin_pusat' ? 'Panitia Pusat PPDB Madrasah' : ''
+      );
+
+      const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
+      const portalUrl = resolvePortalOrigin(req);
+
+      const savePasswordPromise = (async () => {
         const gasResetRes = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4632,36 +4674,14 @@ app.post('/api/data/forgot-password', async (req: Request, res: Response) => {
               new_password: generatedPass,
             },
           }),
+          signal: AbortSignal.timeout(15000),
           redirect: 'follow',
         });
         const parsedReset = await parseGasJsonResponse(gasResetRes);
-        if (parsedReset.isJson && parsedReset.data?.success) {
-          spreadsheetSaved = true;
-        }
-      } catch (gasErr: any) {
-        console.warn('GAS forgot-password resetPassword warning:', gasErr?.message);
-      }
+        return Boolean(parsedReset.isJson && parsedReset.data?.success);
+      })();
 
-      // 2. Send Reset Password Email containing the new password to the target account's email
-      const matchingApp = targetUser.registration_number && Array.isArray(serverDb.applications)
-        ? serverDb.applications.find((a: any) => a.registration_number === targetUser.registration_number)
-        : null;
-      const effectiveSchoolId = targetUser.school_id || matchingApp?.school_id || '';
-      const {
-        targetSchool,
-        finalSchoolName,
-        finalSchoolEmail,
-        finalSchoolPhone,
-        finalSchoolAddress,
-      } = resolveTargetSchoolContact(
-        effectiveSchoolId,
-        effectiveRole === 'admin_pusat' ? 'Panitia Pusat PPDB Madrasah' : ''
-      );
-
-      const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
-      const portalUrl = resolvePortalOrigin(req);
-
-      try {
+      const sendMailPromise = (async () => {
         const gasMailRes = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4691,18 +4711,28 @@ app.post('/api/data/forgot-password', async (req: Request, res: Response) => {
               portal_url: portalUrl,
             },
           }),
+          signal: AbortSignal.timeout(15000),
           redirect: 'follow',
         });
         const parsedMail = await parseGasJsonResponse(gasMailRes);
         if (parsedMail.isJson && parsedMail.data?.success) {
-          emailSent = true;
-          emailDetailMsg = parsedMail.data.message || 'Email reset password terkirim via GAS.';
-        } else {
-          emailDetailMsg = parsedMail.data?.message || 'GAS email belum merespons sukses.';
+          return { sent: true, message: parsedMail.data.message || 'Email reset password terkirim via GAS.' };
         }
-      } catch (mailErr: any) {
-        console.warn('GAS forgot-password email warning:', mailErr?.message);
-        emailDetailMsg = mailErr?.message || 'Koneksi GAS email gagal.';
+        return { sent: false, message: parsedMail.data?.message || 'GAS email belum merespons sukses.' };
+      })();
+
+      const [resetResult, mailResult] = await Promise.allSettled([savePasswordPromise, sendMailPromise]);
+      if (resetResult.status === 'fulfilled') {
+        spreadsheetSaved = resetResult.value;
+      } else {
+        console.warn('GAS forgot-password resetPassword warning:', resetResult.reason?.message);
+      }
+      if (mailResult.status === 'fulfilled') {
+        emailSent = mailResult.value.sent;
+        emailDetailMsg = mailResult.value.message;
+      } else {
+        console.warn('GAS forgot-password email warning:', mailResult.reason?.message);
+        emailDetailMsg = mailResult.reason?.message || 'Koneksi GAS email gagal.';
       }
     }
 
@@ -4762,9 +4792,12 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
     }
 
     let spreadsheetSaved = false;
-    // Direct GAS trigger for sheet Users update
+    // Execute Spreadsheet password save and email notification concurrently for instant delivery
     if (isSafeGasUrl(gasUrl)) {
-      try {
+      const targetEmail = String(email || matchedUser?.email || '').trim();
+      const shouldSendEmail = Boolean(send_email && targetEmail.includes('@'));
+
+      const saveTask = (async () => {
         const gasRes = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4782,24 +4815,19 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
               new_password: effectivePassword,
             },
           }),
+          signal: AbortSignal.timeout(15000),
           redirect: 'follow',
         });
         const parsed = await parseGasJsonResponse(gasRes);
-        if (parsed.isJson && parsed.data?.success) {
-          spreadsheetSaved = true;
-        }
-      } catch (gasErr) {
-        console.warn('Direct GAS resetPassword warning:', gasErr);
-      }
+        return Boolean(parsed.isJson && parsed.data?.success);
+      })();
 
-      if (send_email && (email || matchedUser?.email)) {
-        const targetEmail = String(email || matchedUser?.email || '').trim();
-        if (targetEmail.includes('@')) {
-          const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
-          const portalUrl = resolvePortalOrigin(req);
-          const { targetSchool, finalSchoolName, finalSchoolEmail, finalSchoolPhone, finalSchoolAddress } =
-            resolveTargetSchoolContact(matchedUser?.school_id || '', '');
-          try {
+      const mailTask = shouldSendEmail
+        ? (async () => {
+            const logoAssets = resolveEmailAppLogo(settings.app_logo || '');
+            const portalUrl = resolvePortalOrigin(req);
+            const { targetSchool, finalSchoolName, finalSchoolEmail, finalSchoolPhone, finalSchoolAddress } =
+              resolveTargetSchoolContact(matchedUser?.school_id || '', '');
             await fetch(gasUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4827,10 +4855,17 @@ app.post('/api/data/reset-password', async (req: Request, res: Response) => {
                   portal_url: portalUrl,
                 },
               }),
+              signal: AbortSignal.timeout(15000),
               redirect: 'follow',
             });
-          } catch {}
-        }
+          })()
+        : Promise.resolve();
+
+      const [saveRes] = await Promise.allSettled([saveTask, mailTask]);
+      if (saveRes.status === 'fulfilled') {
+        spreadsheetSaved = saveRes.value;
+      } else {
+        console.warn('Direct GAS resetPassword warning:', saveRes.reason);
       }
     }
 

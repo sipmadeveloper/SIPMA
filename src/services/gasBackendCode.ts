@@ -2158,7 +2158,6 @@ function resolveAppLogoInlineAsset(data, ss) {
  */
 function handleSendNotificationEmail(data, targetSpreadsheetId) {
   if (!data) return { success: false, message: "Data notifikasi kosong" };
-  var ss = getOrOpenSpreadsheet(targetSpreadsheetId || SPREADSHEET_ID);
 
   var email = (data.email || "").trim();
   var studentName = data.student_name || "Calon Murid";
@@ -2168,10 +2167,17 @@ function handleSendNotificationEmail(data, targetSpreadsheetId) {
   var notes = data.notes || "";
   var pathway = data.pathway || "";
   var appName = data.app_name || "SIPMA PPDB Madrasah";
-  var portalUrl = (data.portal_url && String(data.portal_url).indexOf("https://") === 0) ? String(data.portal_url).trim() : "";
+  var OFFICIAL_PORTAL_URL = "https://sipma-app.vercel.app";
+  var portalUrl = (data.portal_url && String(data.portal_url).indexOf("https://") === 0 && String(data.portal_url).indexOf("localhost") === -1)
+    ? String(data.portal_url).trim()
+    : OFFICIAL_PORTAL_URL;
 
-  // Ambil data sekolah secara mandiri dari database jika belum lengkap
-  var schoolInfo = getSchoolInfoById(ss, data.school_id, regNumber);
+  var hasInlineSchoolInfo = !!(data.school_name && (eventType === "test_email" || eventType === "email_test" || data.school_email));
+  var hasInlineLogo = !!(data.app_logo_base64 && String(data.app_logo_base64).length > 50);
+  var ss = (!hasInlineSchoolInfo || !hasInlineLogo) ? getOrOpenSpreadsheet(targetSpreadsheetId || SPREADSHEET_ID) : null;
+
+  // Ambil data sekolah secara mandiri dari database hanya jika belum lengkap di payload
+  var schoolInfo = hasInlineSchoolInfo ? {} : getSchoolInfoById(ss, data.school_id, regNumber);
   var schoolName = (data.school_name || schoolInfo.school_name || "Madrasah").trim();
   var schoolEmail = (data.school_email || schoolInfo.school_email || "").trim();
   var schoolPhone = (data.school_phone || schoolInfo.school_phone || "").trim();
@@ -2669,7 +2675,10 @@ function buildNotificationEmailHtml(params) {
   var badgeColor = params.badgeColor || "#065f46";
   var headline = params.headline || "";
   var detailHtml = params.detailHtml || "";
-  var portalUrl = (params.portalUrl && String(params.portalUrl).indexOf("https://") === 0) ? escapeHtmlGAS(params.portalUrl) : "";
+  var rawPortalUrl = (params.portalUrl && String(params.portalUrl).indexOf("https://") === 0 && String(params.portalUrl).indexOf("localhost") === -1)
+    ? String(params.portalUrl).trim()
+    : "https://sipma-app.vercel.app";
+  var portalUrl = escapeHtmlGAS(rawPortalUrl);
   var replySubject = encodeURIComponent("Tanggapan Pendaftaran PPDB - " + (params.studentName || "") + " (" + (params.regNumber || "") + ")");
 
   var pathwayLabel = escapeHtmlGAS(pathway ? (pathway === 'zonasi' ? 'Zonasi' : pathway === 'afirmasi' ? 'Afirmasi' : pathway === 'prestasi' ? 'Prestasi' : pathway === 'mutasi' ? 'Perpindahan Orang Tua' : pathway) : '-');
@@ -2678,8 +2687,8 @@ function buildNotificationEmailHtml(params) {
     '<td width="56" valign="middle" style="padding-right:14px;"><img src="' + appLogoUrl + '" alt="' + appName + '" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:10px;background-color:#ffffff;padding:2px;object-fit:contain;" /></td>' :
     '<td width="56" valign="middle" style="padding-right:14px;"><div style="width:48px;height:48px;border-radius:10px;background-color:#047857;border:1px solid #34d399;color:#ffffff;font-size:20px;font-weight:700;text-align:center;line-height:48px;">' + (appName.charAt(0) || 'S') + '</div></td>';
 
-  var portalBtnHtml = portalUrl ?
-    '<a href="' + portalUrl + '" target="_blank" style="display:inline-block;padding:11px 22px;background-color:#065f46;color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;margin-right:8px;">Buka Portal PPDB</a>' : '';
+  var portalBtnHtml =
+    '<a href="' + portalUrl + '" target="_blank" style="display:inline-block;padding:11px 22px;background-color:#065f46;color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;margin-right:8px;">Buka Portal PPDB</a>';
 
   var replyBtnHtml = schoolEmail ?
     '<a href="mailto:' + schoolEmail + '?subject=' + replySubject + '" style="display:inline-block;padding:11px 22px;background-color:#f8fafc;color:#065f46;text-decoration:none;border:1px solid #065f46;border-radius:8px;font-size:13px;font-weight:600;">Balas ke Email Madrasah</a>' : '';

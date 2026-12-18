@@ -783,6 +783,7 @@ export default function App() {
         {viewMode === 'landing' && (
           <LandingPage
             schools={schools}
+            applications={applications}
             announcements={announcements}
             settings={settings}
             onNavigateToLogin={() => updateViewMode('login')}
@@ -805,6 +806,7 @@ export default function App() {
             return (
               <LandingPage
                 schools={schools}
+                applications={applications}
                 announcements={announcements}
                 settings={settings}
                 onNavigateToLogin={() => updateViewMode('login')}
@@ -822,6 +824,7 @@ export default function App() {
           return (
             <SchoolDetailPage
               school={selectedSchool}
+              applications={applications}
               announcements={announcements}
               settings={settings}
               onBack={() => updateViewMode('landing')}

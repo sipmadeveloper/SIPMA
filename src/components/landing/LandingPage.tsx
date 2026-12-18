@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Search,
   Check,
@@ -7,7 +7,7 @@ import {
   Building2,
   MapPin,
 } from 'lucide-react';
-import { School, Announcement, SystemSettings } from '../../types/sipma';
+import { School, Announcement, SystemSettings, Application } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
 
@@ -15,6 +15,7 @@ const HERO_STUDENTS_IMAGE = '/assets/aistudio/Cheerful_Students_at_School_df8aff
 
 interface Props {
   schools: School[];
+  applications?: Application[];
   announcements: Announcement[];
   settings?: SystemSettings | null;
   onNavigateToLogin: () => void;
@@ -25,6 +26,7 @@ interface Props {
 
 export const LandingPage: React.FC<Props> = ({
   schools,
+  applications = [],
   announcements,
   settings,
   onNavigateToLogin,
@@ -35,6 +37,17 @@ export const LandingPage: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState<boolean>(false);
+
+  const acceptedCountBySchool = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const app of applications) {
+      if (!app?.school_id) continue;
+      if (app.selection_status === 'lulus' || app.final_status === 'lulus') {
+        counts[app.school_id] = (counts[app.school_id] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [applications]);
 
   const appName = settings?.app_name || 'SIPMA';
   const appTagline = settings?.app_tagline || 'Sistem Penerimaan Murid Madrasah';
@@ -470,10 +483,14 @@ export const LandingPage: React.FC<Props> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {schools.map((school) => {
                 const totalQuota =
-                  school.quota_zonasi +
-                  school.quota_afirmasi +
-                  (school.quota_prestasi || 0) +
-                  (school.quota_mutasi || 0);
+                  (Number(school.quota_zonasi) || 0) +
+                  (Number(school.quota_afirmasi) || 0) +
+                  (Number(school.quota_prestasi) || 0) +
+                  (Number(school.quota_mutasi) || 0);
+                const acceptedCount = acceptedCountBySchool[school.school_id] || 0;
+                const remainingQuota = Math.max(0, totalQuota - acceptedCount);
+                const isQuotaFull = totalQuota > 0 && remainingQuota === 0;
+                const fillPercent = totalQuota > 0 ? Math.min(100, Math.round((acceptedCount / totalQuota) * 100)) : 0;
 
                 return (
                   <article
@@ -533,17 +550,47 @@ export const LandingPage: React.FC<Props> = ({
                       </div>
                     </div>
 
-                    <div className="border-t border-slate-200 bg-[#FAFBF9] px-5 py-3 space-y-2 text-xs tabular-nums">
-                      <div className="flex items-center justify-between">
+                    <div className="border-t border-slate-200 bg-[#FAFBF9] px-5 py-3 space-y-2.5 text-xs tabular-nums">
+                      <div className="grid grid-cols-3 gap-2 items-center">
                         <div>
-                          <span className="text-slate-600">Radius Zonasi: </span>
-                          <span className="font-semibold text-slate-950">{school.zoning_radius_km} km</span>
+                          <div className="text-[11px] text-slate-500">Radius Zonasi</div>
+                          <div className="font-semibold text-slate-950">{school.zoning_radius_km} km</div>
                         </div>
-                        <div>
-                          <span className="text-slate-600">Daya Tampung: </span>
-                          <span className="font-bold text-[#065f46]">{totalQuota} Murid</span>
+                        <div className="text-center border-x border-slate-200/80 px-1">
+                          <div className="text-[11px] text-slate-500">Daya Tampung</div>
+                          <div className="font-semibold text-slate-950">{totalQuota} Murid</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[11px] text-slate-500">Kuota Kosong</div>
+                          <div
+                            className={`font-bold ${
+                              isQuotaFull
+                                ? 'text-rose-700'
+                                : remainingQuota <= Math.max(3, Math.floor(totalQuota * 0.15)) && totalQuota > 0
+                                ? 'text-amber-700'
+                                : 'text-[#065f46]'
+                            }`}
+                          >
+                            {isQuotaFull ? 'Penuh (0)' : `${remainingQuota} Kursi`}
+                          </div>
                         </div>
                       </div>
+
+                      <div className="space-y-1">
+                        <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              isQuotaFull ? 'bg-rose-600' : 'bg-[#065f46]'
+                            }`}
+                            style={{ width: `${fillPercent}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-slate-600">
+                          <span>Diterima: <strong className="text-slate-900">{acceptedCount}</strong> murid</span>
+                          <span>Tersisa: <strong className={isQuotaFull ? 'text-rose-700' : 'text-[#065f46]'}>{remainingQuota}</strong> kursi kosong</span>
+                        </div>
+                      </div>
+
                       <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[#065f46] font-semibold">
                         <span>Lihat Profil Lengkap &amp; Kontak</span>
                         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />

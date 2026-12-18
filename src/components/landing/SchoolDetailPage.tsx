@@ -17,13 +17,14 @@ import {
   Compass,
   Bell,
 } from 'lucide-react';
-import { School, Announcement, SystemSettings } from '../../types/sipma';
+import { School, Announcement, SystemSettings, Application } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { normalizeIndonesianPhone } from '../../utils/phone';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
 
 interface Props {
   school: School;
+  applications?: Application[];
   announcements: Announcement[];
   settings?: SystemSettings | null;
   onBack: () => void;
@@ -33,6 +34,7 @@ interface Props {
 
 export const SchoolDetailPage: React.FC<Props> = ({
   school,
+  applications = [],
   announcements,
   settings,
   onBack,
@@ -66,6 +68,16 @@ export const SchoolDetailPage: React.FC<Props> = ({
     (Number(school.quota_afirmasi) || 0) +
     (Number(school.quota_prestasi) || 0) +
     (Number(school.quota_mutasi) || 0);
+
+  const acceptedApps = applications.filter(
+    (a) => a.school_id === school.school_id && (a.selection_status === 'lulus' || a.final_status === 'lulus')
+  );
+  const acceptedZonasi = acceptedApps.filter((a) => a.pathway === 'zonasi').length;
+  const acceptedAfirmasi = acceptedApps.filter((a) => a.pathway === 'afirmasi').length;
+  const acceptedPrestasi = acceptedApps.filter((a) => a.pathway === 'prestasi').length;
+  const acceptedMutasi = acceptedApps.filter((a) => a.pathway === 'mutasi').length;
+  const totalAccepted = acceptedApps.length;
+  const remainingTotal = Math.max(0, totalQuota - totalAccepted);
 
   const radiusKm = Number(school.zoning_radius_km || school.radius_zonasi_km || 1) || 1;
   const hasValidCoords =
@@ -103,24 +115,32 @@ export const SchoolDetailPage: React.FC<Props> = ({
       label: 'Jalur Zonasi',
       desc: 'Prioritas jarak domisili terdekat dalam radius',
       quota: Number(school.quota_zonasi) || 0,
+      accepted: acceptedZonasi,
+      remaining: Math.max(0, (Number(school.quota_zonasi) || 0) - acceptedZonasi),
       pct: school.quota_percentage_zonasi,
     },
     {
       label: 'Jalur Afirmasi',
       desc: 'Keluarga prasejahtera & penyandang disabilitas',
       quota: Number(school.quota_afirmasi) || 0,
+      accepted: acceptedAfirmasi,
+      remaining: Math.max(0, (Number(school.quota_afirmasi) || 0) - acceptedAfirmasi),
       pct: school.quota_percentage_afirmasi,
     },
     {
       label: 'Jalur Prestasi',
       desc: 'Akademik, non-akademik & Tahfidz Al-Qur\'an',
       quota: Number(school.quota_prestasi) || 0,
+      accepted: acceptedPrestasi,
+      remaining: Math.max(0, (Number(school.quota_prestasi) || 0) - acceptedPrestasi),
       pct: school.quota_percentage_prestasi,
     },
     {
       label: 'Jalur Mutasi Orang Tua',
       desc: 'Perpindahan tugas orang tua & putra-putri guru',
       quota: Number(school.quota_mutasi) || 0,
+      accepted: acceptedMutasi,
+      remaining: Math.max(0, (Number(school.quota_mutasi) || 0) - acceptedMutasi),
       pct: school.quota_percentage_mutasi,
     },
   ];
@@ -342,9 +362,19 @@ export const SchoolDetailPage: React.FC<Props> = ({
                       Daya Tampung &amp; Rincian Kuota Jalur
                     </h2>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065f46] tabular-nums">
-                    <Users className="w-4 h-4" />
-                    <span>Total {totalQuota} Murid</span>
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 text-slate-800">
+                      <Users className="w-4 h-4 text-[#065f46]" />
+                      Daya Tampung: {totalQuota} Murid
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">|</span>
+                    <span className="text-slate-600 font-semibold">
+                      Diterima: {totalAccepted}
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">|</span>
+                    <span className={totalQuota > 0 && remainingTotal === 0 ? 'text-rose-700' : 'text-[#065f46]'}>
+                      Kuota Kosong: {remainingTotal} Kursi
+                    </span>
                   </div>
                 </div>
 
@@ -356,14 +386,17 @@ export const SchoolDetailPage: React.FC<Props> = ({
                         <div className="text-xs text-slate-500 mt-0.5">{row.desc}</div>
                       </div>
                       <div className="text-right shrink-0 tabular-nums">
-                        <div className="font-display font-bold text-sm text-[#065f46]">{row.quota} Murid</div>
-                        {row.pct ? (
-                          <div className="text-[11px] font-mono text-slate-500">{row.pct}% kuota</div>
-                        ) : totalQuota > 0 ? (
-                          <div className="text-[11px] font-mono text-slate-500">
-                            {Math.round((row.quota / totalQuota) * 100)}% kuota
-                          </div>
-                        ) : null}
+                        <div className="font-display font-bold text-sm text-[#065f46]">
+                          Sisa {row.remaining} <span className="font-normal text-xs text-slate-500">/ {row.quota} Kursi</span>
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {row.accepted} diterima
+                          {row.pct
+                            ? ` · ${row.pct}%`
+                            : totalQuota > 0
+                            ? ` · ${Math.round((row.quota / totalQuota) * 100)}%`
+                            : ''}
+                        </div>
                       </div>
                     </div>
                   ))}
