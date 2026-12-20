@@ -88,34 +88,58 @@ code,
   background-color: #065f46;
 }
 
-/* Frameless top hero photo: crisp full-width edges, thin emerald color fade strictly along bottom 16% */
+/* Frameless hero photo layer stack: sharp upper photo over blurred/desaturated bottom edge, melting transparently into the #053b2e background behind it */
 .hero-photo-mask-top {
   -webkit-mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 84%,
-    rgba(0, 0, 0, 0.78) 91%,
-    rgba(0, 0, 0, 0.32) 96%,
-    transparent 100%
+    #000 82%,
+    rgba(0, 0, 0, 0.8) 87%,
+    rgba(0, 0, 0, 0.42) 92%,
+    rgba(0, 0, 0, 0.12) 96.5%,
+    rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 84%,
-    rgba(0, 0, 0, 0.78) 91%,
-    rgba(0, 0, 0, 0.32) 96%,
-    transparent 100%
+    #000 82%,
+    rgba(0, 0, 0, 0.8) 87%,
+    rgba(0, 0, 0, 0.42) 92%,
+    rgba(0, 0, 0, 0.12) 96.5%,
+    rgba(0, 0, 0, 0) 100%
   );
 }
 
-.hero-color-fade-bottom {
-  background: linear-gradient(
-    to top,
-    #053b2e 0%,
-    rgba(5, 59, 46, 0.72) 28%,
-    rgba(5, 59, 46, 0.25) 62%,
-    rgba(5, 59, 46, 0) 100%
+.hero-photo-blur-layer {
+  filter: blur(8px) saturate(0.68);
+  transform: scale(1.015);
+  transform-origin: center top;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 78%,
+    rgba(0, 0, 0, 0.72) 85%,
+    rgba(0, 0, 0, 0.5) 91.5%,
+    rgba(0, 0, 0, 0.16) 96.5%,
+    rgba(0, 0, 0, 0) 100%
   );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 78%,
+    rgba(0, 0, 0, 0.72) 85%,
+    rgba(0, 0, 0, 0.5) 91.5%,
+    rgba(0, 0, 0, 0.16) 96.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Subtle institutional geometric Islamic lattice accent for the emerald hero lower section */
+.hero-emerald-ornament {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M32 4L40 24L60 32L40 40L32 60L24 40L4 32L24 24Z' stroke='%23fbbf24' stroke-opacity='0.095' stroke-width='0.8'/%3E%3Cpath d='M32 14L46 18L50 32L46 46L32 50L18 46L14 32L18 18Z' stroke='%236ee7b7' stroke-opacity='0.075' stroke-width='0.65'/%3E%3Ccircle cx='32' cy='32' r='2' fill='%23fbbf24' fill-opacity='0.09'/%3E%3Cpath d='M0 0L8 8M64 0L56 8M0 64L8 56M64 64L56 56' stroke='%236ee7b7' stroke-opacity='0.08' stroke-width='0.7'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 62%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.52) 60%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 62%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.52) 60%, rgba(0, 0, 0, 0) 100%);
 }
 
 img, svg, video, canvas, audio, iframe, embed, object {

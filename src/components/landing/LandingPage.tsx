@@ -12,7 +12,7 @@ import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
 import { isLandingSectionPath } from '../../utils/router';
 
-const HERO_STUDENTS_IMAGE = '/assets/aistudio/Cheerful_Students_at_School_df8aff7d.png';
+const HERO_STUDENTS_IMAGE = '/assets/aistudio/file_0000000020ac8211a2bf5d294fa0f646_5be5acc6.png';
 
 interface Props {
   schools: School[];
@@ -289,48 +289,72 @@ export const LandingPage: React.FC<Props> = ({
           </div>
         </nav>
 
-        {/* Top Frameless Photo Layer (locked 3:2 ratio so fade boundary is identical on PC, tablet, and mobile) */}
+        {/* Top Frameless Full-Width Photo Layer sitting above the #053b2e background layer */}
         {!heroImgFailed && (
-          <div className="relative w-full overflow-hidden bg-[#053b2e]">
-            <div className="relative w-full aspect-[3/2] overflow-hidden">
+          <div className="relative z-10 w-full overflow-hidden">
+            <div className="relative w-full aspect-[2173/724] overflow-hidden">
+              {/* Soft blurred & slightly desaturated bottom edge of the photo itself */}
+              <img
+                src={HERO_STUDENTS_IMAGE}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top hero-photo-blur-layer block"
+                referrerPolicy="no-referrer"
+              />
+              {/* Crisp upper photo dissolving smoothly into transparency to reveal the blurred edge and background */}
               <img
                 src={HERO_STUDENTS_IMAGE}
                 alt="Siswa-siswi Madrasah Ibtidaiyah, Tsanawiyah, dan Aliyah tersenyum ceria di lingkungan sekolah"
-                className="w-full h-full object-cover object-top hero-photo-mask-top block"
+                className="relative z-10 w-full h-full object-cover object-top hero-photo-mask-top block"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
-              />
-
-              {/* Thin Emerald Color-Fade Strictly Along Bottom Edge (identical % on every device) */}
-              <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[18%] hero-color-fade-bottom"
-                aria-hidden="true"
               />
             </div>
           </div>
         )}
 
-        {/* Solid Emerald Ambient Accents Below Photo Only */}
+        {/* Hero Text, Tracker Form & Action Buttons over textured emerald backdrop */}
         <div
-          className="pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full opacity-20 blur-3xl bg-emerald-400"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 -right-20 w-72 h-72 rounded-full opacity-15 blur-3xl bg-amber-400"
-          aria-hidden="true"
-        />
-
-        {/* Hero Text, Tracker Form & Action Buttons (proportional -mt-[3%] matches exact mobile position on all screens) */}
-        <div
-          className={`relative z-10 w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 text-center ${
-            !heroImgFailed ? '-mt-[3%] pt-1 sm:pt-2' : 'pt-12 sm:pt-16'
+          className={`relative z-10 w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 text-center overflow-hidden ${
+            !heroImgFailed ? 'pt-3 sm:pt-4 md:pt-5' : 'pt-12 sm:pt-16'
           } pb-10 sm:pb-12 lg:pb-14`}
         >
-          <div className="w-full space-y-5 sm:space-y-6">
+          {/* Subtle Geometric Islamic Lattice & Soft Ambient Glows */}
+          <div className="pointer-events-none absolute inset-0 hero-emerald-ornament" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_60%_75%_at_50%_0%,rgba(16,185,129,0.22),transparent_72%)]"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full opacity-20 blur-3xl bg-emerald-400"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 -right-20 w-72 h-72 rounded-full opacity-15 blur-3xl bg-amber-400"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none hidden sm:block absolute -left-24 -bottom-24 w-64 h-64 rounded-full border border-amber-300/15"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none hidden sm:block absolute -left-16 -bottom-16 w-48 h-48 rounded-full border border-emerald-300/15"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none hidden sm:block absolute -right-24 -bottom-24 w-64 h-64 rounded-full border border-amber-300/15"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none hidden sm:block absolute -right-16 -bottom-16 w-48 h-48 rounded-full border border-emerald-300/15"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 w-full space-y-5 sm:space-y-6">
             <div className="space-y-2.5 sm:space-y-3">
               <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-300 tracking-wide tabular-nums">
                 <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
-                <span>{appTagline} · Tahun Ajaran {academicYearText}</span>
+                <span>Tahun Ajaran {academicYearText}</span>
                 <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
               </div>
 
