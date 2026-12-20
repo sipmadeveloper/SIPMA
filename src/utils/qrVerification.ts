@@ -39,14 +39,14 @@ export function generateVerificationUrl(
   const origin =
     customOrigin ||
     (typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
+      ? window.location.origin
       : 'https://sipma.madrasah.id');
 
   const cleanOrigin = origin.replace(/\/+$/, '');
   const verToken = token || generateVerificationToken(regNumber);
-  
-  // Use hash route #/verify?reg=... so it works smoothly on static hosting and Vercel
-  return `${cleanOrigin}/#/verify?reg=${encodeURIComponent(regNumber)}&v=${encodeURIComponent(verToken)}`;
+
+  // Use clean path route /verify?reg=... (without '#' hash)
+  return `${cleanOrigin}/verify?reg=${encodeURIComponent(regNumber)}&v=${encodeURIComponent(verToken)}`;
 }
 
 export interface ParsedQrResult {

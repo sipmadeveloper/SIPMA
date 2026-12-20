@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Search,
   Check,
@@ -10,6 +10,7 @@ import {
 import { School, Announcement, SystemSettings, Application } from '../../types/sipma';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
+import { isLandingSectionPath } from '../../utils/router';
 
 const HERO_STUDENTS_IMAGE = '/assets/aistudio/Cheerful_Students_at_School_df8aff7d.png';
 
@@ -65,6 +66,52 @@ export const LandingPage: React.FC<Props> = ({
   const toggleFaq = (idx: number) => {
     setFaqOpen(faqOpen === idx ? null : idx);
   };
+
+  // Navigate to a landing section using clean URL paths (zero '#' hash)
+  const scrollToSection = useCallback((sectionId: string, cleanPath: string) => {
+    if (typeof window !== 'undefined') {
+      const targetUrl = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+      if (window.location.pathname !== targetUrl || window.location.hash) {
+        window.history.replaceState({ viewMode: 'landing', section: sectionId }, '', targetUrl);
+      }
+      if (sectionId === 'beranda') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, []);
+
+  // Auto-scroll when opening a direct clean section URL (e.g. /alur-pendaftaran, /daftar-madrasah)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sectionId = isLandingSectionPath(window.location.pathname);
+    if (!sectionId || sectionId === 'beranda') return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const heroShortcutLinks = useMemo(() => {
+    const items = [
+      { label: 'Beranda', id: 'beranda', path: '/beranda' },
+      { label: 'Alur Pendaftaran', id: 'alur', path: '/alur-pendaftaran' },
+      { label: 'Jalur Pendaftaran', id: 'jalur', path: '/jalur-pendaftaran' },
+      { label: 'Daftar Madrasah', id: 'madrasah', path: '/daftar-madrasah' },
+    ];
+    if (announcements.length > 0) {
+      items.push({ label: 'Pengumuman', id: 'pengumuman', path: '/pengumuman' });
+    }
+    items.push({ label: 'Pusat Bantuan', id: 'faq', path: '/pusat-bantuan' });
+    return items;
+  }, [announcements.length]);
 
   const faqs = [
     {
@@ -171,7 +218,14 @@ export const LandingPage: React.FC<Props> = ({
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Wordmark */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <a
+            href="/beranda"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection('beranda', '/');
+            }}
+            className="flex items-center gap-2.5 shrink-0 hover:opacity-90 transition-opacity"
+          >
             {appLogo ? (
               <img
                 src={normalizeImageUrl(appLogo)}
@@ -188,28 +242,7 @@ export const LandingPage: React.FC<Props> = ({
             <span className="font-display font-bold text-base tracking-tight text-slate-950 whitespace-nowrap">
               {appName}
             </span>
-          </div>
-
-          {/* Zone 2: Clean Text Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-7 text-xs font-semibold text-slate-700">
-            <a href="#alur" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              Alur Pendaftaran
-            </a>
-            <a href="#jalur" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              Jalur Seleksi
-            </a>
-            <a href="#madrasah" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              Daftar Madrasah
-            </a>
-            {announcements.length > 0 && (
-              <a href="#pengumuman" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-                Pengumuman
-              </a>
-            )}
-            <a href="#faq" className="hover:text-[#053b2e] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              Pusat Bantuan
-            </a>
-          </nav>
+          </a>
 
           {/* Zone 3: Actions */}
           <div className="flex items-center gap-2 shrink-0">
@@ -233,7 +266,29 @@ export const LandingPage: React.FC<Props> = ({
       </header>
 
       {/* Authoritative Editorial Hero: Crisp Full-Width Top Photo with Light Bottom Blur into Solid Emerald */}
-      <section className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden">
+      <section id="beranda" className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden scroll-mt-16">
+        {/* Transparent Shortcut Links Floating Directly Over Top Edge of Hero Photo (Green Text, White Shadow, Never Clipped) */}
+        <nav
+          aria-label="Pintasan Halaman"
+          className="absolute top-0 inset-x-0 z-20 pt-2 sm:pt-3.5 md:pt-5 px-2.5 sm:px-6 pointer-events-auto"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:gap-x-6 sm:gap-y-1.5 md:gap-x-8 lg:gap-x-11 w-full">
+            {heroShortcutLinks.map((item) => (
+              <a
+                key={item.id}
+                href={item.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.id, item.path);
+                }}
+                className="text-[#065f46] hover:text-[#043927] active:text-[#043927] text-[10px] sm:text-xs md:text-[13px] font-extrabold leading-tight tracking-wide transition-colors whitespace-nowrap shrink-0 cursor-pointer [text-shadow:0_0_5px_#ffffff,0_0_10px_#ffffff,0_1px_2px_#ffffff] hover:underline underline-offset-4"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {/* Top Frameless Photo Layer (locked 3:2 ratio so fade boundary is identical on PC, tablet, and mobile) */}
         {!heroImgFailed && (
           <div className="relative w-full overflow-hidden bg-[#053b2e]">
@@ -352,7 +407,7 @@ export const LandingPage: React.FC<Props> = ({
       </section>
 
       {/* 5-Step Admission Ledger (Pure White Background, Bounded Heading Accent Only) */}
-      <section id="alur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+      <section id="alur" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-16">
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
@@ -388,7 +443,7 @@ export const LandingPage: React.FC<Props> = ({
       </section>
 
       {/* 4 Pathways Specification Grid (Pure White Background, Bounded Card Trim) */}
-      <section id="jalur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+      <section id="jalur" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-16">
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
@@ -447,7 +502,7 @@ export const LandingPage: React.FC<Props> = ({
       </section>
 
       {/* Registered Madrasah Directory (Pure White Background, Embedded Location Map + Clickable Detail) */}
-      <section id="madrasah" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+      <section id="madrasah" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-16">
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
@@ -602,7 +657,7 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* Official Announcements (Pure White Background) */}
       {announcements.length > 0 && (
-        <section id="pengumuman" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <section id="pengumuman" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-16">
           <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
@@ -640,7 +695,7 @@ export const LandingPage: React.FC<Props> = ({
       )}
 
       {/* FAQ Editorial Accordion (Pure White Background) */}
-      <section id="faq" className="py-16 sm:py-20 bg-white">
+      <section id="faq" className="py-16 sm:py-20 bg-white scroll-mt-16">
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">

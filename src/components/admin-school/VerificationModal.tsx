@@ -30,6 +30,7 @@ import { InteractiveLocationPicker } from '../map/InteractiveLocationPicker';
 import { useFeedback } from '../../context/FeedbackContext';
 import { downloadDocumentFile, downloadAllStudentDocuments } from '../../utils/fileDownload';
 import { ResetPasswordModal } from '../common/ResetPasswordModal';
+import { storageService } from '../../services/storageService';
 
 interface Props {
   application: Application;
@@ -127,6 +128,22 @@ export const VerificationModal: React.FC<Props> = ({
             <span>
               Pendaftar ini memindahkan berkas secara mandiri ke madrasah ini setelah tidak diterima di madrasah sebelumnya.
               {application.reroute_reason && ` (Catatan: "${application.reroute_reason}")`}
+            </span>
+          </div>
+        )}
+
+        {application.second_school_id && (
+          <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-xs text-amber-950 flex items-center gap-2">
+            <span className="font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded text-[10px] shrink-0">
+              PILIHAN KE-2
+            </span>
+            <span>
+              Madrasah cadangan pendaftar:{' '}
+              <strong>
+                {storageService.getSchoolById(application.second_school_id)?.school_name || application.second_school_id}
+              </strong>
+              {application.second_choice_status === 'offered' && ' (Menunggu konfirmasi pindah dari murid)'}
+              {application.second_choice_status === 'declined' && ' (Murid menolak pindah ke pilihan ke-2)'}
             </span>
           </div>
         )}

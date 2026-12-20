@@ -198,6 +198,11 @@ export interface Application {
     reason: string;
     distance_km: number;
   }[];
+  // Madrasah Pilihan ke-2 (Cadangan)
+  second_school_id?: string;
+  second_choice_status?: 'none' | 'offered' | 'accepted' | 'declined';
+  second_choice_offered_at?: string;
+  second_choice_decided_at?: string;
   step_completed: number; // 1 to 9
   is_locked: boolean;
   created_at: string;

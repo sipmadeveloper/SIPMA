@@ -68,6 +68,71 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
     });
 
   const selectedOption = schoolOptions.find((opt) => opt.school.school_id === selectedSchoolId);
+  const secondChoiceOption =
+    application.second_school_id && application.second_choice_status !== 'declined'
+      ? schoolOptions.find((opt) => opt.school.school_id === application.second_school_id) || null
+      : null;
+
+  const handleConfirmSecondChoiceTransfer = () => {
+    if (!secondChoiceOption || secondChoiceOption.quotaInfo.is_full) return;
+    const targetSchool = secondChoiceOption.school;
+    showConfirm(
+      'Konfirmasi Pindah ke Madrasah Pilihan ke-2',
+      `Anda tidak diterima di ${currentSchool.school_name}. Apakah Anda menyetujui pemindahan seluruh data dan berkas pendaftaran Anda secara otomatis ke madrasah cadangan (Pilihan ke-2): ${targetSchool.school_name}?`,
+      () => {
+        showLoading(`Memindahkan seluruh data ke ${targetSchool.school_name}...`);
+        setTimeout(() => {
+          try {
+            const res = storageService.transferRejectedStudentToNewSchool(
+              application.registration_number,
+              targetSchool.school_id,
+              `Konfirmasi pindah otomatis ke madrasah pilihan ke-2 (${targetSchool.school_name}) setelah tidak diterima di ${currentSchool.school_name}.`
+            );
+            hideLoading();
+            showToast(
+              `Berhasil pindah ke ${targetSchool.school_name}! No. Registrasi baru: ${res.newRegNum}`,
+              'success'
+            );
+            onTransferred(res.newRegNum, res.targetSchool);
+          } catch (err: any) {
+            hideLoading();
+            showAlert(
+              'Gagal Memindahkan ke Pilihan ke-2',
+              err?.message || 'Terjadi kesalahan saat memproses pemindahan data.',
+              'error'
+            );
+          }
+        }, 400);
+      },
+      {
+        confirmLabel: `Ya, Pindah ke ${targetSchool.school_name}`,
+        cancelLabel: 'Tinjau Lagi',
+      }
+    );
+  };
+
+  const handleDeclineSecondChoice = () => {
+    if (!secondChoiceOption) return;
+    const targetSchool = secondChoiceOption.school;
+    showConfirm(
+      'Tolak Tawaran Pilihan ke-2?',
+      `Apakah Anda yakin tidak ingin berpindah ke madrasah cadangan ${targetSchool.school_name}? Anda tetap bisa memilih madrasah alternatif lain di bawah selama kuota masih tersedia.`,
+      () => {
+        try {
+          storageService.declineSecondChoice(application.registration_number);
+          showToast(`Konfirmasi penolakan pindah ke ${targetSchool.school_name} telah dicatat dan email dikirim.`, 'info');
+          onTransferred(application.registration_number, currentSchool);
+        } catch (err: any) {
+          showAlert('Gagal Menyimpan Keputusan', err?.message || 'Terjadi kesalahan.', 'error');
+        }
+      },
+      {
+        confirmLabel: 'Ya, Jangan Pindahkan',
+        cancelLabel: 'Kembali',
+        type: 'warning',
+      }
+    );
+  };
 
   const handleSelect = (schoolId: string, isFull: boolean, schoolName: string, applicantCount: number, totalQuota: number) => {
     if (isFull) {
@@ -157,6 +222,63 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Priority Confirmation Card for Pre-Selected Madrasah Pilihan ke-2 */}
+      {secondChoiceOption && (
+        <div className="p-5 rounded-xl border-2 border-amber-400 bg-amber-50/90 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                Konfirmasi Perpindahan ke Madrasah Pilihan ke-2 (Cadangan)
+              </div>
+              <h4 className="text-base font-black text-slate-950">
+                {secondChoiceOption.school.school_name}
+              </h4>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {secondChoiceOption.quotaInfo.is_full
+                  ? `Mohon maaf, kuota di madrasah cadangan pilihan ke-2 Anda saat ini sedang penuh (${secondChoiceOption.quotaInfo.applicant_count}/${secondChoiceOption.quotaInfo.total_quota} murid). Silakan pilih madrasah alternatif lain di bawah ini.`
+                  : `Karena pendaftaran Anda belum diterima di ${currentSchool.school_name}, mohon konfirmasi apakah Anda bersedia berpindah ke ${secondChoiceOption.school.school_name}. Bila Anda setuju, seluruh data & berkas Anda otomatis dipindahkan ke madrasah pilihan ke-2 tersebut.`}
+              </p>
+            </div>
+            <div className="flex sm:flex-col items-end gap-1.5 shrink-0 text-xs">
+              <span
+                className={`px-2.5 py-1 rounded-lg font-bold border ${
+                  secondChoiceOption.quotaInfo.is_full
+                    ? 'bg-rose-100 text-rose-800 border-rose-300'
+                    : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                }`}
+              >
+                {secondChoiceOption.quotaInfo.is_full
+                  ? 'Kuota Penuh'
+                  : `Sisa ${secondChoiceOption.quotaInfo.remaining_slots} Kursi`}
+              </span>
+              <span className="text-[11px] text-slate-600 font-medium">
+                Jarak: {formatDistanceIndonesian(secondChoiceOption.distance)} · {secondChoiceOption.isZonasi ? 'Dalam Zonasi' : 'Luar Zonasi'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            {!secondChoiceOption.quotaInfo.is_full && (
+              <button
+                type="button"
+                onClick={handleConfirmSecondChoiceTransfer}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#065f46] hover:bg-[#054634] text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span>Ya, Pindah ke {secondChoiceOption.school.school_name}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleDeclineSecondChoice}
+              className="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Tidak, Tolak / Pilih Madrasah Lain
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Mandatory Manual Selection Notice */}
       <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start gap-3 text-xs text-emerald-950">
         <Sparkles className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -165,7 +287,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
             Pemberitahuan Hak Memilih Madrasah Alternatif
           </p>
           <p className="leading-relaxed">
-            Sesuai regulasi PPDB Madrasah, berkas Anda <strong>tidak dialihkan secara otomatis tanpa persetujuan Anda</strong>. Silakan pilih salah satu madrasah di bawah ini yang masih memiliki slot kuota kosong. Begitu Anda mengonfirmasi, seluruh biodata, dokumen, dan riwayat pendaftaran Anda akan langsung terkirim ke database operator madrasah tujuan baru untuk diproses verifikasinya.
+            Sesuai regulasi PPDB Madrasah, berkas Anda <strong>tidak dialihkan secara otomatis tanpa persetujuan Anda</strong>. Konfirmasi pindah ke madrasah pilihan ke-2 di atas atau pilih madrasah lain di bawah yang masih memiliki slot kuota kosong.
           </p>
         </div>
       </div>

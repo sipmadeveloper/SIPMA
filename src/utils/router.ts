@@ -34,51 +34,81 @@ const STORAGE_KEY = 'sipma_active_route';
 const VIEW_MODE_KEY = 'sipma_view_mode';
 
 /**
- * Converts an AppRoute object into a browser URL hash.
+ * Clean URL path slugs for landing page sections (no '#' hash).
  */
-export function routeToHash(route: AppRoute): string {
+export const LANDING_SECTION_PATH_TO_ID: Record<string, string> = {
+  beranda: 'beranda',
+  alur: 'alur',
+  'alur-pendaftaran': 'alur',
+  jalur: 'jalur',
+  'jalur-pendaftaran': 'jalur',
+  'jalur-seleksi': 'jalur',
+  madrasah: 'madrasah',
+  'daftar-madrasah': 'madrasah',
+  pengumuman: 'pengumuman',
+  faq: 'faq',
+  'pusat-bantuan': 'faq',
+};
+
+export function isLandingSectionPath(pathname: string): string | null {
+  const clean = (pathname || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!clean) return null;
+  return LANDING_SECTION_PATH_TO_ID[clean] || null;
+}
+
+/**
+ * Converts an AppRoute object into a clean browser URL path (no '#' hash).
+ */
+export function routeToPath(route: AppRoute): string {
   switch (route.viewMode) {
     case 'landing':
       if (route.verifyRegNumber) {
-        return `#/verify?reg=${encodeURIComponent(route.verifyRegNumber)}`;
+        return `/verify?reg=${encodeURIComponent(route.verifyRegNumber)}`;
       }
-      return '#/landing';
+      return '/';
     case 'login':
-      return '#/login';
+      return '/login';
     case 'register':
-      return '#/register';
+      return '/register';
     case 'school_detail':
       return route.schoolDetailId
-        ? `#/madrasah?id=${encodeURIComponent(route.schoolDetailId)}`
-        : '#/landing';
+        ? `/madrasah?id=${encodeURIComponent(route.schoolDetailId)}`
+        : '/';
     case 'print_preview':
       return route.printRegNumber
-        ? `#/print?reg=${encodeURIComponent(route.printRegNumber)}`
-        : '#/print';
+        ? `/print?reg=${encodeURIComponent(route.printRegNumber)}`
+        : '/print';
     case 'app':
       if (route.verifyRegNumber) {
-        return `#/verify?reg=${encodeURIComponent(route.verifyRegNumber)}`;
+        return `/verify?reg=${encodeURIComponent(route.verifyRegNumber)}`;
       }
       if (route.centralTab) {
-        return `#/admin/${route.centralTab}`;
+        return `/admin/${route.centralTab}`;
       }
       if (route.schoolTab) {
-        return `#/school/${route.schoolTab}`;
+        return `/school/${route.schoolTab}`;
       }
       if (route.studentTab) {
-        return `#/student/${route.studentTab}`;
+        return `/student/${route.studentTab}`;
       }
-      return '#/app';
+      return '/app';
     default:
-      return '#/landing';
+      return '/';
   }
 }
 
 /**
- * Parses a browser URL hash into a structured AppRoute.
+ * Backwards-compatible alias that now produces clean paths without '#'.
  */
-export function hashToRoute(hashStr: string, userRole?: string): AppRoute {
-  let clean = (hashStr || '').trim();
+export function routeToHash(route: AppRoute): string {
+  return routeToPath(route);
+}
+
+/**
+ * Parses a browser URL path/search (or legacy hash) into a structured AppRoute.
+ */
+export function hashToRoute(rawLocation: string, userRole?: string): AppRoute {
+  let clean = (rawLocation || '').trim();
   if (clean.startsWith('#')) {
     clean = clean.substring(1);
   }
@@ -86,20 +116,35 @@ export function hashToRoute(hashStr: string, userRole?: string): AppRoute {
     clean = clean.substring(1);
   }
 
-  // Handle query params in hash (e.g. print?reg=SIPMA-001)
+  // Handle query params (e.g. print?reg=SIPMA-001)
   const [pathPart, queryPart] = clean.split('?');
+  const normalizedPath = (pathPart || '').replace(/\/+$/, '');
   const params = new URLSearchParams(queryPart || '');
 
-  // 1. Landing
-  if (!pathPart || pathPart === 'landing' || pathPart === 'home' || pathPart === '') {
+  // 1. Landing & clean landing section shortcuts (no '#')
+  if (
+    !normalizedPath ||
+    normalizedPath === 'landing' ||
+    normalizedPath === 'home' ||
+    normalizedPath === 'beranda' ||
+    normalizedPath === 'alur' ||
+    normalizedPath === 'alur-pendaftaran' ||
+    normalizedPath === 'jalur' ||
+    normalizedPath === 'jalur-pendaftaran' ||
+    normalizedPath === 'jalur-seleksi' ||
+    normalizedPath === 'daftar-madrasah' ||
+    normalizedPath === 'pengumuman' ||
+    normalizedPath === 'faq' ||
+    normalizedPath === 'pusat-bantuan'
+  ) {
     return { viewMode: 'landing' };
   }
 
   // 2. Auth
-  if (pathPart === 'login') {
+  if (normalizedPath === 'login' || normalizedPath === 'masuk') {
     return { viewMode: 'login' };
   }
-  if (pathPart === 'register' || pathPart === 'daftar') {
+  if (normalizedPath === 'register' || normalizedPath === 'daftar') {
     return { viewMode: 'register' };
   }
 
@@ -277,20 +322,31 @@ export function getSavedRoute(): AppRoute | null {
 
 /**
  * Gets the initial route on page load by prioritizing:
- * 1. window.location.hash if present and meaningful
- * 2. Saved route in LocalStorage
- * 3. Default fallback based on currentUser status
+ * 1. Clean window.location.pathname + window.location.search (no '#')
+ * 2. Legacy window.location.hash if someone opened an old bookmark/QR link
+ * 3. Saved route in LocalStorage
+ * 4. Default fallback based on currentUser status
  */
 export function getInitialRoute(userRole?: string | null): AppRoute {
-  const currentHash = typeof window !== 'undefined' ? window.location.hash : '';
-  
-  if (currentHash && currentHash !== '#' && currentHash !== '#/' && currentHash !== '#/landing') {
-    const parsed = hashToRoute(currentHash, userRole || undefined);
-    // If parsed route requires auth but user is not logged in
-    if (parsed.viewMode === 'app' && !userRole) {
-      return { viewMode: 'login' };
+  if (typeof window !== 'undefined') {
+    const currentHash = window.location.hash || '';
+    if (currentHash && currentHash !== '#' && currentHash !== '#/' && currentHash !== '#/landing') {
+      const parsed = hashToRoute(currentHash, userRole || undefined);
+      if (parsed.viewMode === 'app' && !userRole) {
+        return { viewMode: 'login' };
+      }
+      return parsed;
     }
-    return parsed;
+
+    const currentFullPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    const cleanPathOnly = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (cleanPathOnly !== '/' || window.location.search) {
+      const parsed = hashToRoute(currentFullPath, userRole || undefined);
+      if (parsed.viewMode === 'app' && !userRole) {
+        return { viewMode: 'login' };
+      }
+      return parsed;
+    }
   }
 
   // Check saved route from previous session/reload
@@ -321,18 +377,20 @@ export function getInitialRoute(userRole?: string | null): AppRoute {
 }
 
 /**
- * Pushes or replaces history state and updates URL hash.
+ * Pushes or replaces history state and updates the clean URL path (no '#' hash).
  */
 export function navigateToRoute(route: AppRoute, replace: boolean = false): void {
   saveRoute(route);
-  const targetHash = routeToHash(route);
+  const targetPath = routeToPath(route);
 
   if (typeof window !== 'undefined') {
-    if (window.location.hash !== targetHash) {
+    const currentFull = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    const hasHash = Boolean(window.location.hash);
+    if (currentFull !== targetPath || hasHash) {
       if (replace) {
-        window.history.replaceState({ ...route }, '', targetHash);
+        window.history.replaceState({ ...route }, '', targetPath);
       } else {
-        window.history.pushState({ ...route }, '', targetHash);
+        window.history.pushState({ ...route }, '', targetPath);
       }
     }
   }

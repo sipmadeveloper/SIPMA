@@ -335,6 +335,26 @@ export const RegistrationWizard: React.FC<Props> = ({
     );
   };
 
+  const handleSelectSecondSchool = (secondSchoolId: string) => {
+    const regNum = activeRegNumber || registrationNumber;
+    if (!regNum) return;
+    try {
+      const updated = storageService.assignStudentSecondSchool(regNum, secondSchoolId || null);
+      setApplication({ ...updated });
+      if (secondSchoolId) {
+        const picked = schools.find((s) => s.school_id === secondSchoolId);
+        showToast(
+          `Madrasah cadangan (Pilihan ke-2) disetel ke ${picked?.school_name || 'madrasah terpilih'}.`,
+          'success'
+        );
+      } else {
+        showToast('Pilihan madrasah ke-2 (cadangan) dikosongkan.', 'info');
+      }
+    } catch (err: any) {
+      showAlert('Gagal Memilih Cadangan', err?.message || 'Tidak dapat menyimpan madrasah pilihan ke-2.', 'warning');
+    }
+  };
+
   // Review & Data Validity Checklists
   const [validityStudentChecked, setValidityStudentChecked] = useState<boolean>(false);
   const [validityDocsChecked, setValidityDocsChecked] = useState<boolean>(false);
@@ -1026,6 +1046,52 @@ export const RegistrationWizard: React.FC<Props> = ({
                     );
                   })}
               </div>
+
+              {/* Optional Backup / Second-Choice Madrasah Selector */}
+              {application?.school_id && schools.filter((s) => s.status === 'active' && s.school_id !== application.school_id).length > 0 && (
+                <div className="pt-4 mt-2 border-t border-slate-200 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                    <div>
+                      <h5 className="text-xs sm:text-sm font-bold text-slate-900">
+                        Madrasah Pilihan ke-2 (Cadangan / Opsional)
+                      </h5>
+                      <p className="text-[11px] text-slate-600">
+                        Jika pendaftaran Anda tidak diterima di madrasah pilihan utama, sistem akan mengirim email dan meminta konfirmasi Anda untuk otomatis memindahkan data ke madrasah pilihan ke-2 ini.
+                      </p>
+                    </div>
+                    {application.second_school_id && !application.is_locked && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSecondSchool('')}
+                        className="text-[11px] font-semibold text-rose-600 hover:underline self-start sm:self-center cursor-pointer whitespace-nowrap"
+                      >
+                        Kosongkan Pilihan ke-2
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    value={application.second_school_id || ''}
+                    disabled={Boolean(application.is_locked)}
+                    onChange={(e) => handleSelectSecondSchool(e.target.value)}
+                    aria-label="Pilih Madrasah Cadangan Pilihan ke-2"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 font-medium outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500"
+                  >
+                    <option value="">-- Tidak memilih madrasah cadangan (opsional) --</option>
+                    {schools
+                      .filter((s) => s.status === 'active' && s.school_id !== application.school_id)
+                      .map((s) => {
+                        const qInfo = storageService.getSchoolApplicantCount(s.school_id, activeRegNumber);
+                        const isFull = qInfo.is_full && application.second_school_id !== s.school_id;
+                        return (
+                          <option key={s.school_id} value={s.school_id} disabled={isFull}>
+                            {s.school_name} ({s.level}) — {isFull ? 'Kuota Penuh' : `Sisa ${qInfo.remaining_slots} kursi`}
+                          </option>
+                        );
+                      })}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Foto Profil Calon Murid */}
@@ -3405,6 +3471,14 @@ export const RegistrationWizard: React.FC<Props> = ({
                           : '✕ Luar Lingkar Zona'}
                       </span>
                     </div>
+                  </div>
+                  <div className="sm:col-span-3 pt-2 mt-1 border-t border-slate-200/70">
+                    <span className="text-slate-500">Madrasah Pilihan ke-2 (Cadangan):</span>{' '}
+                    <span className="font-semibold text-amber-900">
+                      {application.second_school_id
+                        ? (schools.find((s) => s.school_id === application.second_school_id)?.school_name || application.second_school_id)
+                        : 'Tidak dipilih'}
+                    </span>
                   </div>
                 </div>
 

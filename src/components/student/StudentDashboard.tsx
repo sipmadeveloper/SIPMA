@@ -467,7 +467,8 @@ export const StudentDashboard: React.FC<Props> = ({
         school={safeSchool}
         onBack={() => setActiveTab('overview')}
         onTriggerVerification={(regNumber) => {
-          window.location.hash = `#/verify?reg=${encodeURIComponent(regNumber)}`;
+          window.history.pushState({}, '', `/verify?reg=${encodeURIComponent(regNumber)}`);
+          window.dispatchEvent(new PopStateEvent('popstate'));
         }}
       />
     );
@@ -950,6 +951,17 @@ export const StudentDashboard: React.FC<Props> = ({
               <>
                 <div className="font-display text-base font-bold text-slate-950 leading-snug">{safeSchool.school_name}</div>
                 <div className="text-xs text-slate-600 leading-normal line-clamp-2">{safeSchool.address}</div>
+                {application.second_school_id && (
+                  <div className="pt-1.5 border-t border-slate-100 text-[11px] text-slate-600">
+                    Pilihan ke-2 (Cadangan):{' '}
+                    <strong className="text-amber-800">
+                      {allSchools.find((s) => s.school_id === application.second_school_id)?.school_name || application.second_school_id}
+                    </strong>
+                    {application.second_choice_status === 'declined' && (
+                      <span className="ml-1 text-slate-500">(Ditolak)</span>
+                    )}
+                  </div>
+                )}
 
                 {!application.is_locked && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">

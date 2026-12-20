@@ -3377,7 +3377,22 @@ function resolveTargetSchoolContact(
   };
 }
 
-// 5b-2. Automated Email Notification Dispatcher (Triggered on EVERY Status & Event to BOTH Student & Target School)
+// In-memory email deduplication cache to prevent accidental double-sends
+const emailIdempotencyCache = new Map<string, { at: number; response: any }>();
+const EMAIL_DEDUP_TTL_MS = 45 * 1000;
+
+function checkAndPruneEmailDedup(key: string): any | null {
+  const now = Date.now();
+  for (const [k, v] of emailIdempotencyCache.entries()) {
+    if (now - v.at > EMAIL_DEDUP_TTL_MS) {
+      emailIdempotencyCache.delete(k);
+    }
+  }
+  const existing = emailIdempotencyCache.get(key);
+  return existing ? existing.response : null;
+}
+
+// 5b-2. Automated Email Notification Dispatcher (Triggered on EVERY Status & Event to BOTH Student & Target School with distinct templates)
 app.post('/api/notifications/send-status-email', async (req: Request, res: Response) => {
   const settings = serverDb.settings || {};
   const gasUrl = req.body.gas_web_app_url || settings.gas_web_app_url;
@@ -3409,6 +3424,12 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       distance_km,
       submission_date,
       notify_school,
+      second_school_id,
+      second_school_name,
+      second_school_remaining_slots,
+      from_school_name,
+      is_second_choice_transfer,
+      event_id,
     } = req.body;
 
     // Resolve application, student, parent, origin & target school info automatically
@@ -3440,6 +3461,27 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       });
     }
 
+    const isTestEvent = event_type === 'test_email' || event_type === 'email_test';
+    const dedupKey = event_id || `${event_type}|${registration_number || ''}|${new_status || ''}|${cleanStudentEmail.toLowerCase()}|${finalSchoolEmail.toLowerCase()}|${notify_school !== false}`;
+    if (!isTestEvent) {
+      const cachedRes = checkAndPruneEmailDedup(dedupKey);
+      if (cachedRes) {
+        return res.json({
+          ...cachedRes,
+          deduplicated: true,
+          gas_attempted: true,
+          message: 'Email serupa baru saja diproses (dicegah duplikat).',
+        });
+      }
+    }
+
+    // Resolve optional second-choice madrasah info from serverDb when not supplied
+    const effectiveSecondSchoolId = second_school_id || matchingApp?.second_school_id || '';
+    const secondSchoolObj = effectiveSecondSchoolId && serverDb.schools
+      ? serverDb.schools.find((s: any) => s.school_id === effectiveSecondSchoolId)
+      : null;
+    const finalSecondSchoolName = second_school_name || secondSchoolObj?.school_name || '';
+
     const logoAssets = resolveEmailAppLogo(app_logo_url);
     const portalUrl = resolvePortalOrigin(req);
 
@@ -3469,6 +3511,12 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
         student_phone: student_phone || studentProfile?.phone || '',
         distance_km: distance_km !== undefined ? distance_km : (matchingApp?.distance_km ?? 0),
         submission_date: submission_date || matchingApp?.submission_date || new Date().toISOString(),
+        second_school_id: effectiveSecondSchoolId,
+        second_school_name: finalSecondSchoolName,
+        second_school_remaining_slots: second_school_remaining_slots !== undefined ? second_school_remaining_slots : undefined,
+        from_school_name: from_school_name || '',
+        is_second_choice_transfer: Boolean(is_second_choice_transfer),
+        event_id: dedupKey,
         app_name: app_name || settings.app_name || 'SIPMA',
         app_logo_url: logoAssets.appLogoUrl,
         app_logo_drive_id: logoAssets.appLogoDriveId,
@@ -3479,10 +3527,12 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
     };
 
     let gasSent = false;
+    let gasAttempted = false;
     let gasMessage = '';
     let schoolSent = false;
 
     if (isSafeGasUrl(gasUrl)) {
+      gasAttempted = true;
       try {
         const gasRes = await fetch(gasUrl, {
           method: 'POST',
@@ -3514,7 +3564,7 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
       role: 'system',
       action: 'SEND_EMAIL_NOTIFICATION',
       target: registration_number || cleanStudentEmail || finalSchoolEmail,
-      description: `Notifikasi email PPDB [${String(event_type || 'status').toUpperCase()}: ${new_status}] ke siswa (${cleanStudentEmail || '-'}) & madrasah (${finalSchoolEmail || '-'}). ${gasSent ? '(Terkirim via GAS)' : '(Tersimpan di antrean sistem)'}`,
+      description: `Notifikasi email PPDB [${String(event_type || 'status').toUpperCase()}: ${new_status}] ke siswa (${cleanStudentEmail || '-'}) & admin madrasah (${finalSchoolEmail || '-'}). ${gasSent ? '(Terkirim via GAS)' : '(Tersimpan di antrean sistem)'}`,
       status: gasSent ? 'success' : 'queued',
     };
 
@@ -3525,19 +3575,26 @@ app.post('/api/notifications/send-status-email', async (req: Request, res: Respo
     }
     persistServerDb();
 
-    return res.json({
+    const responsePayload = {
       success: true,
       message: gasSent
         ? `Notifikasi email otomatis terkirim ke siswa (${cleanStudentEmail || '-'}) dan madrasah (${finalSchoolEmail || '-'}).`
         : `Notifikasi email telah dicatat untuk ${cleanStudentEmail || finalSchoolEmail} (${finalSchoolName}).`,
       gas_sent: gasSent,
+      gas_attempted: gasAttempted,
       school_sent: schoolSent,
       gas_message: gasMessage,
       sender_name: `Panitia PPDB ${finalSchoolName}`,
       sender_email: finalSchoolEmail,
       recipient: cleanStudentEmail,
       school_recipient: finalSchoolEmail,
-    });
+    };
+
+    if (!isTestEvent && gasSent) {
+      emailIdempotencyCache.set(dedupKey, { at: Date.now(), response: responsePayload });
+    }
+
+    return res.json(responsePayload);
   } catch (err: any) {
     res.status(500).json({
       success: false,
@@ -3740,9 +3797,21 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
     };
 
     let gasSent = false;
+    let gasAttempted = false;
     let gasMessage = '';
 
+    const schDedupKey = `SCH_NEW|${registration_number || ''}|${finalSchoolEmail.toLowerCase()}`;
+    const cachedSchRes = checkAndPruneEmailDedup(schDedupKey);
+    if (cachedSchRes) {
+      return res.json({
+        ...cachedSchRes,
+        deduplicated: true,
+        gas_attempted: true,
+      });
+    }
+
     if (isSafeGasUrl(gasUrl)) {
+      gasAttempted = true;
       try {
         const gasRes = await fetch(gasUrl, {
           method: 'POST',
@@ -3779,15 +3848,21 @@ app.post('/api/notifications/notify-school-new-applicant', async (req: Request, 
     serverDb.audit_logs.unshift(logItem);
     persistServerDb();
 
-    res.json({
+    const schResponsePayload = {
       success: true,
       gas_sent: gasSent,
+      gas_attempted: gasAttempted,
       message: gasSent ? gasMessage : `Notifikasi pendaftar baru untuk madrasah '${finalSchoolName}' berhasil disiapkan.`,
       school_email: finalSchoolEmail,
       school_name: finalSchoolName,
       registration_number,
       reply_to: student_email,
-    });
+    };
+    if (gasSent) {
+      emailIdempotencyCache.set(schDedupKey, { at: Date.now(), response: schResponsePayload });
+    }
+
+    res.json(schResponsePayload);
   } catch (err: any) {
     res.status(500).json({
       success: false,

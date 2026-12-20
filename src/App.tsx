@@ -51,6 +51,7 @@ import {
   StudentTab,
   getInitialRoute,
   hashToRoute,
+  isLandingSectionPath,
   navigateToRoute,
 } from './utils/router';
 
@@ -116,11 +117,17 @@ export default function App() {
     navigate(newMode);
   }, [navigate]);
 
-  // Handle browser back/forward and hash changes
+  // Handle browser back/forward and legacy hash redirects into clean URLs (no '#')
   useEffect(() => {
     const handleLocationChange = () => {
       const user = storageService.getCurrentUser();
-      const parsed = hashToRoute(window.location.hash, user?.role);
+      const rawHash = window.location.hash || '';
+      const rawPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
+
+      // If someone opened an old '#/...' link, parse it and rewrite to clean path without '#'
+      const hasLegacyHash = rawHash && rawHash !== '#';
+      const parsed = hashToRoute(hasLegacyHash ? rawHash : rawPath, user?.role);
+
       setCurrentRoute(parsed);
       setViewMode(parsed.viewMode);
       if (parsed.printRegNumber) {
@@ -132,16 +139,27 @@ export default function App() {
           sessionStorage.setItem('sipma_pending_verify_reg', parsed.verifyRegNumber);
         }
       }
+
+      if (hasLegacyHash) {
+        const hashSectionId = isLandingSectionPath(rawHash.replace(/^#\/?/, ''));
+        if (hashSectionId) {
+          window.history.replaceState({ ...parsed }, '', `/${hashSectionId}`);
+        } else {
+          navigateToRoute(parsed, true);
+        }
+      }
     };
 
     window.addEventListener('popstate', handleLocationChange);
     window.addEventListener('hashchange', handleLocationChange);
 
-    // Initial URL sync if hash is not set
-    if (!window.location.hash) {
-      navigateToRoute(currentRoute, true);
-    } else {
+    // On initial mount: strip any legacy '#' hash or sync clean path without clobbering landing section slugs
+    const initHash = window.location.hash || '';
+    const initSection = isLandingSectionPath(window.location.pathname || '');
+    if (initHash && initHash !== '#') {
       handleLocationChange();
+    } else if (!initSection && ((window.location.pathname || '/') === '/' && currentRoute.viewMode !== 'landing')) {
+      navigateToRoute(currentRoute, true);
     }
 
     return () => {

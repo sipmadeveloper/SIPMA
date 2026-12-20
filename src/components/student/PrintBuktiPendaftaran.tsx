@@ -572,7 +572,8 @@ Waktu Cetak: ${todayStr}`;
               if (onTriggerVerification) {
                 onTriggerVerification(regNumberSafe);
               } else {
-                window.location.hash = `#/verify?reg=${encodeURIComponent(regNumberSafe)}`;
+                window.history.pushState({}, '', `/verify?reg=${encodeURIComponent(regNumberSafe)}`);
+                window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
             title="Picu proses verifikasi berkas oleh admin/panitia untuk nomor pendaftaran ini"
@@ -768,7 +769,8 @@ Waktu Cetak: ${todayStr}`;
                     if (onTriggerVerification) {
                       onTriggerVerification(regNumberSafe);
                     } else {
-                      window.location.hash = `#/verify?reg=${encodeURIComponent(regNumberSafe)}`;
+                      window.history.pushState({}, '', `/verify?reg=${encodeURIComponent(regNumberSafe)}`);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
                     }
                   }}
                   className="print:hidden mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[10px] font-bold transition-all shadow-2xs cursor-pointer"

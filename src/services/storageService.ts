@@ -273,6 +273,7 @@ class StorageService {
   }
 
   // High-speed in-memory cache for instant (<0.0001s) data reads and zero parsing lag
+  private recentEmailDispatchMap = new Map<string, number>();
   private memCache: {
     users?: User[] | null;
     students?: Record<string, StudentProfile> | null;
@@ -2900,6 +2901,10 @@ class StorageService {
     // Update application and recompute accurate distance & zoning status against new school
     app.registration_number = newRegNum;
     app.school_id = newSchoolId;
+    if (app.second_school_id && app.second_school_id === newSchoolId) {
+      app.second_school_id = '';
+      app.second_choice_status = 'none';
+    }
     const evaluated = evaluateApplicationZoning(app, school);
     app.distance_km = evaluated.distance_km;
     app.max_distance_km = evaluated.max_distance_km;
@@ -2907,6 +2912,7 @@ class StorageService {
     app.updated_at = new Date().toISOString();
     apps[appIndex] = app;
     safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    this.memCache.applications = apps;
 
     // Update user record
     const users = this.getUsers();
@@ -3010,6 +3016,7 @@ class StorageService {
       app.updated_at = new Date().toISOString();
       apps[appIndex] = app;
       safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+      this.memCache.applications = apps;
 
       // Update user
       const users = this.getUsers();
@@ -4385,7 +4392,7 @@ class StorageService {
     this.notifySubscribers('data_mutated');
     this.triggerAutoSync();
 
-    // Notifikasi otomatis ke email pendaftar & madrasah tujuan: Pendaftaran Berhasil Diajukan / Perbaikan Berhasil Diserahkan
+    // Notifikasi otomatis ke email pendaftar & admin madrasah (berbeda template, anti-dobel)
     if (wasNeedFix) {
       this.notifyStudentRegistrationEvent(registrationNumber, 'revision_submitted', 'perbaikan_diajukan', {
         notes: 'Perbaikan berkas dan kelengkapan data pendaftaran Anda telah berhasil diserahkan ke panitia PPDB dan siap diverifikasi ulang.'
@@ -4398,12 +4405,6 @@ class StorageService {
         registrationNumber,
         application: app,
         student,
-      });
-    }
-
-    if (app.dispensation_reason && app.dispensation_reason.trim()) {
-      this.notifyStudentRegistrationEvent(registrationNumber, 'dispensation_letter', 'pengajuan_dispensasi', {
-        notes: app.dispensation_reason,
       });
     }
   }
@@ -5237,6 +5238,9 @@ class StorageService {
     studentPhone: string;
     schoolOrigin: string;
     distanceKm: number;
+    secondSchoolId: string;
+    secondSchoolName: string;
+    secondSchoolRemainingSlots?: number;
     application: Application | null;
   } {
     const app = this.getApplication(registrationNumber);
@@ -5301,6 +5305,13 @@ class StorageService {
     const schoolAddress = (school?.address && school.address !== '-') ? school.address : '';
     const pathway = app?.pathway || '';
 
+    const secondSchool = app?.second_school_id && app.second_school_id !== schoolId
+      ? this.getSchoolById(app.second_school_id)
+      : null;
+    const secondSchoolRemainingSlots = secondSchool
+      ? this.getSchoolApplicantCount(secondSchool.school_id).remaining_slots
+      : undefined;
+
     return {
       email,
       studentName,
@@ -5316,6 +5327,9 @@ class StorageService {
       studentPhone: student?.phone || user?.phone || '',
       schoolOrigin: origin?.school_name || '',
       distanceKm: app?.distance_km ?? 0,
+      secondSchoolId: secondSchool?.school_id || '',
+      secondSchoolName: secondSchool?.school_name || '',
+      secondSchoolRemainingSlots,
       application: app,
     };
   }
@@ -5336,6 +5350,7 @@ class StorageService {
       | 'selection'
       | 'announcement'
       | 'transfer'
+      | 'second_choice_declined'
       | 'acceptance_letter'
       | 'dispensation_letter'
       | 'password_reset'
@@ -5356,11 +5371,37 @@ class StorageService {
     school_origin?: string;
     distance_km?: number;
     new_password?: string;
-  }): Promise<{ success: boolean; message: string; sender_name?: string; sender_email?: string; recipient?: string; gas_sent?: boolean }> {
+    second_school_id?: string;
+    second_school_name?: string;
+    second_school_remaining_slots?: number;
+    from_school_name?: string;
+    is_second_choice_transfer?: boolean;
+    event_id?: string;
+  }): Promise<{ success: boolean; message: string; sender_name?: string; sender_email?: string; recipient?: string; gas_sent?: boolean; deduplicated?: boolean }> {
     const settings = this.getSettings();
     const portalUrl = 'https://sipma-app.vercel.app';
+    const isTestEvent = params.event_type === 'test_email';
+    const dedupKey = params.event_id || `${params.event_type}|${params.registration_number}|${params.new_status}|${String(params.email || '').toLowerCase()}|${String(params.school_email || '').toLowerCase()}|${params.notify_school !== false}`;
+
+    if (!isTestEvent) {
+      const now = Date.now();
+      for (const [k, t] of this.recentEmailDispatchMap.entries()) {
+        if (now - t > 20000) this.recentEmailDispatchMap.delete(k);
+      }
+      if (this.recentEmailDispatchMap.has(dedupKey)) {
+        return {
+          success: true,
+          deduplicated: true,
+          gas_sent: true,
+          message: 'Notifikasi email serupa baru saja diproses (dicegah dobel kirim).',
+        };
+      }
+      this.recentEmailDispatchMap.set(dedupKey, now);
+    }
+
     const requestPayload = {
       ...params,
+      event_id: dedupKey,
       notify_school: params.notify_school !== false,
       app_name: params.app_name || settings.app_name || 'SIPMA',
       app_logo_url: params.app_logo_url || settings.app_logo || '',
@@ -5377,14 +5418,14 @@ class StorageService {
         body: JSON.stringify(requestPayload),
       });
       serverData = await res.json();
-      if (serverData?.success && serverData?.gas_sent) {
+      if (serverData?.gas_attempted || (serverData?.success && serverData?.gas_sent)) {
         return serverData;
       }
     } catch (err: any) {
       console.warn('sendNotificationEmail server proxy warning:', err);
     }
 
-    // Direct browser GAS fallback if server failed or did not complete GAS dispatch
+    // Direct browser GAS fallback ONLY if server proxy failed / did not attempt GAS (prevents double email)
     if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http')) {
       const gasPayload = JSON.stringify({
         action: 'sendNotificationEmail',
@@ -5410,19 +5451,7 @@ class StorageService {
           };
         }
       } catch {
-        try {
-          await fetch(settings.gas_web_app_url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: gasPayload,
-          });
-          return serverData || {
-            success: true,
-            gas_sent: true,
-            message: 'Notifikasi email dikirim ke Google Apps Script.',
-          };
-        } catch {}
+        // Skip blind no-cors retry to avoid accidental duplicate email delivery
       }
     }
 
@@ -5441,6 +5470,7 @@ class StorageService {
       | 'selection'
       | 'announcement'
       | 'transfer'
+      | 'second_choice_declined'
       | 'acceptance_letter'
       | 'dispensation_letter'
       | 'password_reset'
@@ -5453,6 +5483,11 @@ class StorageService {
       customSchoolName?: string;
       customSchoolEmail?: string;
       notify_school?: boolean;
+      second_school_id?: string;
+      second_school_name?: string;
+      second_school_remaining_slots?: number;
+      from_school_name?: string;
+      is_second_choice_transfer?: boolean;
     }
   ): void {
     try {
@@ -5487,6 +5522,14 @@ class StorageService {
         student_phone: info.studentPhone,
         school_origin: info.schoolOrigin,
         distance_km: info.distanceKm,
+        second_school_id: options?.second_school_id !== undefined ? options.second_school_id : info.secondSchoolId,
+        second_school_name: options?.second_school_name !== undefined ? options.second_school_name : info.secondSchoolName,
+        second_school_remaining_slots:
+          options?.second_school_remaining_slots !== undefined
+            ? options.second_school_remaining_slots
+            : info.secondSchoolRemainingSlots,
+        from_school_name: options?.from_school_name,
+        is_second_choice_transfer: options?.is_second_choice_transfer,
       })
         .then((res) => {
           console.log(`[SIPMA Email] Notifikasi ${eventType} (${newStatus}) ke siswa (${info.email || '-'}) & madrasah (${options?.customSchoolName || info.schoolName}):`, res?.message);
@@ -5550,14 +5593,14 @@ class StorageService {
         });
         data = await res.json();
         console.log(`[SIPMA Email] Notifikasi pendaftar baru ke madrasah (${schoolName} - ${schoolEmail}):`, data?.message);
-        if (data?.success && data?.gas_sent) {
+        if (data?.gas_attempted || (data?.success && data?.gas_sent)) {
           return data;
         }
       } catch (proxyErr) {
         console.warn('notifySchoolNewApplicant proxy warning:', proxyErr);
       }
 
-      // Direct browser GAS fallback ONLY if server did not already send via GAS
+      // Direct browser GAS fallback ONLY if server did not attempt GAS (prevents double email)
       if (settings.gas_web_app_url && settings.gas_web_app_url.startsWith('http')) {
         await fetch(settings.gas_web_app_url, {
           method: 'POST',
@@ -5588,29 +5631,117 @@ class StorageService {
 
     app.verification_status = status;
     app.verification_notes = notes;
+    let offeredSecondSchool: School | null = null;
     if (status === 'perlu_perbaikan') {
       app.final_status = 'perlu_perbaikan';
       app.is_locked = false; // Allow user to edit and re-upload
     } else if (status === 'terverifikasi') {
       app.final_status = 'terverifikasi';
     } else {
-      // Ditolak: Tetapkan status ditolak dan buka kunci agar calon murid dapat memilih madrasah baru di akunnya.
-      // TIDAK ADA AUTO-REROUTE OTOMATIS: Murid harus mengonfirmasi pilihan madrasah tujuannya sendiri.
+      // Ditolak: Tetapkan status ditolak dan buka kunci agar calon murid dapat mengonfirmasi pindah ke pilihan ke-2 / memilih madrasah baru.
       app.verification_status = 'ditolak';
       app.final_status = 'ditolak';
       app.is_locked = false;
+      if (app.second_school_id && app.second_school_id !== app.school_id && app.second_choice_status !== 'accepted' && app.second_choice_status !== 'declined') {
+        const candidate = this.getSchoolById(app.second_school_id);
+        if (candidate && candidate.status === 'active') {
+          app.second_choice_status = 'offered';
+          app.second_choice_offered_at = new Date().toISOString();
+          offeredSecondSchool = candidate;
+        }
+      }
     }
     this.saveApplication(app);
     this.addAuditLog(
       'VERIFY_APPLICATION',
       registrationNumber,
-      `Verifikasi diubah menjadi [${status.toUpperCase()}] oleh ${verifiedBy}. Catatan: ${notes || '-'}`
+      `Verifikasi diubah menjadi [${status.toUpperCase()}] oleh ${verifiedBy}. Catatan: ${notes || '-'}${offeredSecondSchool ? ` (Diminta konfirmasi pindah ke pilihan ke-2: ${offeredSecondSchool.school_name})` : ''}`
     );
 
-    // Automatic email notification dispatch ke calon peserta didik dari email madrasah yang dipilih
-    this.notifyStudentRegistrationEvent(registrationNumber, 'verification', status, { notes });
+    // Automatic email notification dispatch (beda isi email pendaftar & admin madrasah, anti-dobel)
+    this.notifyStudentRegistrationEvent(registrationNumber, 'verification', status, {
+      notes,
+      second_school_id: offeredSecondSchool?.school_id || '',
+      second_school_name: offeredSecondSchool?.school_name || '',
+      second_school_remaining_slots: offeredSecondSchool ? this.getSchoolApplicantCount(offeredSecondSchool.school_id).remaining_slots : undefined,
+    });
 
     this.triggerAutoSync();
+  }
+
+  /**
+   * Menetapkan atau menghapus Madrasah Pilihan ke-2 (Cadangan) pendaftar
+   */
+  assignStudentSecondSchool(currentRegNum: string, secondSchoolId: string | null): Application {
+    const apps = this.getApplications();
+    const idx = apps.findIndex((a) => a.registration_number === currentRegNum);
+    if (idx < 0) throw new Error('Data pendaftaran tidak ditemukan.');
+    const app = apps[idx];
+    if (app.is_locked) {
+      throw new Error('Pendaftaran sudah dikunci dan tidak dapat mengubah madrasah pilihan ke-2.');
+    }
+
+    if (!secondSchoolId) {
+      app.second_school_id = '';
+      app.second_choice_status = 'none';
+      app.second_choice_offered_at = '';
+      app.second_choice_decided_at = '';
+    } else {
+      if (secondSchoolId === app.school_id) {
+        throw new Error('Madrasah pilihan ke-2 tidak boleh sama dengan madrasah pilihan utama.');
+      }
+      const secondSchool = this.getSchoolById(secondSchoolId);
+      if (!secondSchool || secondSchool.status !== 'active') {
+        throw new Error('Madrasah pilihan ke-2 tidak ditemukan atau tidak aktif.');
+      }
+      const quotaInfo = this.getSchoolApplicantCount(secondSchoolId, currentRegNum);
+      if (quotaInfo.is_full) {
+        throw new Error(`Kuota ${secondSchool.school_name} sedang penuh. Silakan pilih madrasah cadangan lain.`);
+      }
+      app.second_school_id = secondSchoolId;
+      app.second_choice_status = 'none';
+    }
+
+    app.updated_at = new Date().toISOString();
+    apps[idx] = app;
+    this.memCache.applications = apps;
+    safeSetItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    this.addAuditLog(
+      'SECOND_SCHOOL_UPDATED',
+      currentRegNum,
+      secondSchoolId
+        ? `Calon murid menetapkan madrasah pilihan ke-2 (cadangan): ${this.getSchoolById(secondSchoolId)?.school_name || secondSchoolId}.`
+        : 'Calon murid mengosongkan madrasah pilihan ke-2 (cadangan).'
+    );
+    this.notifySubscribers('data_mutated');
+    this.triggerAutoSync();
+    return app;
+  }
+
+  /**
+   * Menandai bahwa calon murid menolak tawaran pindah ke Madrasah Pilihan ke-2
+   */
+  declineSecondChoice(currentRegNum: string, reason?: string): Application {
+    const app = this.getApplication(currentRegNum);
+    if (!app) throw new Error('Data pendaftaran tidak ditemukan.');
+    const secondSchool = app.second_school_id ? this.getSchoolById(app.second_school_id) : null;
+    app.second_choice_status = 'declined';
+    app.second_choice_decided_at = new Date().toISOString();
+    this.saveApplication(app);
+
+    const noteText =
+      reason ||
+      `Calon murid memilih untuk tidak berpindah ke madrasah cadangan${secondSchool ? ` (${secondSchool.school_name})` : ''}.`;
+    this.addAuditLog('SECOND_CHOICE_DECLINED', currentRegNum, noteText);
+
+    this.notifyStudentRegistrationEvent(currentRegNum, 'second_choice_declined', 'ditolak_pilihan_2', {
+      notes: noteText,
+      second_school_id: secondSchool?.school_id || '',
+      second_school_name: secondSchool?.school_name || '',
+    });
+
+    this.triggerAutoSync();
+    return app;
   }
 
   // ================= SMART AUTO-REROUTING FOR UNACCEPTED / TIDAK LULUS STUDENTS =================
@@ -5884,6 +6015,7 @@ class StorageService {
 
     let rerouteResult: any = undefined;
 
+    let offeredSecondSchool: School | null = null;
     if (status === 'lulus') {
       app.selection_status = 'lulus';
       app.final_status = 'lulus';
@@ -5896,16 +6028,22 @@ class StorageService {
     } else if (status === 'tidak_lulus') {
       app.selection_status = 'tidak_lulus';
       app.final_status = 'tidak_lulus';
-      app.is_locked = false; // Buka kunci agar calon murid dapat memilih madrasah tujuan baru
+      app.is_locked = false; // Buka kunci agar calon murid dapat mengonfirmasi pindah ke pilihan ke-2 / memilih madrasah baru
+      if (app.second_school_id && app.second_school_id !== app.school_id && app.second_choice_status !== 'accepted' && app.second_choice_status !== 'declined') {
+        const candidate = this.getSchoolById(app.second_school_id);
+        if (candidate && candidate.status === 'active') {
+          app.second_choice_status = 'offered';
+          app.second_choice_offered_at = new Date().toISOString();
+          offeredSecondSchool = candidate;
+        }
+      }
       this.saveApplication(app);
       this.addAuditLog(
         'SELECTION_STATUS_CHANGE',
         registrationNumber,
-        `Status kelulusan diubah menjadi [TIDAK LULUS] oleh ${processedBy}.`
+        `Status kelulusan diubah menjadi [TIDAK LULUS] oleh ${processedBy}.${offeredSecondSchool ? ` (Diminta konfirmasi pindah ke pilihan ke-2: ${offeredSecondSchool.school_name})` : ''}`
       );
 
-      // TIDAK ADA AUTO-REROUTE OTOMATIS: Murid harus mengonfirmasi pilihan madrasah tujuannya sendiri.
-      // Opsional autoReroute hanya jika dipanggil eksplisit dengan autoReroute === true (default false).
       if (autoReroute) {
         rerouteResult = this.autoRerouteApplication(
           registrationNumber,
@@ -5924,8 +6062,14 @@ class StorageService {
       );
     }
 
-    // Automatic email notification on graduation status change (lulus, tidak_lulus, cadangan, menunggu) from chosen madrasah
-    this.notifyStudentRegistrationEvent(registrationNumber, 'selection', status);
+    // Automatic email notification on EVERY graduation status change (lulus, tidak_lulus + pilihan ke-2, menunggu)
+    if (!rerouteResult) {
+      this.notifyStudentRegistrationEvent(registrationNumber, 'selection', status, {
+        second_school_id: offeredSecondSchool?.school_id || '',
+        second_school_name: offeredSecondSchool?.school_name || '',
+        second_school_remaining_slots: offeredSecondSchool ? this.getSchoolApplicantCount(offeredSecondSchool.school_id).remaining_slots : undefined,
+      });
+    }
 
     return { rerouteResult };
   }
@@ -6068,16 +6212,26 @@ class StorageService {
     });
 
     // Update properti aplikasi
+    const isSecondChoiceTransfer = Boolean(app.second_school_id && app.second_school_id === targetSchool.school_id);
     app.registration_number = newRegNum;
     app.original_school_id = app.original_school_id || oldSchoolId;
     app.school_id = targetSchool.school_id;
+    if (isSecondChoiceTransfer) {
+      app.second_choice_status = 'accepted';
+      app.second_choice_decided_at = new Date().toISOString();
+      app.second_school_id = '';
+    } else if (app.second_school_id === targetSchool.school_id) {
+      app.second_school_id = '';
+    }
     app.distance_km = newDistance;
     app.max_distance_km = targetSchool.zoning_radius_km;
     app.zoning_status = isZoningCompliant ? 'memenuhi' : 'tidak_memenuhi';
     app.verification_status = 'menunggu';
     app.selection_status = 'menunggu';
     app.final_status = 'submitted';
-    app.verification_notes = `[Pemindahan oleh Murid] Berkas berhasil dipindahkan dari ${oldSchoolName} ke ${targetSchool.school_name}. Menunggu verifikasi berkas oleh panitia baru.`;
+    app.verification_notes = isSecondChoiceTransfer
+      ? `[Pindah ke Pilihan ke-2] Berkas otomatis dipindahkan dari ${oldSchoolName} ke ${targetSchool.school_name} atas konfirmasi calon murid. Menunggu verifikasi panitia.`
+      : `[Pemindahan oleh Murid] Berkas berhasil dipindahkan dari ${oldSchoolName} ke ${targetSchool.school_name}. Menunggu verifikasi berkas oleh panitia baru.`;
     app.is_auto_rerouted = false;
     app.transferred_by_student = true;
     app.reroute_reason = reasonText;
@@ -6182,11 +6336,14 @@ class StorageService {
     // Picu sinkronisasi otomatis ke Google Sheets & Server
     this.triggerAutoSync();
 
-    // Notifikasi otomatis ke email pendaftar atas konfirmasi pemindahan madrasah
-    this.notifyStudentRegistrationEvent(newRegNum, 'transfer', 'berkas_dialihkan', {
+    // Notifikasi berbeda: konfirmasi pindah ke email pendaftar + alert pendaftar pindahan masuk ke admin madrasah tujuan ke-2
+    this.notifyStudentRegistrationEvent(newRegNum, 'transfer', isSecondChoiceTransfer ? 'pindah_pilihan_2' : 'berkas_dialihkan', {
       notes: reasonText,
       customSchoolName: targetSchool.school_name,
       customSchoolEmail: targetSchool.contact_email,
+      from_school_name: oldSchoolName,
+      is_second_choice_transfer: isSecondChoiceTransfer,
+      notify_school: true,
     });
 
     return {
@@ -6244,6 +6401,7 @@ class StorageService {
           this.notifyStudentRegistrationEvent(a.registration_number, 'announcement', 'pengumuman', {
             title: announcement.title,
             announcement_content: announcement.content,
+            notify_school: false, // Prevent sending 25 duplicate emails to madrasah admin for one announcement
           });
         });
       } catch (err) {
