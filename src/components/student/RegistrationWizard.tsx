@@ -617,18 +617,23 @@ export const RegistrationWizard: React.FC<Props> = ({
     const kopTitle = (effectiveSchool?.kop_title || targetSchoolName).toUpperCase();
     const kopSub = effectiveSchool?.kop_subtitle || `${effectiveSchool?.address || 'Alamat Madrasah Pilihan'}${effectiveSchool?.contact_phone ? ` | Telp: ${effectiveSchool.contact_phone}` : ''}`;
     const kopMeta = effectiveSchool?.kop_meta || `NSM: ${effectiveSchool?.nsm || '-'} | NPSN: ${effectiveSchool?.npsn || '-'}`;
-    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Template Surat Dispensasi - ${e(regSafe)}</title><style>body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; padding: 20px; } .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; } .title { text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 15px; } table { width: 100%; border-collapse: collapse; margin-bottom: 12px; } td { padding: 4px 0; vertical-align: top; } .lbl { width: 220px; font-weight: bold; }</style></head><body><div class="kop"><div style="font-size:10pt;font-weight:bold;">${e(kopLine1)}</div><div style="font-size:10pt;font-weight:bold;">${e(kopLine2)}</div><div style="font-size:14pt;font-weight:bold;">${e(kopTitle)}</div><div style="font-size:9pt;">${e(kopSub)}</div><div style="font-size:8.5pt;font-family:monospace;">${e(kopMeta)}</div></div><div class="title">SURAT PERNYATAAN & PERMOHONAN DISPENSASI PENDAFTARAN</div><p>Yang bertanda tangan di bawah ini:</p><table><tr><td class="lbl">Nama Orang Tua / Wali</td><td>: ${e(parent?.father_name || parent?.mother_name || '...........................................')}</td></tr><tr><td class="lbl">NIK Orang Tua / Wali</td><td>: ${e(parent?.father_nik || parent?.mother_nik || '...........................................')}</td></tr><tr><td class="lbl">Nomor HP / WhatsApp</td><td>: ${e(parent?.father_phone || parent?.mother_phone || student?.phone || '...........................................')}</td></tr></table><p>Dengan ini mengajukan permohonan dispensasi pendaftaran PPDB untuk calon murid:</p><table><tr><td class="lbl">Nama Calon Murid</td><td>: <b>${e(student?.name || '...........................................')}</b></td></tr><tr><td class="lbl">Nomor Pendaftaran</td><td>: <b>${e(regSafe)}</b></td></tr><tr><td class="lbl">Madrasah Tujuan</td><td>: <b>${e(targetSchoolName)}</b></td></tr></table><p>Demikian surat permohonan dispensasi ini kami buat dengan sebenar-benarnya untuk digunakan sebagaimana mestinya.</p><br><table style="width: 100%;"><tr><td style="width: 50%; text-align: center;">Menyetujui,<br>Calon Murid Baru<br><br><br><br>( ${e(student?.name || '................................')} )</td><td style="width: 50%; text-align: center;">Pemohon,<br>Orang Tua / Wali<br>[Materai 10.000]<br><br><br>( ${e(parent?.father_name || parent?.mother_name || '................................')} )</td></tr></table></body></html>`;
+    const distanceText = formatDistanceIndonesian(application?.distance_km ?? 0);
+    const radiusText = `${effectiveSchool?.zoning_radius_km ?? application?.max_distance_km ?? 5} km`;
+    const reasonText =
+      application?.dispensation_reason?.trim() ||
+      'Domisili berada di luar radius zonasi madrasah dan calon murid berkomitmen penuh menempuh pendidikan di madrasah tujuan.';
+    const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Surat Pernyataan & Dispensasi Luar Zonasi - ${e(regSafe)}</title><style>body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; padding: 20px; } .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; } .title { text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 4px; } .sub { text-align: center; font-size: 10.5pt; font-weight: bold; margin-bottom: 14px; } table { width: 100%; border-collapse: collapse; margin-bottom: 12px; } td { padding: 3px 0; vertical-align: top; } .lbl { width: 230px; font-weight: bold; } ol { padding-left: 20px; }</style></head><body><div class="kop"><div style="font-size:10pt;font-weight:bold;">${e(kopLine1)}</div><div style="font-size:10pt;font-weight:bold;">${e(kopLine2)}</div><div style="font-size:14pt;font-weight:bold;">${e(kopTitle)}</div><div style="font-size:9pt;">${e(kopSub)}</div><div style="font-size:8.5pt;font-family:monospace;">${e(kopMeta)}</div></div><div class="title">SURAT PERNYATAAN & PERMOHONAN DISPENSASI PENDAFTARAN</div><div class="sub">JALUR AFIRMASI (DOMISILI LUAR ZONASI)</div><p>Yang bertanda tangan di bawah ini:</p><table><tr><td class="lbl">Nama Orang Tua / Wali</td><td>: ${e(parent?.father_name || parent?.mother_name || '...........................................')}</td></tr><tr><td class="lbl">NIK Orang Tua / Wali</td><td>: ${e(parent?.father_nik || parent?.mother_nik || '...........................................')}</td></tr><tr><td class="lbl">Nomor HP / WhatsApp</td><td>: ${e(parent?.father_phone || parent?.mother_phone || student?.phone || '...........................................')}</td></tr></table><p>Dengan ini mengajukan permohonan dispensasi pendaftaran PPDB Jalur Afirmasi (Luar Zonasi) untuk calon murid:</p><table><tr><td class="lbl">Nama Calon Murid</td><td>: <b>${e(student?.name || '...........................................')}</b></td></tr><tr><td class="lbl">Nomor Pendaftaran</td><td>: <b>${e(regSafe)}</b></td></tr><tr><td class="lbl">Madrasah Tujuan</td><td>: <b>${e(targetSchoolName)}</b></td></tr><tr><td class="lbl">Jarak Rumah ke Madrasah</td><td>: <b>${e(distanceText)}</b> (Radius Zonasi: ${e(radiusText)})</td></tr></table><p>Dengan menyatakan dan berkomitmen sebagai berikut:</p><ol><li><b>Alasan Permohonan:</b> ${e(reasonText)}</li><li>Orang tua / wali sanggup menanggung transportasi dan akomodasi harian calon murid tanpa terkendala jarak.</li><li>Calon murid sanggup mematuhi seluruh tata tertib serta program pendidikan dan keagamaan madrasah.</li><li>Seluruh data dan dokumen yang disampaikan adalah benar serta dapat dipertanggungjawabkan.</li></ol><p>Demikian surat pernyataan & permohonan dispensasi ini kami buat dengan sebenar-benarnya untuk digunakan sebagaimana mestinya.</p><br><table style="width: 100%;"><tr><td style="width: 50%; text-align: center;">Menyetujui,<br>Calon Murid Baru<br><br><br><br>( ${e(student?.name || '................................')} )</td><td style="width: 50%; text-align: center;">Pemohon,<br>Orang Tua / Wali<br>[Materai 10.000]<br><br><br>( ${e(parent?.father_name || parent?.mother_name || '................................')} )</td></tr></table></body></html>`;
     const blob = new Blob([docHtml], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Template_Surat_Dispensasi_${regSafe}.doc`;
+    a.download = `Surat_Pernyataan_Dispensasi_${regSafe}.doc`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     triggerWizardDispensationEmailOnce(regSafe);
-    showToast('Template Surat Dispensasi berhasil diunduh.', 'success');
+    showToast('Template Surat Pernyataan berhasil diunduh.', 'success');
   };
 
   const [isDownloadingDispensationPdf, setIsDownloadingDispensationPdf] = useState<boolean>(false);
@@ -2471,31 +2476,52 @@ export const RegistrationWizard: React.FC<Props> = ({
 
             {/* Out-of-Zonasi Advisory Alert */}
             {application.zoning_status === 'tidak_memenuhi' && (
-              <div className="p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 font-bold text-sm text-amber-950">
                     <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
                     <span>Lokasi Rumah di Luar Radius Zonasi ({effectiveSchool.zoning_radius_km} km)</span>
                   </div>
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Jarak rumah Anda ({formatDistanceIndonesian(application.distance_km)}) melebihi radius zonasi madrasah. Anda disarankan memilih <strong>Jalur Afirmasi (Kategori Luar Zonasi)</strong> pada langkah berikutnya dengan melampirkan Surat Permohonan Dispensasi.
+                    Jarak rumah Anda ({formatDistanceIndonesian(application.distance_km)}) melebihi radius zonasi madrasah. Anda tetap bisa mendaftar melalui <strong>Jalur Afirmasi (Kategori Luar Zonasi)</strong> dengan melampirkan <strong>Surat Pernyataan</strong> yang sudah disediakan di dalam aplikasi.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleDirectDownloadDispensationPdf}
-                  disabled={isDownloadingDispensationPdf}
-                  title="Langsung unduh Surat Dispensasi resmi (PDF) tanpa preview cetak"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold shrink-0 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {isDownloadingDispensationPdf ? (
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <Download className="w-4 h-4" />
-                  )}
-                  <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Dispensasi (PDF)'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated: Application = {
+                        ...application,
+                        pathway: 'afirmasi',
+                        afirmasi_category: 'luar_zonasi',
+                      };
+                      setApplication(updated);
+                      storageService.saveApplication(updated);
+                      setCurrentStep(6);
+                      showToast('Jalur otomatis dialihkan ke Afirmasi (Luar Zonasi).', 'success');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                  >
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>Pilih Jalur Afirmasi (Luar Zonasi)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDirectDownloadDispensationPdf}
+                    disabled={isDownloadingDispensationPdf}
+                    title="Langsung unduh Surat Pernyataan & Dispensasi resmi (PDF)"
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-amber-800 hover:bg-amber-900 text-white rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {isDownloadingDispensationPdf ? (
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Pernyataan (PDF)'}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -2563,8 +2589,28 @@ export const RegistrationWizard: React.FC<Props> = ({
                 </div>
 
                 {!checkZoningCompliance(application.distance_km, effectiveSchool.zoning_radius_km) && (
-                  <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-800 leading-tight">
-                    ⚠️ <strong>Perhatian:</strong> Lokasi rumah Anda berada di luar lingkar radius zonasi madrasah ({effectiveSchool.zoning_radius_km} km). Berkas pendaftaran untuk Jalur Zonasi berisiko tidak lulus verifikasi.
+                  <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-800 leading-tight space-y-2">
+                    <div>
+                      ⚠️ <strong>Perhatian:</strong> Lokasi rumah Anda berada di luar lingkar radius zonasi madrasah ({effectiveSchool.zoning_radius_km} km). Berkas pendaftaran untuk Jalur Zonasi berisiko tidak lulus verifikasi.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const updated: Application = {
+                          ...application,
+                          pathway: 'afirmasi',
+                          afirmasi_category: 'luar_zonasi',
+                        };
+                        setApplication(updated);
+                        storageService.saveApplication(updated);
+                        showToast('Dialihkan ke Jalur Afirmasi (Luar Zonasi) dengan Surat Pernyataan.', 'info');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      <span>Pindah ke Jalur Afirmasi (Luar Zonasi)</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -2572,7 +2618,12 @@ export const RegistrationWizard: React.FC<Props> = ({
               {/* Card 2: Jalur Afirmasi */}
               <div
                 onClick={() => {
-                  const updated: Application = { ...application, pathway: 'afirmasi' };
+                  const isOutOfZone = !checkZoningCompliance(application.distance_km, effectiveSchool.zoning_radius_km);
+                  const updated: Application = {
+                    ...application,
+                    pathway: 'afirmasi',
+                    afirmasi_category: isOutOfZone ? 'luar_zonasi' : (application.afirmasi_category || 'ekonomi_kurang_mampu'),
+                  };
                   setApplication(updated);
                   storageService.saveApplication(updated);
                 }}
@@ -2599,7 +2650,7 @@ export const RegistrationWizard: React.FC<Props> = ({
 
                 <h4 className="text-base font-bold text-slate-900 mt-3.5">Jalur Afirmasi</h4>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Diperuntukkan bagi calon murid dari keluarga ekonomi kurang mampu (pemegang KIP, PKH, KKS, atau DTKS).
+                  Untuk calon murid dari keluarga ekonomi kurang mampu (KIP/PKH/KKS/DTKS) <strong>maupun domisili jauh di luar area zonasi</strong> dengan Surat Pernyataan resmi dari aplikasi.
                 </p>
 
                 <div className="mt-3.5 pt-3.5 border-t border-slate-200/80 space-y-1.5 text-xs">
@@ -2607,13 +2658,13 @@ export const RegistrationWizard: React.FC<Props> = ({
                     <span>Kuota Jalur:</span>
                     <strong className="text-slate-900">{effectiveSchool.quota_afirmasi} Murid ({effectiveSchool.quota_percentage_afirmasi || 20}%)</strong>
                   </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Syarat Dokumen:</span>
-                    <strong className="text-purple-700">Kartu KIP / PKH / KKS Asli</strong>
+                  <div className="flex justify-between text-slate-600 gap-2">
+                    <span className="shrink-0">Syarat Dokumen:</span>
+                    <strong className="text-purple-700 text-right">KIP/PKH/KKS atau Surat Pernyataan</strong>
                   </div>
                   <div className="flex justify-between text-slate-600">
                     <span>Pertimbangan Jarak:</span>
-                    <span className="text-slate-700">Fleksibel (Lintas Zonasi)</span>
+                    <span className="text-slate-700">Fleksibel (Luar / Lintas Zonasi)</span>
                   </div>
                 </div>
               </div>
@@ -2779,7 +2830,7 @@ export const RegistrationWizard: React.FC<Props> = ({
                       )}
                     </div>
                     <p className="text-[11px] text-slate-600 mt-1">
-                      Domisili di luar radius zonasi dengan Surat Dispensasi bermaterai Rp 10.000.
+                      Domisili jauh / di luar radius zonasi dengan Surat Pernyataan bermaterai Rp 10.000.
                     </p>
                   </button>
                 </div>
@@ -2791,13 +2842,13 @@ export const RegistrationWizard: React.FC<Props> = ({
                       <div className="text-xs text-purple-900 leading-relaxed">
                         <strong>Ketentuan Khusus Afirmasi Luar Zonasi:</strong>
                         <br />
-                        Calon murid wajib mengunduh dan mencetak <strong>Template Surat Dispensasi</strong> (tanpa kop surat) yang telah disediakan otomatis oleh sistem di tahap Step 7 (Upload Dokumen), membubuhkan materai Rp 10.000, menandatangani, lalu mengunggahnya kembali.
+                        Calon murid wajib mengunduh dan mencetak <strong>Surat Pernyataan & Permohonan Dispensasi</strong> yang sudah disediakan otomatis oleh sistem, membubuhkan materai Rp 10.000, menandatangani, lalu mengunggahnya kembali pada Step 7 (Upload Dokumen).
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Alasan Permohonan Dispensasi Luar Zonasi (Opsional)
+                        Alasan Permohonan / Pernyataan Luar Zonasi (Opsional)
                       </label>
                       <textarea
                         rows={2}
@@ -2818,9 +2869,18 @@ export const RegistrationWizard: React.FC<Props> = ({
                     <div className="pt-2 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => setShowDispensationModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-purple-100 hover:bg-purple-200 text-purple-950 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <FileText className="w-4 h-4 text-purple-700" />
+                        <span>Lihat / Cetak Surat Pernyataan</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={handleDirectDownloadDispensationPdf}
                         disabled={isDownloadingDispensationPdf}
-                        title="Langsung unduh Surat Dispensasi resmi (PDF) tanpa preview cetak"
+                        title="Langsung unduh Surat Pernyataan & Dispensasi resmi (PDF)"
                         className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {isDownloadingDispensationPdf ? (
@@ -2828,7 +2888,16 @@ export const RegistrationWizard: React.FC<Props> = ({
                         ) : (
                           <Download className="w-4 h-4" />
                         )}
-                        <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Dispensasi (PDF)'}</span>
+                        <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Pernyataan (PDF)'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleDownloadDispensationTemplateDoc}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <FileDown className="w-4 h-4 text-slate-700" />
+                        <span>Format Word (.doc)</span>
                       </button>
                     </div>
                   </div>
@@ -3000,38 +3069,46 @@ export const RegistrationWizard: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* Notice & Download Button for Afirmasi Luar Zonasi Dispensasi Letter */}
+            {/* Notice & Download Button for Afirmasi Luar Zonasi Surat Pernyataan */}
             {application.pathway === 'afirmasi' && application.afirmasi_category === 'luar_zonasi' && (
-              <div className="p-4 bg-purple-50 border-2 border-purple-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 bg-purple-50 border-2 border-purple-300 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 font-bold text-sm text-purple-950">
                     <FileText className="w-4 h-4 text-purple-700" />
-                    <span>Template Surat Dispensasi Resmi (Tanpa Kop Surat)</span>
+                    <span>Template Surat Pernyataan & Dispensasi Luar Zonasi</span>
                   </div>
                   <p className="text-xs text-purple-800">
-                    Sistem telah menyediakan formulir template surat dispensasi pendaftaran luar zonasi. Silakan unduh/cetak, beri materai Rp 10.000, lalu ditandatangani orang tua/wali dan diunggah di bawah.
+                    Sistem telah menyediakan surat pernyataan resmi untuk pendaftar luar zonasi. Silakan lihat/unduh/cetak, beri materai Rp 10.000, lalu ditandatangani orang tua/wali dan diunggah di bawah.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    onClick={() => setShowDispensationModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-purple-100 text-purple-900 border border-purple-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 text-purple-700" />
+                    <span>Lihat Surat</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDirectDownloadDispensationPdf}
                     disabled={isDownloadingDispensationPdf}
                     className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60"
-                    title="Langsung unduh Surat Dispensasi resmi (PDF) ke perangkat tanpa preview"
+                    title="Langsung unduh Surat Pernyataan & Dispensasi resmi (PDF)"
                   >
                     <Download className="w-4 h-4" />
-                    <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Dispensasi (PDF)'}</span>
+                    <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Pernyataan (PDF)'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleDownloadDispensationTemplateDoc}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                    title="Langsung unduh template Surat Dispensasi format Word (.doc) tanpa preview"
+                    title="Langsung unduh template Surat Pernyataan format Word (.doc)"
                   >
                     <FileDown className="w-4 h-4 text-purple-700" />
-                    <span>Unduh Format (.doc)</span>
+                    <span>Format (.doc)</span>
                   </button>
                 </div>
               </div>
@@ -3071,9 +3148,9 @@ export const RegistrationWizard: React.FC<Props> = ({
                     ? [
                         {
                           type: 'surat_dispensasi',
-                          title: 'Surat Dispensasi Pendaftaran Luar Zonasi (Bermaterai Rp 10.000)',
+                          title: 'Surat Pernyataan & Dispensasi Luar Zonasi (Bermaterai Rp 10.000)',
                           required: true,
-                          desc: 'Cetak template surat resmi yang telah disediakan di atas, beri materai Rp 10.000 dan tandatangani',
+                          desc: 'Gunakan template surat resmi yang sudah disediakan aplikasi, beri materai Rp 10.000, tandatangani, lalu unggah di sini',
                           isDispensation: true,
                         },
                       ]
@@ -3164,19 +3241,27 @@ export const RegistrationWizard: React.FC<Props> = ({
                           <div className="flex flex-wrap items-center gap-2 mt-2">
                             <button
                               type="button"
+                              onClick={() => setShowDispensationModal(true)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-purple-100 text-purple-900 border border-purple-300 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-purple-700" />
+                              <span>Lihat Surat</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={handleDirectDownloadDispensationPdf}
                               disabled={isDownloadingDispensationPdf}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-                              title="Langsung unduh template Surat Dispensasi (PDF) tanpa preview"
+                              title="Langsung unduh template Surat Pernyataan & Dispensasi (PDF)"
                             >
                               <Download className="w-3.5 h-3.5" />
-                              <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Dispensasi (PDF)'}</span>
+                              <span>{isDownloadingDispensationPdf ? 'Mengunduh...' : 'Unduh Surat Pernyataan (PDF)'}</span>
                             </button>
                             <button
                               type="button"
                               onClick={handleDownloadDispensationTemplateDoc}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                              title="Langsung unduh template format Word (.doc) tanpa preview"
+                              title="Langsung unduh template format Word (.doc)"
                             >
                               <FileDown className="w-3.5 h-3.5 text-purple-700" />
                               <span>Unduh Word (.doc)</span>
@@ -3811,7 +3896,7 @@ export const RegistrationWizard: React.FC<Props> = ({
             student={student}
             parent={parent}
             schoolOrigin={schoolOrigin}
-            school={selectedSchool}
+            school={selectedSchool || effectiveSchool}
             address={address}
             application={application}
             reason={application?.dispensation_reason}

@@ -150,13 +150,13 @@ export const LandingPage: React.FC<Props> = ({
     },
     {
       num: '02',
-      category: 'Pemerataan',
+      category: 'Pemerataan & Luar Zonasi',
       title: 'Jalur Afirmasi',
       quota: '15% – 20% kuota',
-      desc: 'Disediakan khusus untuk memberikan kesempatan pendidikan merata bagi calon murid dari keluarga ekonomi tidak mampu serta penyandang disabilitas yang memenuhi kriteria kelayakan madrasah.',
+      desc: 'Disediakan bagi calon murid dari keluarga ekonomi tidak mampu, penyandang disabilitas, maupun calon murid yang berdomisili jauh di luar area zonasi dengan menyertakan Surat Pernyataan yang tersedia di dalam aplikasi.',
       specs: [
-        'Terdaftar dalam program bantuan sosial resmi pemerintah',
-        'Melampirkan KIP / PKH / KKS / bukti DTKS yang sah',
+        'Pemegang KIP / PKH / KKS / bukti DTKS (kategori ekonomi)',
+        'Domisili di luar radius zonasi wajib melampirkan Surat Pernyataan dari aplikasi (bermaterai Rp 10.000)',
       ],
     },
     {
