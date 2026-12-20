@@ -1,9 +1,11 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   Check,
   ArrowRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Building2,
   MapPin,
 } from 'lucide-react';
@@ -38,6 +40,32 @@ export const LandingPage: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState<boolean>(false);
+  const schoolsSliderRef = useRef<HTMLDivElement | null>(null);
+  const [canSlidePrev, setCanSlidePrev] = useState<boolean>(false);
+  const [canSlideNext, setCanSlideNext] = useState<boolean>(false);
+
+  const updateSchoolSliderButtons = useCallback(() => {
+    const el = schoolsSliderRef.current;
+    if (!el) return;
+    setCanSlidePrev(el.scrollLeft > 4);
+    setCanSlideNext(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateSchoolSliderButtons();
+    window.addEventListener('resize', updateSchoolSliderButtons);
+    return () => window.removeEventListener('resize', updateSchoolSliderButtons);
+  }, [schools.length, updateSchoolSliderButtons]);
+
+  const slideSchools = useCallback((direction: 'prev' | 'next') => {
+    const el = schoolsSliderRef.current;
+    if (!el) return;
+    const step = Math.max(300, Math.round(el.clientWidth * 0.82));
+    el.scrollBy({
+      left: direction === 'next' ? step : -step,
+      behavior: 'smooth',
+    });
+  }, []);
 
   const acceptedCountBySchool = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -541,8 +569,32 @@ export const LandingPage: React.FC<Props> = ({
                 Klik kartu madrasah untuk melihat informasi lengkap, rincian kuota jalur, peta lokasi, dan tombol kontak resmi madrasah.
               </p>
             </div>
-            <div className="text-xs font-semibold text-slate-700 tabular-nums shrink-0">
-              {schools.length} madrasah aktif
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="text-xs font-semibold text-slate-700 tabular-nums">
+                {schools.length} madrasah aktif
+              </div>
+              {schools.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => slideSchools('prev')}
+                    disabled={!canSlidePrev}
+                    aria-label="Geser daftar madrasah ke kiri"
+                    className="w-8 h-8 rounded-full border border-slate-300 bg-white hover:bg-slate-50 hover:border-[#065f46] text-slate-700 hover:text-[#065f46] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => slideSchools('next')}
+                    disabled={!canSlideNext}
+                    aria-label="Geser daftar madrasah ke kanan"
+                    className="w-8 h-8 rounded-full border border-slate-300 bg-white hover:bg-slate-50 hover:border-[#065f46] text-slate-700 hover:text-[#065f46] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -555,33 +607,38 @@ export const LandingPage: React.FC<Props> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
-              {schools.map((school) => {
-                const totalQuota =
-                  (Number(school.quota_zonasi) || 0) +
-                  (Number(school.quota_afirmasi) || 0) +
-                  (Number(school.quota_prestasi) || 0) +
-                  (Number(school.quota_mutasi) || 0);
-                const acceptedCount = acceptedCountBySchool[school.school_id] || 0;
-                const remainingQuota = Math.max(0, totalQuota - acceptedCount);
-                const isQuotaFull = totalQuota > 0 && remainingQuota === 0;
-                const fillPercent = totalQuota > 0 ? Math.min(100, Math.round((acceptedCount / totalQuota) * 100)) : 0;
+            <div className="space-y-3">
+              <div
+                ref={schoolsSliderRef}
+                onScroll={updateSchoolSliderButtons}
+                className="flex flex-row items-stretch gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-2 -mx-1 px-1"
+              >
+                {schools.map((school) => {
+                  const totalQuota =
+                    (Number(school.quota_zonasi) || 0) +
+                    (Number(school.quota_afirmasi) || 0) +
+                    (Number(school.quota_prestasi) || 0) +
+                    (Number(school.quota_mutasi) || 0);
+                  const acceptedCount = acceptedCountBySchool[school.school_id] || 0;
+                  const remainingQuota = Math.max(0, totalQuota - acceptedCount);
+                  const isQuotaFull = totalQuota > 0 && remainingQuota === 0;
+                  const fillPercent = totalQuota > 0 ? Math.min(100, Math.round((acceptedCount / totalQuota) * 100)) : 0;
 
-                return (
-                  <article
-                    key={school.school_id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectSchool(school)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectSchool(school);
-                      }
-                    }}
-                    className="h-full flex flex-col justify-between bg-white rounded-xl border border-slate-200 hover:border-[#065f46] hover:shadow-md transition-all overflow-hidden cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#065f46]"
-                    aria-label={`Lihat profil lengkap dan kontak ${school.school_name}`}
-                  >
+                  return (
+                    <article
+                      key={school.school_id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onSelectSchool(school)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectSchool(school);
+                        }
+                      }}
+                      className="w-[84vw] max-w-[340px] sm:w-[340px] sm:max-w-none lg:w-[360px] xl:w-[375px] shrink-0 snap-start flex flex-col justify-between bg-white rounded-xl border border-slate-200 hover:border-[#065f46] hover:shadow-md transition-all overflow-hidden cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#065f46]"
+                      aria-label={`Lihat profil lengkap dan kontak ${school.school_name}`}
+                    >
                     <div>
                       <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
                       <div className="p-5 space-y-3.5">
@@ -671,9 +728,17 @@ export const LandingPage: React.FC<Props> = ({
                         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                       </div>
                     </div>
-                  </article>
-                );
-              })}
+                    </article>
+                  );
+                })}
+              </div>
+
+              {schools.length > 1 && (
+                <div className="flex items-center justify-end gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span>Geser ke samping untuk melihat semua madrasah</span>
+                  <ArrowRight className="w-3 h-3" />
+                </div>
+              )}
             </div>
           )}
         </div>
