@@ -169,7 +169,7 @@ export const LandingPage: React.FC<Props> = ({
       {/* Clean Three-Zone Editorial Top Bar with Bounded Top Accent */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Wordmark */}
           <div className="flex items-center gap-2.5 shrink-0">
             {appLogo ? (
@@ -232,133 +232,129 @@ export const LandingPage: React.FC<Props> = ({
         </div>
       </header>
 
-      {/* Authoritative Editorial Split Hero with Bounded Localized Framing Accents */}
+      {/* Authoritative Editorial Hero: Crisp Full-Width Top Photo with Light Bottom Blur into Solid Emerald */}
       <section className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden">
+        {/* Top Frameless Photo Layer (locked 3:2 ratio so fade boundary is identical on PC, tablet, and mobile) */}
+        {!heroImgFailed && (
+          <div className="relative w-full overflow-hidden bg-[#053b2e]">
+            <div className="relative w-full aspect-[3/2] overflow-hidden">
+              <img
+                src={HERO_STUDENTS_IMAGE}
+                alt="Siswa-siswi Madrasah Ibtidaiyah, Tsanawiyah, dan Aliyah tersenyum ceria di lingkungan sekolah"
+                className="w-full h-full object-cover object-top hero-photo-mask-top block"
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
+              />
+
+              {/* Thin Emerald Color-Fade Strictly Along Bottom Edge (identical % on every device) */}
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[18%] hero-color-fade-bottom"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Solid Emerald Ambient Accents Below Photo Only */}
         <div
-          className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full opacity-20 blur-3xl bg-amber-400"
+          className="pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full opacity-20 blur-3xl bg-emerald-400"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-28 -left-24 w-80 h-80 rounded-full opacity-25 blur-3xl bg-emerald-400"
+          className="pointer-events-none absolute -bottom-24 -right-20 w-72 h-72 rounded-full opacity-15 blur-3xl bg-amber-400"
           aria-hidden="true"
         />
-        <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Content Column */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 tracking-wide tabular-nums">
-                  <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
-                  <span>{appTagline} · Tahun Ajaran {academicYearText}</span>
-                </div>
 
-                <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight leading-[1.14] text-white">
-                  Sistem Penerimaan Murid Baru Madrasah
-                </h1>
-
-                <p className="text-sm sm:text-base text-emerald-100 leading-relaxed max-w-xl">
-                  Portal resmi pendaftaran murid jenjang MI, MTs, dan MA dengan pemetaan zonasi koordinat rumah serta verifikasi berkas terpusat.
-                </p>
+        {/* Hero Text, Tracker Form & Action Buttons (proportional -mt-[3%] matches exact mobile position on all screens) */}
+        <div
+          className={`relative z-10 w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 text-center ${
+            !heroImgFailed ? '-mt-[3%] pt-1 sm:pt-2' : 'pt-12 sm:pt-16'
+          } pb-10 sm:pb-12 lg:pb-14`}
+        >
+          <div className="w-full space-y-5 sm:space-y-6">
+            <div className="space-y-2.5 sm:space-y-3">
+              <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-300 tracking-wide tabular-nums">
+                <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+                <span>{appTagline} · Tahun Ajaran {academicYearText}</span>
+                <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
               </div>
 
-              {/* Integrated Registration Tracker */}
-              <div className="max-w-lg">
-                <form
-                  onSubmit={handleSearch}
-                  className="bg-white p-1.5 rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 border border-emerald-950/30 shadow-sm"
-                >
-                  <div className="flex-1 flex items-center pl-2.5 gap-2">
-                    <Search className="w-4 h-4 text-slate-500 shrink-0" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Masukkan No. Pendaftaran atau NIK..."
-                      className="w-full text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 outline-none bg-transparent font-medium py-2"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="px-4 py-2.5 bg-[#065f46] hover:bg-[#054634] text-white font-semibold text-xs sm:text-sm rounded-md transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Cek Status</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
-              </div>
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight leading-[1.14] text-white">
+                Sistem Penerimaan Murid Baru Madrasah
+              </h1>
 
-              {/* Primary CTA Row */}
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={onNavigateToRegister}
-                  className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <span>Daftar Calon Murid</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onNavigateToLogin}
-                  className="px-5 py-2.5 bg-transparent hover:bg-white/10 text-white font-semibold text-xs sm:text-sm rounded-lg border border-emerald-200/40 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Masuk Portal Akun
-                </button>
-              </div>
-
-              {/* Plain Unboxed Institutional Facts */}
-              <div className="pt-4 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-emerald-100 tabular-nums">
-                <span>
-                  <strong className="text-white font-semibold">{schools.length}</strong> Madrasah Terdaftar
-                </span>
-                <span className="text-white/40" aria-hidden="true">·</span>
-                <span>
-                  <strong className="text-white font-semibold">4</strong> Jalur Seleksi
-                </span>
-                <span className="text-white/40" aria-hidden="true">·</span>
-                <span>Gratis Tanpa Biaya Pendaftaran</span>
-              </div>
+              <p className="text-sm sm:text-base text-emerald-100 leading-relaxed max-w-2xl mx-auto">
+                Portal resmi pendaftaran murid jenjang MI, MTs, dan MA dengan pemetaan zonasi koordinat rumah serta verifikasi berkas terpusat.
+              </p>
             </div>
 
-            {/* Right Framed Architectural Media (Exact 3:2 Frame Match) */}
-            <div className="lg:col-span-6">
-              <figure className="rounded-xl overflow-hidden border border-amber-300/35 bg-[#042e24] shadow-xl">
-                <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
-                {!heroImgFailed ? (
-                  <div className="w-full aspect-[3/2] bg-[#042e24] overflow-hidden">
-                    <img
-                      src={HERO_STUDENTS_IMAGE}
-                      alt="Siswa-siswi Madrasah Ibtidaiyah, Tsanawiyah, dan Aliyah tersenyum ceria di lingkungan sekolah"
-                      className="w-full h-full object-cover object-top block"
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroImgFailed(true)}
-                    />
-                  </div>
-                ) : (
-                  <div className="w-full aspect-[3/2] bg-[#064e3b] flex items-center justify-center p-6 text-center">
-                    <div className="space-y-1">
-                      <Building2 className="w-10 h-10 text-amber-300 mx-auto" />
-                      <div className="text-sm font-semibold text-white">{appName}</div>
-                      <div className="text-xs text-emerald-100">{appTagline}</div>
-                    </div>
-                  </div>
-                )}
-                <figcaption className="px-4 py-2.5 bg-[#042e24] border-t border-white/10 flex items-center justify-between gap-3 text-xs text-emerald-100">
-                  <span className="font-medium truncate">Madrasah Ibtidaiyah, Tsanawiyah &amp; Aliyah</span>
-                  <span className="font-mono text-amber-300 shrink-0 tabular-nums">TA {academicYearText}</span>
-                </figcaption>
-              </figure>
+            {/* Integrated Registration Tracker */}
+            <div className="max-w-xl mx-auto">
+              <form
+                onSubmit={handleSearch}
+                className="bg-white p-1.5 rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 border border-emerald-950/30 shadow-md"
+              >
+                <div className="flex-1 flex items-center pl-2.5 gap-2">
+                  <Search className="w-4 h-4 text-slate-500 shrink-0" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Masukkan No. Pendaftaran atau NIK..."
+                    className="w-full text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 outline-none bg-transparent font-medium py-2"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 bg-[#065f46] hover:bg-[#054634] text-white font-semibold text-xs sm:text-sm rounded-md transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Cek Status</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+
+            {/* Primary CTA Row */}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onNavigateToRegister}
+                className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs"
+              >
+                <span>Daftar Calon Murid</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onNavigateToLogin}
+                className="px-5 py-2.5 bg-white/10 hover:bg-white/18 text-white font-semibold text-xs sm:text-sm rounded-lg border border-emerald-200/45 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Masuk Portal Akun
+              </button>
+            </div>
+
+            {/* Plain Unboxed Institutional Facts */}
+            <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-emerald-100 tabular-nums max-w-2xl mx-auto">
+              <span>
+                <strong className="text-white font-semibold">{schools.length}</strong> Madrasah Terdaftar
+              </span>
+              <span className="text-white/40" aria-hidden="true">·</span>
+              <span>
+                <strong className="text-white font-semibold">4</strong> Jalur Seleksi
+              </span>
+              <span className="text-white/40" aria-hidden="true">·</span>
+              <span>Gratis Tanpa Biaya Pendaftaran</span>
             </div>
           </div>
         </div>
-        <div className="h-1 bg-gradient-to-r from-amber-400/85 via-emerald-500/70 to-transparent" />
+        <div className="relative z-10 h-1 bg-gradient-to-r from-amber-400/85 via-emerald-500/70 to-transparent" />
       </section>
 
       {/* 5-Step Admission Ledger (Pure White Background, Bounded Heading Accent Only) */}
       <section id="alur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="max-w-2xl space-y-1.5">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               <span className="w-8 h-1 rounded-full bg-[#065f46]" />
               <span className="w-2.5 h-1 rounded-full bg-amber-500" />
@@ -393,8 +389,8 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* 4 Pathways Specification Grid (Pure White Background, Bounded Card Trim) */}
       <section id="jalur" className="py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="max-w-2xl space-y-1.5">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               <span className="w-8 h-1 rounded-full bg-[#065f46]" />
               <span className="w-2.5 h-1 rounded-full bg-amber-500" />
@@ -452,7 +448,7 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* Registered Madrasah Directory (Pure White Background, Embedded Location Map + Clickable Detail) */}
       <section id="madrasah" className="py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
@@ -480,7 +476,7 @@ export const LandingPage: React.FC<Props> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
               {schools.map((school) => {
                 const totalQuota =
                   (Number(school.quota_zonasi) || 0) +
@@ -607,7 +603,7 @@ export const LandingPage: React.FC<Props> = ({
       {/* Official Announcements (Pure White Background) */}
       {announcements.length > 0 && (
         <section id="pengumuman" className="py-16 sm:py-20 bg-white border-b border-slate-200">
-          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
                 <span className="w-8 h-1 rounded-full bg-[#065f46]" />
@@ -621,7 +617,7 @@ export const LandingPage: React.FC<Props> = ({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
               {announcements.slice(0, 6).map((a) => (
                 <article
                   key={a.announcement_id}
@@ -645,8 +641,8 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* FAQ Editorial Accordion (Pure White Background) */}
       <section id="faq" className="py-16 sm:py-20 bg-white">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="max-w-2xl space-y-1.5">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-8">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               <span className="w-8 h-1 rounded-full bg-[#065f46]" />
               <span className="w-2.5 h-1 rounded-full bg-amber-500" />
@@ -691,7 +687,7 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* Solid Authoritative Institutional Footer */}
       <footer className="bg-[#053b2e] border-t border-emerald-950 text-white py-8 mt-auto">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
           <div className="flex items-center gap-3">
             {appLogo ? (
               <img

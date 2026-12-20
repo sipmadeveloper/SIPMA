@@ -150,7 +150,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
       {/* Top Bar with Bounded Emerald-Gold Institutional Accent */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -206,7 +206,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
           className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full opacity-25 blur-3xl bg-amber-400"
           aria-hidden="true"
         />
-        <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+        <div className="relative w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-10 sm:py-12">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4 sm:gap-5 min-w-0">
               {school.logo_url ? (
@@ -291,7 +291,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
 
       {/* Main Content Body (Clean White Background) */}
       <main className="flex-1 bg-white py-10 sm:py-12">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Columns: Official Identity, Quotas, Re-registration Schedule, Announcements */}
           <div className="lg:col-span-7 space-y-8">
             {/* 1. Identitas Satuan Pendidikan */}
@@ -614,7 +614,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
 
       {/* Solid Authoritative Institutional Footer */}
       <footer className="bg-[#053b2e] border-t border-emerald-950 text-white py-8 mt-auto">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
+        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
           <div className="flex items-center gap-3">
             {appLogo ? (
               <img
