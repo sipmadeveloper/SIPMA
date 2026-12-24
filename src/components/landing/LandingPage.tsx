@@ -240,9 +240,9 @@ export const LandingPage: React.FC<Props> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-hidden" id="sipma-landing-page">
-      {/* Clean Three-Zone Editorial Top Bar with Bounded Top Accent */}
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-clip pt-[69px]" id="sipma-landing-page">
+      {/* Clean Three-Zone Editorial Top Bar (Fixed to viewport top so it stays put while scrolling) */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-white/98 backdrop-blur-xs border-b border-slate-200 shadow-xs">
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Wordmark */}
@@ -295,7 +295,7 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* Authoritative Editorial Hero: Crisp Full-Width Top Photo with Light Bottom Blur into Solid Emerald */}
       <section id="beranda" className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden scroll-mt-16">
-        {/* Transparent Shortcut Links Floating Directly Over Top Edge of Hero Photo (Green Text, White Shadow, Never Clipped) */}
+        {/* Transparent Shortcut Links Floating Directly Over Top Edge of Hero Photo (White Text, Green Shadow, Never Clipped) */}
         <nav
           aria-label="Pintasan Halaman"
           className="absolute top-0 inset-x-0 z-20 pt-2 sm:pt-3.5 md:pt-5 px-2.5 sm:px-6 pointer-events-auto"
@@ -309,7 +309,7 @@ export const LandingPage: React.FC<Props> = ({
                   e.preventDefault();
                   scrollToSection(item.id, item.path);
                 }}
-                className="text-[#065f46] hover:text-[#043927] active:text-[#043927] text-[10px] sm:text-xs md:text-[13px] font-extrabold leading-tight tracking-wide transition-colors whitespace-nowrap shrink-0 cursor-pointer [text-shadow:0_0_5px_#ffffff,0_0_10px_#ffffff,0_1px_2px_#ffffff] hover:underline underline-offset-4"
+                className="text-white hover:text-amber-200 active:text-amber-200 text-[10px] sm:text-xs md:text-[13px] font-extrabold leading-tight tracking-wide transition-colors whitespace-nowrap shrink-0 cursor-pointer [text-shadow:0_0_6px_#053b2e,0_1px_3px_#042f24,0_0_12px_rgba(5,59,46,0.95)] hover:underline underline-offset-4"
               >
                 {item.label}
               </a>

@@ -384,12 +384,6 @@ export const LoginPage: React.FC<Props> = ({
                     </button>
                   </div>
 
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-950 leading-relaxed">
-                    {forgotTab === 'calon_murid'
-                      ? 'Sistem akan memverifikasi Email/No. Registrasi serta 16 digit NIK Siswa, lalu otomatis membuat kata sandi baru, menyimpannya ke Spreadsheet, dan mengirimkannya ke email akun Anda.'
-                      : 'Masukkan Email resmi akun Admin Madrasah / Operator / Pusat Anda. Sistem akan otomatis membuat kata sandi baru, menyimpannya ke Spreadsheet, dan mengirimkannya ke email tersebut.'}
-                  </div>
-
                   <div>
                     <label className="block font-semibold text-slate-800 mb-1">
                       {forgotTab === 'calon_murid' ? 'Email / No. Registrasi' : 'Email Akun Terdaftar'}

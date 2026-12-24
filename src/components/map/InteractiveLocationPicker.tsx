@@ -83,20 +83,23 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
   };
 
   const createStudentIcon = (withinRadius: boolean) => {
-    const bgColor = withinRadius ? 'bg-blue-600' : 'bg-rose-600';
+    const fillColor = withinRadius ? '#1A73E8' : '#EA4335';
+    const innerColor = withinRadius ? '#1557B0' : '#B31412';
     return L.divIcon({
       className: 'custom-student-icon',
       html: `
-        <div class="relative flex items-center justify-center group animate-bounce-short">
-          <div class="w-10 h-10 rounded-full ${bgColor} border-2 border-white shadow-xl flex items-center justify-center text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-          </div>
-          <div class="absolute -bottom-1 w-2 h-2 ${bgColor} rotate-45"></div>
+        <div class="relative flex flex-col items-center group" style="width:38px;height:52px;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.38));">
+          <svg xmlns="http://www.w3.org/2000/svg" width="38" height="48" viewBox="0 0 38 48" fill="none" aria-hidden="true">
+            <path d="M19 1.5C9.335 1.5 1.5 9.335 1.5 19c0 11.98 15.225 25.495 16.51 26.615a1.5 1.5 0 0 0 1.98 0C21.275 44.495 36.5 30.98 36.5 19 36.5 9.335 28.665 1.5 19 1.5Z" fill="${fillColor}" stroke="#FFFFFF" stroke-width="2.5"/>
+            <circle cx="19" cy="18.5" r="7.2" fill="#FFFFFF"/>
+            <circle cx="19" cy="18.5" r="3.6" fill="${innerColor}"/>
+          </svg>
+          <span style="width:14px;height:4px;border-radius:9999px;background:rgba(0,0,0,0.28);margin-top:-2px;"></span>
         </div>
       `,
-      iconSize: [40, 40],
-      iconAnchor: [20, 40],
-      popupAnchor: [0, -40],
+      iconSize: [38, 52],
+      iconAnchor: [19, 49],
+      popupAnchor: [0, -46],
     });
   };
 
@@ -505,7 +508,7 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
         <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-800 flex items-start gap-2">
           <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
           <span>
-            <strong>Tips:</strong> Anda dapat menggeser (drag & drop) marker biru pada peta atau klik langsung pada titik atap rumah Anda untuk mendapatkan presisi maksimal.
+            <strong>Tips:</strong> Anda dapat menggeser (drag &amp; drop) pin lokasi ala Google Maps pada peta atau klik langsung pada titik atap rumah Anda untuk mendapatkan presisi maksimal.
           </span>
         </div>
       )}

@@ -146,9 +146,9 @@ export const SchoolDetailPage: React.FC<Props> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-hidden">
-      {/* Top Bar with Bounded Emerald-Gold Institutional Accent */}
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-clip pt-[69px]">
+      {/* Top Bar with Bounded Emerald-Gold Institutional Accent (Fixed while scrolling) */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-white/98 backdrop-blur-xs border-b border-slate-200 shadow-xs">
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 min-w-0">

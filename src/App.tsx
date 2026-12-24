@@ -796,7 +796,11 @@ export default function App() {
       )}
 
       {/* Main Views */}
-      <main className="flex-1 w-full min-w-0 overflow-x-hidden">
+      <main
+        className={`flex-1 w-full min-w-0 overflow-x-clip ${
+          viewMode !== 'print_preview' && viewMode !== 'landing' && viewMode !== 'school_detail' ? 'pt-[69px]' : ''
+        }`}
+      >
         {/* ================= 1. LANDING PAGE ================= */}
         {viewMode === 'landing' && (
           <LandingPage

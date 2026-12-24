@@ -70,7 +70,7 @@ export const Navbar: React.FC<Props> = ({
       : 'Calon Murid';
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-40 w-full">
+    <header className="bg-white/98 backdrop-blur-xs border-b border-slate-200 fixed top-0 inset-x-0 z-30 w-full shadow-xs">
       <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
       <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left Side: Sidebar Toggle & Brand Identity */}

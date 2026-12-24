@@ -456,40 +456,37 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
         const isInsideZoning = applicantDist <= zoningRadiusKm;
 
         // Color scheme based on pathway and zoning compliance
-        let badgeBg = 'bg-emerald-600';
-        let borderClr = 'border-white';
+        let pinFill = '#059669';
         let pathwayCode = 'Z';
         let pathwayLabel = 'Zonasi';
 
         if (app.pathway === 'afirmasi') {
-          badgeBg = 'bg-purple-600';
+          pinFill = '#7C3AED';
           pathwayCode = 'A';
           pathwayLabel = 'Afirmasi';
         } else if (app.pathway === 'prestasi') {
-          badgeBg = 'bg-amber-600';
+          pinFill = '#D97706';
           pathwayCode = 'P';
           pathwayLabel = 'Prestasi';
         } else if (app.pathway === 'mutasi') {
-          badgeBg = 'bg-blue-600';
+          pinFill = '#1A73E8';
           pathwayCode = 'M';
           pathwayLabel = 'Mutasi';
         }
 
-        // If out of zoning radius, highlight border with rose/red
-        if (!isInsideZoning) {
-          borderClr = 'border-rose-400 ring-2 ring-rose-500/40';
-        }
-
+        const pinStroke = !isInsideZoning ? '#F43F5E' : '#FFFFFF';
         const isSelected = activeApplicant?.registration_number === app.registration_number;
 
         const markerHtml = `
-          <div class="relative group cursor-pointer transition-transform hover:scale-125 ${isSelected ? 'scale-135 z-50' : ''}">
-            <div class="w-7 h-7 rounded-full ${badgeBg} ${borderClr} border-2 shadow-lg flex items-center justify-center text-white text-[10px] font-black tracking-tight">
-              ${pathwayCode}
-            </div>
+          <div class="relative flex flex-col items-center group cursor-pointer transition-transform hover:scale-125 ${isSelected ? 'scale-125 z-50' : ''}" style="width:32px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.38));">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 38 48" fill="none" aria-hidden="true">
+              <path d="M19 1.5C9.335 1.5 1.5 9.335 1.5 19c0 11.98 15.225 25.495 16.51 26.615a1.5 1.5 0 0 0 1.98 0C21.275 44.495 36.5 30.98 36.5 19 36.5 9.335 28.665 1.5 19 1.5Z" fill="${pinFill}" stroke="${pinStroke}" stroke-width="2.5"/>
+              <circle cx="19" cy="18.5" r="9.5" fill="#FFFFFF"/>
+              <text x="19" y="22.8" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" fill="${pinFill}">${pathwayCode}</text>
+            </svg>
             ${
               !isInsideZoning
-                ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white"></span>'
+                ? '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white"></span>'
                 : ''
             }
           </div>
@@ -498,8 +495,9 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
         const markerIcon = L.divIcon({
           className: 'applicant-custom-marker',
           html: markerHtml,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          iconSize: [32, 44],
+          iconAnchor: [16, 40],
+          popupAnchor: [0, -38],
         });
 
         const marker = L.marker([app.latitude, app.longitude], {
