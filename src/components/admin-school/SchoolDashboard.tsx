@@ -43,6 +43,10 @@ import { ApplicantList } from './ApplicantList';
 import { SelectionManagement } from './SelectionManagement';
 import { SchoolSettings } from './SchoolSettings';
 import { SchoolOperatorManagement } from './SchoolOperatorManagement';
+import {
+  MadrasahGeometricOrnament,
+  MadrasahStarEmblem,
+} from '../common/MadrasahAccent';
 import { DigitalArchiveManagement } from './DigitalArchiveManagement';
 import { ApplicantDistributionMap } from '../map/ApplicantDistributionMap';
 import { formatDistanceIndonesian } from '../../utils/geo';
@@ -225,32 +229,36 @@ export const SchoolDashboard: React.FC<Props> = ({
       {activeTab === 'overview' && (
         <div key="overview" className="space-y-5 animate-tab-pane">
           {/* Institutional School Overview Header */}
-          <div className="relative bg-[#053b2e] text-white rounded-xl border border-emerald-950 w-full overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
+          <div className="relative bg-[#06382b] text-white rounded-xl border border-[#04241c] w-full overflow-hidden">
+            <div className="h-[3px] bg-[#eab849]" />
             <div
-              className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-20 blur-3xl bg-amber-400"
+              className="pointer-events-none absolute inset-0 hero-emerald-ornament opacity-35"
               aria-hidden="true"
+            />
+            <MadrasahGeometricOrnament
+              className="hidden sm:block absolute -right-10 -top-12 w-56 h-56 opacity-75"
+              position="right"
             />
             <div className="relative p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
-                  <span className="w-4 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f3cd6a]">
+                  <MadrasahStarEmblem className="w-3.5 h-3.5 text-[#f0c65d]" />
                   <span>Dashboard Satuan Pendidikan</span>
                 </div>
                 <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight break-words">
                   {activeSchool.school_name}
                 </h1>
-                <p className="text-xs text-emerald-100 max-w-3xl leading-relaxed break-words">
+                <p className="text-xs text-[#d6e8e1] max-w-3xl leading-relaxed break-words">
                   Kelola data calon murid baru, verifikasi berkas persyaratan, perhitungan zonasi koordinat, dan proses seleksi penerimaan murid.
                 </p>
               </div>
               {(activeSchool.npsn || activeSchool.nsm) && (
                 <div className="flex flex-col sm:items-end gap-0.5 shrink-0 font-mono text-xs tabular-nums">
                   {activeSchool.npsn && (
-                    <span className="text-amber-300 font-semibold">NPSN {activeSchool.npsn}</span>
+                    <span className="text-[#f3cd6a] font-semibold">NPSN {activeSchool.npsn}</span>
                   )}
                   {activeSchool.nsm && (
-                    <span className="text-emerald-100 text-[11px]">NSM {activeSchool.nsm}</span>
+                    <span className="text-[#d6e8e1] text-[11px]">NSM {activeSchool.nsm}</span>
                   )}
                 </div>
               )}

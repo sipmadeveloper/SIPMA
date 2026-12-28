@@ -243,7 +243,10 @@ export const SchoolSettings: React.FC<Props> = ({ school, onSave }) => {
           <div>
             <label className="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon</label>
             <input
-              type="text"
+              type="tel"
+              inputMode="numeric"
+              maxLength={13}
+              pattern="[0-9]{10,13}"
               value={formData.contact_phone}
               onChange={(e) => setFormData({ ...formData, contact_phone: formatPhoneOnChange(e.target.value) })}
               onBlur={() => setFormData({ ...formData, contact_phone: normalizeIndonesianPhone(formData.contact_phone) })}

@@ -44,6 +44,10 @@ import { RejectedSchoolSelectionCard } from './RejectedSchoolSelectionCard';
 import { useFeedback } from '../../context/FeedbackContext';
 import { storageService } from '../../services/storageService';
 import { StudentTab } from '../../utils/router';
+import {
+  MadrasahGeometricOrnament,
+  MadrasahStarEmblem,
+} from '../common/MadrasahAccent';
 
 interface Props {
   student: StudentProfile;
@@ -520,11 +524,15 @@ export const StudentDashboard: React.FC<Props> = ({
   return (
     <div className="space-y-4 w-full overflow-hidden" id="sipma-student-dashboard">
       {/* Institutional Student Portal Header */}
-      <div className="relative bg-[#053b2e] text-white rounded-xl border border-emerald-950 w-full overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
+      <div className="relative bg-[#06382b] text-white rounded-xl border border-[#04241c] w-full overflow-hidden">
+        <div className="h-[3px] bg-[#eab849]" />
         <div
-          className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-20 blur-3xl bg-amber-400"
+          className="pointer-events-none absolute inset-0 hero-emerald-ornament opacity-35"
           aria-hidden="true"
+        />
+        <MadrasahGeometricOrnament
+          className="hidden sm:block absolute -right-10 -top-12 w-56 h-56 opacity-75"
+          position="right"
         />
         {/* Hidden File Input for direct photo upload & instant sync */}
         <input
@@ -573,8 +581,9 @@ export const StudentDashboard: React.FC<Props> = ({
 
             {/* Student Identity & Metadata */}
             <div className="min-w-0 space-y-1.5">
-              <div className="text-xs font-semibold text-amber-300">
-                Portal Calon Murid
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f3cd6a]">
+                <MadrasahStarEmblem className="w-3.5 h-3.5 text-[#f0c65d]" />
+                <span>Portal Calon Murid</span>
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight truncate">
                 {student.name}

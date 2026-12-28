@@ -924,9 +924,9 @@ function normalizeDocumentTypeGAS(type) {
 /**
  * 3. UPLOAD DOKUMEN KE GOOGLE DRIVE & SINKRONISASI DATABASE GOOGLE SHEETS
  * Sesuai Urutan Hirarki Otomatis:
- * - Berkas Calon Murid:
- *   [Nama Folder Sesuai Tahun Penerimaan] => [Folder Sesuai Nama Setiap Madrasahnya] => [Folder Sesuai Nama Setiap Murid yang Mendaftar] => Isi Folder Data Muridnya
- * - Database Berkas Akun Pengguna:
+ * - Berkas Calon Murid (1 Folder Tunggal Per Siswa):
+ *   [Nama Folder Sesuai Tahun Penerimaan] => [Folder Sesuai Nama Setiap Madrasahnya] => [Folder Nama Murid - No Pendaftaran] => Seluruh Berkas & Foto Murid
+ * - Database Berkas Akun Pengguna (Khusus Admin / Operator):
  *   [Folder Khusus: DATA AKUN PENGGUNA] => [Folder Nama Akun Khusus] => Isi File dari Akun yang Bersangkutan
  * - Berkas Logo Madrasah:
  *   [Folder Tahun Penerimaan] => [Folder Nama Madrasah] => Logo Resmi Madrasah
@@ -950,23 +950,119 @@ function handleUploadDocument(data, rootFolderId, targetSpreadsheetId) {
   ensureAllSheetsExist(ss);
 
   var docType = String(data.document_type || "dokumen").trim();
-  
-  // Identifikasi kategori berkas: Berkas Calon Murid vs Akun vs Logo
-  var isAccountFile = (data.is_account === true) || 
-                      (data.logo_type === "user") || 
-                      (docType === "avatar") || 
-                      (docType === "dokumen_akun") || 
-                      (docType === "tanda_tangan") ||
-                      (docType === "foto_profil" && (!data.registration_number || String(data.registration_number).indexOf("REG-") !== 0));
   var isSchoolLogo = (data.is_school_logo === true) || (data.logo_type === "school") || (docType === "logo_sekolah");
   var isAppLogo = (data.is_app_logo === true) || (data.logo_type === "app") || (docType === "logo_aplikasi");
+
+  // Deteksi ketat apakah berkas ini milik siswa pendaftar (calon_murid)
+  // Siswa pendaftar TIDAK BOLEH masuk ke folder DATA AKUN PENGGUNA
+  var STUDENT_DOC_TYPES = {
+    "foto": true, "pas_foto": true, "kartu_keluarga": true, "akta_kelahiran": true,
+    "ijazah_skl": true, "surat_dispensasi": true, "kartu_afirmasi": true,
+    "sertifikat_prestasi": true, "surat_mutasi": true, "rapor": true
+  };
+  var rawRegNum = String(data.registration_number || "").trim();
+  var rawAccountId = String(data.account_id || data.user_id || "").trim();
+  var isReservedReg = (rawRegNum === "SCHOOL" || rawRegNum === "USER" || rawRegNum === "SYSTEM");
+  var isStudentRecord = !isSchoolLogo && !isAppLogo && (
+    data.is_student === true ||
+    STUDENT_DOC_TYPES[docType.toLowerCase()] === true ||
+    (!isReservedReg && rawRegNum && (
+      rawRegNum.indexOf("REG-") === 0 ||
+      rawRegNum.indexOf("PPDB-") === 0 ||
+      rawRegNum.indexOf("MI-") === 0 ||
+      rawRegNum.indexOf("MTS-") === 0 ||
+      rawRegNum.indexOf("MA-") === 0
+    ))
+  );
+
+  var resolvedRegNum = (!isReservedReg && rawRegNum) ? rawRegNum : "";
+  var resolvedStudentName = String(data.student_name || data.account_name || data.name || "").trim();
+  var resolvedSchoolId = String(data.school_id || "").trim();
+
+  // Cross-check ke sheet Users, Applications, & Students bila perlu
+  if (!isSchoolLogo && !isAppLogo && ss) {
+    try {
+      var uSheet = ss.getSheetByName(SHEETS.USERS);
+      if (uSheet && uSheet.getLastRow() > 1) {
+        var uRows = uSheet.getDataRange().getValues();
+        for (var ui = 1; ui < uRows.length; ui++) {
+          var uId = String(uRows[ui][0] || "").trim();
+          var uReg = String(uRows[ui][1] || "").trim();
+          var uName = String(uRows[ui][2] || "").trim();
+          var uEmail = String(uRows[ui][3] || "").trim();
+          var uRole = String(uRows[ui][8] || "").trim().toLowerCase();
+          var uSchool = String(uRows[ui][9] || "").trim();
+          var matchUser = (rawAccountId && (uId === rawAccountId || uEmail === rawAccountId || uReg === rawAccountId)) ||
+                          (resolvedRegNum && uReg === resolvedRegNum);
+          if (matchUser) {
+            if (uRole === "calon_murid") {
+              isStudentRecord = true;
+              if (!resolvedRegNum && uReg) resolvedRegNum = uReg;
+              if (!resolvedStudentName && uName) resolvedStudentName = uName;
+              if (!resolvedSchoolId && uSchool) resolvedSchoolId = uSchool;
+            }
+            break;
+          }
+        }
+      }
+
+      if (!isStudentRecord && resolvedRegNum) {
+        var appSheet = ss.getSheetByName(SHEETS.APPLICATIONS);
+        if (appSheet && appSheet.getLastRow() > 1) {
+          var appRows = appSheet.getDataRange().getValues();
+          for (var ai = 1; ai < appRows.length; ai++) {
+            if (String(appRows[ai][1] || "").trim() === resolvedRegNum) {
+              isStudentRecord = true;
+              if (!resolvedSchoolId && appRows[ai][4]) resolvedSchoolId = String(appRows[ai][4]).trim();
+              break;
+            }
+          }
+        }
+      }
+
+      if (isStudentRecord && (!resolvedSchoolId || !resolvedStudentName) && resolvedRegNum) {
+        var appSheet2 = ss.getSheetByName(SHEETS.APPLICATIONS);
+        if (!resolvedSchoolId && appSheet2 && appSheet2.getLastRow() > 1) {
+          var appRows2 = appSheet2.getDataRange().getValues();
+          for (var ai2 = 1; ai2 < appRows2.length; ai2++) {
+            if (String(appRows2[ai2][1] || "").trim() === resolvedRegNum) {
+              if (appRows2[ai2][4]) resolvedSchoolId = String(appRows2[ai2][4]).trim();
+              break;
+            }
+          }
+        }
+        var stuSheet = ss.getSheetByName(SHEETS.STUDENTS);
+        if (!resolvedStudentName && stuSheet && stuSheet.getLastRow() > 1) {
+          var stuRows = stuSheet.getDataRange().getValues();
+          for (var si = 1; si < stuRows.length; si++) {
+            if (String(stuRows[si][2] || "").trim() === resolvedRegNum && stuRows[si][3]) {
+              resolvedStudentName = String(stuRows[si][3]).trim();
+              break;
+            }
+          }
+        }
+      }
+    } catch (lookupErr) {
+      Logger.log("Student folder lookup error: " + lookupErr.toString());
+    }
+  }
+
+  // Folder DATA AKUN PENGGUNA hanya untuk akun Admin/Operator, bukan siswa pendaftar
+  var isAccountFile = !isStudentRecord && !isSchoolLogo && !isAppLogo && (
+    (data.is_account === true) ||
+    (data.logo_type === "user") ||
+    (docType === "avatar") ||
+    (docType === "dokumen_akun") ||
+    (docType === "tanda_tangan") ||
+    (docType === "foto_profil")
+  );
 
   var destFolder = rootFolder;
 
   try {
     if (rootFolder) {
       if (isAccountFile) {
-        // Hirarki Akun: DATA AKUN PENGGUNA => Folder Nama Akun Khusus
+        // Hirarki Akun Khusus Admin / Operator: DATA AKUN PENGGUNA => Folder Nama Akun
         var accountsBaseFolder = getOrCreateFolder(rootFolder, "DATA AKUN PENGGUNA");
         var accountName = String(data.account_name || data.student_name || data.name || "Akun Pengguna").trim();
         var accountId = String(data.account_id || data.user_id || data.registration_number || "").trim();
@@ -975,28 +1071,28 @@ function handleUploadDocument(data, rootFolderId, targetSpreadsheetId) {
         // Hirarki Aplikasi: SISTEM & BRANDING SIPMA
         destFolder = getOrCreateFolder(rootFolder, "SISTEM & BRANDING SIPMA");
       } else {
-        // Hirarki Calon Murid:
+        // Hirarki Calon Murid (1 Folder Tunggal):
         // 1. Nama folder sesuai tahun penerimaan
         var rawYear = data.application_year || data.admission_year || getSettingValueFromSheet(ss, "academic_year_label") || getSettingValueFromSheet(ss, "application_year") || "2026/2027";
         var yearFolder = getOrCreateYearFolder(rootFolder, rawYear);
 
         // 2. Folder sesuai nama setiap madrasahnya
         var schoolName = String(data.school_name || "").trim();
-        if (!schoolName || schoolName.toLowerCase() === "madrasah") {
-          schoolName = getSchoolNameById(ss, data.school_id) || "Madrasah Terdaftar";
+        if (!schoolName || schoolName.toLowerCase() === "madrasah" || schoolName.toLowerCase() === "branding sipma") {
+          schoolName = getSchoolNameById(ss, resolvedSchoolId || data.school_id) || "Madrasah Terdaftar";
         }
         var schoolFolder = getOrCreateFolder(yearFolder, schoolName);
 
         if (isSchoolLogo) {
           destFolder = schoolFolder;
-        } else if (data.use_category_folder === true || data.archive_mode === "category") {
-          // Hirarki Terstruktur Berdasarkan Kategori Dokumen (KK, Akta, Ijazah, dsb.)
+        } else if (data.use_category_folder === true && data.archive_mode === "category") {
+          // Hanya dipakai jika mode arsip kategori diminta secara eksplisit
           var categoryFolderLabel = getCategoryFolderLabel(docType);
           var archivesRootFolder = getOrCreateFolder(schoolFolder, "ARSIP DIGITAL BERDASARKAN KATEGORI");
           destFolder = getOrCreateFolder(archivesRootFolder, categoryFolderLabel);
         } else {
-          // 3. Folder sesuai nama setiap murid yang mendaftar
-          destFolder = getOrCreateApplicantFolder(schoolFolder, data.registration_number, data.student_name);
+          // 3. Default: Seluruh berkas & foto siswa masuk ke 1 folder tunggal [Nama Murid] - [No Pendaftaran]
+          destFolder = getOrCreateApplicantFolder(schoolFolder, resolvedRegNum || data.registration_number, resolvedStudentName || data.student_name);
         }
       }
     }

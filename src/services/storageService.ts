@@ -3430,8 +3430,14 @@ class StorageService {
    */
   async uploadUserAvatar(userId: string, userName: string, base64Data: string): Promise<{ success: boolean; photo_url: string; message: string }> {
     const settings = this.getSettings();
-    const usr = this.getUsers().find((u) => u.user_id === userId || u.email === userId);
+    const usr = this.getUsers().find((u) => u.user_id === userId || u.email === userId || (u.registration_number && u.registration_number === userId));
     const oldDriveFileId = extractDriveFileId(usr?.photo_url) || '';
+    const isStudentUser = usr?.role === 'calon_murid' || Boolean(usr?.registration_number && this.getApplication(usr.registration_number));
+    const studentRegNum = isStudentUser ? (usr?.registration_number || '') : '';
+    const studentApp = studentRegNum ? this.getApplication(studentRegNum) : undefined;
+    const studentSchoolId = studentApp?.school_id || usr?.school_id || '';
+    const studentSchool = studentSchoolId ? this.getSchools().find((s) => s.school_id === studentSchoolId) : undefined;
+    const appYear = settings.academic_year_label || settings.application_year || '2026/2027';
 
     // 1. Immediately apply avatar locally for instant UI response (<0.1s)
     const users = this.getUsers();
@@ -3457,8 +3463,13 @@ class StorageService {
           logo_type: 'user',
           id: userId,
           name: userName,
+          is_student: isStudentUser,
+          registration_number: studentRegNum || undefined,
+          school_id: studentSchoolId || undefined,
+          school_name: studentSchool?.school_name || undefined,
+          application_year: appYear,
           base64_data: base64Data,
-          file_name: `avatar_${userId}.png`,
+          file_name: isStudentUser ? `foto_${studentRegNum || userId}.png` : `avatar_${userId}.png`,
           old_drive_file_id: oldDriveFileId,
           gas_web_app_url: settings.gas_web_app_url,
           spreadsheet_id: settings.spreadsheet_id,
@@ -3487,16 +3498,22 @@ class StorageService {
             spreadsheet_id: settings.spreadsheet_id,
             drive_root_folder_id: settings.drive_root_folder_id,
             data: {
-              registration_number: userId,
+              registration_number: isStudentUser ? (studentRegNum || userId) : userId,
               student_name: userName,
+              school_id: studentSchoolId || undefined,
+              school_name: studentSchool?.school_name || undefined,
+              application_year: appYear,
               account_name: userName,
               account_id: userId,
-              document_type: 'foto_profil',
+              document_type: isStudentUser ? 'foto' : 'foto_profil',
               document_title: `Foto Profil ${userName}`,
-              file_name: `avatar_${userId}.png`,
+              file_name: isStudentUser ? `foto_${studentRegNum || userId}.png` : `avatar_${userId}.png`,
               base64_data: base64Data,
               old_drive_file_id: oldDriveFileId,
-              is_account: true,
+              is_account: !isStudentUser,
+              is_student: isStudentUser,
+              archive_mode: 'student',
+              use_category_folder: false,
             },
           }),
         });
@@ -4744,7 +4761,34 @@ class StorageService {
     const normType = normalizeDocumentType(doc.document_type);
     doc.document_type = normType;
 
-    const isAccount = options?.isAccount || normType === 'foto_profil' || normType === 'avatar' || normType === 'dokumen_akun';
+    const studentApp = doc.registration_number ? this.getApplication(doc.registration_number) : undefined;
+    const studentProfile = doc.registration_number ? this.getStudentProfile(doc.registration_number) : undefined;
+    const matchedUser = this.getUsers().find(
+      (u) =>
+        (doc.registration_number && u.registration_number === doc.registration_number) ||
+        (options?.accountId && (u.user_id === options.accountId || u.email === options.accountId))
+    );
+    const isStudentDocType = [
+      'foto', 'pas_foto', 'kartu_keluarga', 'akta_kelahiran',
+      'ijazah_skl', 'surat_dispensasi', 'kartu_afirmasi',
+      'sertifikat_prestasi', 'surat_mutasi', 'rapor',
+    ].includes(normType);
+    const isStudentRecord = Boolean(
+      studentApp ||
+      studentProfile ||
+      matchedUser?.role === 'calon_murid' ||
+      isStudentDocType
+    );
+
+    const resolvedSchoolId = options?.schoolId || studentApp?.school_id || matchedUser?.school_id || '';
+    const resolvedSchool = resolvedSchoolId ? this.getSchools().find((s) => s.school_id === resolvedSchoolId) : undefined;
+    const effectiveStudentName = studentName || studentProfile?.name || matchedUser?.name || 'Calon Murid';
+    const effectiveSchoolName = schoolName || resolvedSchool?.school_name || 'Madrasah';
+
+    // Siswa pendaftar tidak boleh masuk ke folder DATA AKUN PENGGUNA
+    const isAccount = !isStudentRecord && Boolean(
+      options?.isAccount || normType === 'foto_profil' || normType === 'avatar' || normType === 'dokumen_akun'
+    );
     const appYear = settings.academic_year_label || settings.application_year || '2026/2027';
 
     // Auto-detect old Drive file id if replacing an existing document of same type or same document_id
@@ -4775,12 +4819,15 @@ class StorageService {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             doc,
-            student_name: studentName,
-            school_name: schoolName,
-            school_id: options?.schoolId,
+            student_name: effectiveStudentName,
+            school_name: effectiveSchoolName,
+            school_id: resolvedSchoolId || undefined,
             application_year: appYear,
             is_account: isAccount,
-            account_name: options?.accountName || studentName,
+            is_student: isStudentRecord,
+            archive_mode: 'student',
+            use_category_folder: false,
+            account_name: options?.accountName || effectiveStudentName,
             account_id: options?.accountId || doc.registration_number,
             old_drive_file_id: effectiveOldDriveId || doc.drive_file_id || '',
             gas_web_app_url: settings.gas_web_app_url,
@@ -4810,9 +4857,9 @@ class StorageService {
             drive_root_folder_id: settings.drive_root_folder_id,
             data: {
               registration_number: doc.registration_number,
-              student_name: studentName || 'Calon Murid',
-              school_name: schoolName || 'Madrasah',
-              school_id: options?.schoolId,
+              student_name: effectiveStudentName,
+              school_name: effectiveSchoolName,
+              school_id: resolvedSchoolId || undefined,
               application_year: appYear,
               document_type: normType,
               document_title: doc.document_title,
@@ -4823,7 +4870,10 @@ class StorageService {
               base64_data: doc.file_data_base64,
               old_drive_file_id: effectiveOldDriveId || doc.drive_file_id || '',
               is_account: isAccount,
-              account_name: options?.accountName || studentName || 'Pengguna',
+              is_student: isStudentRecord,
+              archive_mode: 'student',
+              use_category_folder: false,
+              account_name: options?.accountName || effectiveStudentName || 'Pengguna',
               account_id: options?.accountId || doc.registration_number || '',
             },
           }),

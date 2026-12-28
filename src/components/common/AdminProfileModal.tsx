@@ -462,7 +462,10 @@ export const AdminProfileModal: React.FC<Props> = ({
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
+                    pattern="[0-9]{10,13}"
                     value={phone}
                     onChange={(e) => setPhone(formatPhoneOnChange(e.target.value))}
                     onBlur={() => setPhone(normalizeIndonesianPhone(phone))}

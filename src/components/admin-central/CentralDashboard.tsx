@@ -43,6 +43,10 @@ import { SystemConfig } from './SystemConfig';
 import { AuditLogsView } from './AuditLogsView';
 import { AnnouncementsView } from '../common/AnnouncementsView';
 import { ApplicantList } from '../admin-school/ApplicantList';
+import {
+  MadrasahGeometricOrnament,
+  MadrasahStarEmblem,
+} from '../common/MadrasahAccent';
 import { ApplicantDistributionMap } from '../map/ApplicantDistributionMap';
 
 interface Props {
@@ -169,21 +173,25 @@ export const CentralDashboard: React.FC<Props> = ({
       {activeTab === 'overview' && (
         <div key="overview" className="space-y-5 animate-tab-pane">
           {/* Institutional Overview Header */}
-          <div className="relative bg-[#053b2e] text-white rounded-xl border border-emerald-950 w-full overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-[#065f46]" />
+          <div className="relative bg-[#06382b] text-white rounded-xl border border-[#04241c] w-full overflow-hidden">
+            <div className="h-[3px] bg-[#eab849]" />
             <div
-              className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-20 blur-3xl bg-amber-400"
+              className="pointer-events-none absolute inset-0 hero-emerald-ornament opacity-35"
               aria-hidden="true"
             />
+            <MadrasahGeometricOrnament
+              className="hidden sm:block absolute -right-10 -top-12 w-56 h-56 opacity-75"
+              position="right"
+            />
             <div className="relative p-5 sm:p-6 space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
-                <span className="w-4 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f3cd6a]">
+                <MadrasahStarEmblem className="w-3.5 h-3.5 text-[#f0c65d]" />
                 <span>Pusat Komando Wilayah</span>
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight break-words">
                 Monitoring PPDB Madrasah Se-Wilayah
               </h1>
-              <p className="text-xs text-emerald-100 max-w-3xl leading-relaxed break-words">
+              <p className="text-xs text-[#d6e8e1] max-w-3xl leading-relaxed break-words">
                 Rekapitulasi pendaftaran lintas satuan pendidikan, ketercapaian kuota, audit log aktivitas, dan sinkronisasi cloud.
               </p>
             </div>
@@ -319,6 +327,7 @@ export const CentralDashboard: React.FC<Props> = ({
 
           <ApplicantDistributionMap
             school={schools[0]}
+            schools={schools}
             applications={applications}
             students={students}
           />

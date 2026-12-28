@@ -193,9 +193,8 @@ export default function App() {
   const [highlightApplicantRegNumber, setHighlightApplicantRegNumber] = useState<string | null>(null);
   const [downloadingApplicantReg, setDownloadingApplicantReg] = useState<string | null>(null);
 
-  // Left Sidebar Toggle Menu State for All Accounts
-  // Strictly defaults to closed (false) upon entering account / new login unless explicitly clicked to open
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  // Left Sidebar Menu State: stays open from initial login until user explicitly clicks close
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
   const handleToggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
@@ -422,6 +421,7 @@ export default function App() {
       if (pendingVerify && (role === 'admin_pusat' || role === 'admin_sekolah' || role === 'operator_sekolah')) {
         sessionStorage.removeItem('sipma_pending_verify_reg');
         setHighlightApplicantRegNumber(pendingVerify);
+        setIsSidebarOpen(true);
         navigate({
           viewMode: 'app',
           verifyRegNumber: pendingVerify,
@@ -434,10 +434,10 @@ export default function App() {
         return;
       }
 
-      // Reset sidebar navigation to closed upon entering account / logging in
-      setIsSidebarOpen(false);
+      // Keep sidebar open from the start of login until explicitly closed
+      setIsSidebarOpen(true);
       if (typeof window !== 'undefined') {
-        localStorage.setItem('sipma_sidebar_open', 'false');
+        localStorage.setItem('sipma_sidebar_open', 'true');
       }
 
       updateViewMode('app');
@@ -715,8 +715,6 @@ export default function App() {
 
   const handleSelectTab = useCallback(
     (tabId: string, subTab?: string) => {
-      // Auto-close sidebar navigation upon selecting menu tab
-      setIsSidebarOpen(false);
       if (subTab && (subTab === 'detection' || subTab === 'files_gallery')) {
         setArchiveSubTab(subTab);
       }
@@ -788,6 +786,7 @@ export default function App() {
           onLogout={handleLogout}
           onToggleSidebar={handleToggleSidebar}
           isSidebarOpen={isSidebarOpen}
+          shiftForSidebar={viewMode === 'app' && Boolean(currentUser) && isSidebarOpen}
           notifications={applicantNotificationHistory}
           unreadNotificationsCount={applicantNotificationHistory.length}
           onOpenApplicantFromNotification={handleOpenApplicantFromNotification}
@@ -901,7 +900,11 @@ export default function App() {
             />
 
             {/* Main Content Workspace */}
-            <div className="flex-1 min-w-0 transition-all duration-300 w-full overflow-x-hidden">
+            <div
+              className={`flex-1 min-w-0 transition-[padding] duration-200 ease-out w-full overflow-x-hidden ${
+                isSidebarOpen ? 'lg:pl-[272px]' : ''
+              }`}
+            >
               <div className="w-full px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-6">
                 {/* Calon Murid Dashboard */}
                 {currentUser.role === 'calon_murid' && (

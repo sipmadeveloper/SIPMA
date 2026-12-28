@@ -31,14 +31,28 @@ import { storageService } from '../../services/storageService';
 
 interface Props {
   school: School;
+  schools?: School[];
   applications: Application[];
   students: Record<string, StudentProfile>;
   addresses?: Record<string, AddressData>;
   onSelectApplicant?: (regNumber: string) => void;
 }
 
+const isValidCoord = (lat?: number | null, lon?: number | null): boolean => {
+  return (
+    lat !== undefined &&
+    lat !== null &&
+    !isNaN(Number(lat)) &&
+    lon !== undefined &&
+    lon !== null &&
+    !isNaN(Number(lon)) &&
+    !(Number(lat) === 0 && Number(lon) === 0)
+  );
+};
+
 export const ApplicantDistributionMap: React.FC<Props> = ({
   school,
+  schools,
   applications,
   students,
   addresses,
@@ -47,12 +61,14 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersGroupRef = useRef<L.LayerGroup | null>(null);
-  const schoolMarkerRef = useRef<L.Marker | null>(null);
-  const zoningCircleRef = useRef<L.Circle | null>(null);
-  const secondaryCircleRef = useRef<L.Circle | null>(null);
+  const schoolsGroupRef = useRef<L.LayerGroup | null>(null);
+  const zoningGroupRef = useRef<L.LayerGroup | null>(null);
+  const schoolMarkersMapRef = useRef<Map<string, L.Marker>>(new Map());
+  const zoningCirclesRef = useRef<Array<{ primary: L.Circle; secondary: L.Circle }>>([]);
 
   // Filters and map state
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSchoolFilter, setSelectedSchoolFilter] = useState<string>('all');
   const [selectedPathway, setSelectedPathway] = useState<string>('all');
   const [selectedZoningFilter, setSelectedZoningFilter] = useState<'all' | 'inside' | 'outside'>('all');
   const [selectedVerificationFilter, setSelectedVerificationFilter] = useState<string>('all');
@@ -63,10 +79,14 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
   const [activeApplicant, setActiveApplicant] = useState<Application | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  // Ensure only applicants registered to this school are considered
+  const isRegionalMode = Boolean(schools && schools.length > 0);
+
+  // Fallback primary school reference
   const safeSchool: School = useMemo(() => {
     return (
-      school || storageService.getSchools()[0] || {
+      school ||
+      (schools && schools[0]) ||
+      storageService.getSchools()[0] || {
         school_id: '',
         npsn: '',
         school_name: 'Madrasah',
@@ -88,32 +108,77 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
         quota_mutasi: 0,
       }
     );
-  }, [school]);
+  }, [school, schools]);
 
-  // Strictly filter applications to ONLY students who applied to this madrasah
+  // All schools to display on the map (all registered schools in regional mode, single school otherwise)
+  const allManagedSchools: School[] = useMemo(() => {
+    if (isRegionalMode && schools) {
+      return schools;
+    }
+    return [safeSchool];
+  }, [isRegionalMode, schools, safeSchool]);
+
+  const schoolsById = useMemo(() => {
+    const map = new Map<string, School>();
+    allManagedSchools.forEach((s) => {
+      if (s.school_id) map.set(s.school_id, s);
+    });
+    return map;
+  }, [allManagedSchools]);
+
+  // Schools currently visible after optional school filter
+  const visibleSchools = useMemo(() => {
+    if (!isRegionalMode || selectedSchoolFilter === 'all') {
+      return allManagedSchools;
+    }
+    const found = allManagedSchools.filter((s) => s.school_id === selectedSchoolFilter);
+    return found.length > 0 ? found : allManagedSchools;
+  }, [isRegionalMode, allManagedSchools, selectedSchoolFilter]);
+
+  const getSchoolForApp = (app: Application): School => {
+    if (app.school_id && schoolsById.has(app.school_id)) {
+      return schoolsById.get(app.school_id) as School;
+    }
+    return safeSchool;
+  };
+
+  const getSchoolRadiusKm = (s: School): number => {
+    return Number(s.zoning_radius_km || s.radius_zonasi_km || 5);
+  };
+
+  // Scope applications: all registered schools in regional mode (with optional school filter), single school otherwise
   const schoolScopedApplicants = useMemo(() => {
+    if (isRegionalMode) {
+      if (selectedSchoolFilter !== 'all') {
+        return applications.filter((app) => app.school_id === selectedSchoolFilter);
+      }
+      return applications;
+    }
     if (!safeSchool?.school_id) return [];
     return applications.filter((app) => app.school_id === safeSchool.school_id);
-  }, [applications, safeSchool?.school_id]);
+  }, [isRegionalMode, selectedSchoolFilter, applications, safeSchool?.school_id]);
 
-  // Exact distance calculation relative to this school
+  // Exact distance calculation relative to the applicant's target madrasah
   const getApplicantDistanceKm = (app: Application): number => {
+    const targetSchool = getSchoolForApp(app);
     if (
-      app.latitude !== undefined &&
-      app.latitude !== null &&
-      app.longitude !== undefined &&
-      app.longitude !== null &&
-      safeSchool.latitude &&
-      safeSchool.longitude
+      isValidCoord(app.latitude, app.longitude) &&
+      isValidCoord(targetSchool.latitude, targetSchool.longitude)
     ) {
       return calculateHaversineDistance(
-        app.latitude,
-        app.longitude,
-        safeSchool.latitude,
-        safeSchool.longitude
+        Number(app.latitude),
+        Number(app.longitude),
+        Number(targetSchool.latitude),
+        Number(targetSchool.longitude)
       );
     }
     return app.distance_km ?? 999;
+  };
+
+  const isAppInsideZoning = (app: Application): boolean => {
+    const targetSchool = getSchoolForApp(app);
+    const radius = getSchoolRadiusKm(targetSchool);
+    return getApplicantDistanceKm(app) <= radius;
   };
 
   // Category counts and quick selection for single filter box
@@ -138,16 +203,18 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
   }, [schoolScopedApplicants]);
 
   const activeCategoryFilter = useMemo(() => {
+    if (selectedSchoolFilter !== 'all') return `school:${selectedSchoolFilter}`;
     if (selectedPathway !== 'all') return `pathway:${selectedPathway}`;
     if (selectedZoningFilter !== 'all') return `zoning:${selectedZoningFilter}`;
     if (selectedVerificationFilter !== 'all') return `verification:${selectedVerificationFilter}`;
     if (tileLayerType !== 'streets') return `layer:${tileLayerType}`;
     if (!showZoningRadius) return 'radius:inactive';
     return 'all';
-  }, [selectedPathway, selectedZoningFilter, selectedVerificationFilter, tileLayerType, showZoningRadius]);
+  }, [selectedSchoolFilter, selectedPathway, selectedZoningFilter, selectedVerificationFilter, tileLayerType, showZoningRadius]);
 
   const handleCategorySelect = (val: string) => {
     if (val === 'all') {
+      setSelectedSchoolFilter('all');
       setSelectedPathway('all');
       setSelectedZoningFilter('all');
       setSelectedVerificationFilter('all');
@@ -156,7 +223,9 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
       return;
     }
 
-    if (val.startsWith('pathway:')) {
+    if (val.startsWith('school:')) {
+      setSelectedSchoolFilter(val.replace('school:', ''));
+    } else if (val.startsWith('pathway:')) {
       setSelectedPathway(val.replace('pathway:', ''));
       setSelectedZoningFilter('all');
       setSelectedVerificationFilter('all');
@@ -178,6 +247,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
   };
 
   const handleResetFilters = () => {
+    setSelectedSchoolFilter('all');
     setSelectedPathway('all');
     setSelectedZoningFilter('all');
     setSelectedVerificationFilter('all');
@@ -187,7 +257,10 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
     setSearchQuery('');
   };
 
-  const zoningRadiusKm = safeSchool.zoning_radius_km || safeSchool.radius_zonasi_km || 5;
+  const zoningRadiusKm =
+    isRegionalMode && selectedSchoolFilter !== 'all' && schoolsById.has(selectedSchoolFilter)
+      ? getSchoolRadiusKm(schoolsById.get(selectedSchoolFilter) as School)
+      : getSchoolRadiusKm(safeSchool);
 
   // Filter applications specifically for this madrasah
   const filteredApplicants = useMemo(() => {
@@ -226,8 +299,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
         return false;
       }
 
-      const applicantDist = getApplicantDistanceKm(app);
-      const isInside = applicantDist <= zoningRadiusKm;
+      const isInside = isAppInsideZoning(app);
       if (selectedZoningFilter === 'inside' && !isInside) {
         return false;
       }
@@ -246,8 +318,8 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
     selectedStatusFilter,
     selectedZoningFilter,
     zoningRadiusKm,
-    safeSchool.latitude,
-    safeSchool.longitude,
+    schoolsById,
+    safeSchool,
   ]);
 
   // Statistics calculation for zoning reach
@@ -261,17 +333,11 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
     let totalDist = 0;
 
     schoolScopedApplicants.forEach((app) => {
-      if (
-        app.latitude !== undefined &&
-        app.latitude !== null &&
-        app.longitude !== undefined &&
-        app.longitude !== null &&
-        !(app.latitude === 0 && app.longitude === 0)
-      ) {
+      if (isValidCoord(app.latitude, app.longitude)) {
         validCoords++;
         const dist = getApplicantDistanceKm(app);
         totalDist += dist;
-        if (dist <= zoningRadiusKm) {
+        if (isAppInsideZoning(app)) {
           insideZoning++;
         } else {
           outsideZoning++;
@@ -347,74 +413,15 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
       attribution: tileAttribution,
     }).addTo(map);
 
-    // Group for applicant markers
+    // Layer groups for zoning circles, registered schools, and applicant markers
+    const zoningGroup = L.layerGroup().addTo(map);
+    zoningGroupRef.current = zoningGroup;
+
+    const schoolsGroup = L.layerGroup().addTo(map);
+    schoolsGroupRef.current = schoolsGroup;
+
     const markersGroup = L.layerGroup().addTo(map);
     markersGroupRef.current = markersGroup;
-
-    // School Marker (Distinctive Emerald Beacon)
-    const schoolBeaconHtml = `
-      <div class="relative flex items-center justify-center">
-        <div class="absolute -inset-3 rounded-full bg-emerald-500/20 animate-ping"></div>
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-800 to-teal-600 border-2 border-white shadow-2xl flex items-center justify-center text-white text-lg ring-4 ring-emerald-500/30">
-          🏛️
-        </div>
-      </div>
-    `;
-
-    const schoolIcon = L.divIcon({
-      className: 'school-beacon-marker',
-      html: schoolBeaconHtml,
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
-    });
-
-    const schoolMarker = L.marker([schoolLat, schoolLon], {
-      icon: schoolIcon,
-      zIndexOffset: 1000,
-    })
-      .addTo(map)
-      .bindPopup(
-        `
-        <div class="p-1 min-w-[200px]">
-          <div class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase tracking-wide mb-1">
-            Pusat Titik Madrasah
-          </div>
-          <h4 class="font-bold text-sm text-slate-900 leading-snug">${safeSchool.school_name}</h4>
-          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${safeSchool.address || ''}, ${safeSchool.village || ''}, ${safeSchool.district || ''}</p>
-          <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-500 font-medium">Radius Zonasi:</span>
-            <span class="font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">${zoningRadiusKm} km</span>
-          </div>
-          <div class="mt-1 text-[11px] text-slate-500">
-            Koordinat: ${formatCoordinates(schoolLat, schoolLon)}
-          </div>
-        </div>
-        `,
-        { maxWidth: 280 }
-      );
-    schoolMarkerRef.current = schoolMarker;
-
-    // Primary Zoning Radius Circle
-    const zoningCircle = L.circle([schoolLat, schoolLon], {
-      radius: zoningRadiusKm * 1000,
-      color: '#059669',
-      fillColor: '#10b981',
-      fillOpacity: 0.12,
-      weight: 2.5,
-      dashArray: '6, 6',
-    }).addTo(map);
-    zoningCircleRef.current = zoningCircle;
-
-    // Optional Concentric Half-Radius Circle for visual zoning density gradient
-    const secondaryCircle = L.circle([schoolLat, schoolLon], {
-      radius: (zoningRadiusKm / 2) * 1000,
-      color: '#0d9488',
-      fillColor: '#14b8a6',
-      fillOpacity: 0.08,
-      weight: 1.5,
-      dashArray: '4, 4',
-    }).addTo(map);
-    secondaryCircleRef.current = secondaryCircle;
 
     mapInstanceRef.current = map;
 
@@ -426,200 +433,330 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
         // ignore
       }
       mapInstanceRef.current = null;
+      zoningGroupRef.current = null;
+      schoolsGroupRef.current = null;
+      markersGroupRef.current = null;
+      schoolMarkersMapRef.current.clear();
+      zoningCirclesRef.current = [];
       if (container && (container as any)._leaflet_id) {
         delete (container as any)._leaflet_id;
       }
     };
-  }, [safeSchool.school_id, safeSchool.latitude, safeSchool.longitude, zoningRadiusKm, tileLayerType]);
+  }, [tileLayerType]);
 
-  // Update Markers when filters or data change
+  // Render all registered madrasah markers, zoning circles, and applicant pins
   useEffect(() => {
     const map = mapInstanceRef.current;
     const markersGroup = markersGroupRef.current;
-    if (!map) return;
+    const schoolsGroup = schoolsGroupRef.current;
+    const zoningGroup = zoningGroupRef.current;
+    if (!map || !markersGroup || !schoolsGroup || !zoningGroup) return;
 
-    // Update Individual Markers
-    if (!markersGroup) return;
     markersGroup.clearLayers();
+    schoolsGroup.clearLayers();
+    zoningGroup.clearLayers();
+    schoolMarkersMapRef.current.clear();
+    zoningCirclesRef.current = [];
 
-    const schoolLat = safeSchool.latitude || -6.2655;
-    const schoolLon = safeSchool.longitude || 106.7844;
-    const bounds = L.latLngBounds([[schoolLat, schoolLon]]);
+    const bounds = L.latLngBounds([]);
+    let hasBounds = false;
 
-    filteredApplicants.forEach((app) => {
-      if (!app.latitude || !app.longitude) return;
+    // 1. Plot ALL visible registered madrasah & their zoning circles
+    visibleSchools.forEach((sch) => {
+      const sLat = Number(sch.latitude);
+      const sLon = Number(sch.longitude);
+      if (!isValidCoord(sLat, sLon)) return;
 
-        bounds.extend([app.latitude, app.longitude]);
+      bounds.extend([sLat, sLon]);
+      hasBounds = true;
 
-        const student = students[app.registration_number];
-        const applicantDist = getApplicantDistanceKm(app);
-        const isInsideZoning = applicantDist <= zoningRadiusKm;
+      const sRadiusKm = getSchoolRadiusKm(sch);
+      const schAppCount = applications.filter((a) => a.school_id === sch.school_id).length;
 
-        // Color scheme based on pathway and zoning compliance
-        let pinFill = '#059669';
-        let pathwayCode = 'Z';
-        let pathwayLabel = 'Zonasi';
+      const shortLabel = (sch.school_name || 'Madrasah')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 
-        if (app.pathway === 'afirmasi') {
-          pinFill = '#7C3AED';
-          pathwayCode = 'A';
-          pathwayLabel = 'Afirmasi';
-        } else if (app.pathway === 'prestasi') {
-          pinFill = '#D97706';
-          pathwayCode = 'P';
-          pathwayLabel = 'Prestasi';
-        } else if (app.pathway === 'mutasi') {
-          pinFill = '#1A73E8';
-          pathwayCode = 'M';
-          pathwayLabel = 'Mutasi';
-        }
-
-        const pinStroke = !isInsideZoning ? '#F43F5E' : '#FFFFFF';
-        const isSelected = activeApplicant?.registration_number === app.registration_number;
-
-        const markerHtml = `
-          <div class="relative flex flex-col items-center group cursor-pointer transition-transform hover:scale-125 ${isSelected ? 'scale-125 z-50' : ''}" style="width:32px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.38));">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 38 48" fill="none" aria-hidden="true">
-              <path d="M19 1.5C9.335 1.5 1.5 9.335 1.5 19c0 11.98 15.225 25.495 16.51 26.615a1.5 1.5 0 0 0 1.98 0C21.275 44.495 36.5 30.98 36.5 19 36.5 9.335 28.665 1.5 19 1.5Z" fill="${pinFill}" stroke="${pinStroke}" stroke-width="2.5"/>
-              <circle cx="19" cy="18.5" r="9.5" fill="#FFFFFF"/>
-              <text x="19" y="22.8" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" fill="${pinFill}">${pathwayCode}</text>
-            </svg>
-            ${
-              !isInsideZoning
-                ? '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white"></span>'
-                : ''
-            }
+      const schoolBeaconHtml = isRegionalMode
+        ? `
+          <div style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;">
+            <div style="width:38px;height:38px;border-radius:10px;background:#06382b;border:2px solid #eab849;box-shadow:0 3px 10px rgba(0,0,0,0.32);display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:17px;">
+              🏛️
+            </div>
+            <div style="margin-top:3px;padding:1.5px 6px;border-radius:4px;background:#06382b;color:#fde68a;border:1px solid rgba(234,184,73,0.6);font-family:system-ui,-apple-system,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 5px rgba(0,0,0,0.28);">
+              ${shortLabel}
+            </div>
           </div>
-        `;
-
-        const markerIcon = L.divIcon({
-          className: 'applicant-custom-marker',
-          html: markerHtml,
-          iconSize: [32, 44],
-          iconAnchor: [16, 40],
-          popupAnchor: [0, -38],
-        });
-
-        const marker = L.marker([app.latitude, app.longitude], {
-          icon: markerIcon,
-        }).addTo(markersGroup);
-
-        // Bind rich popup with complete details
-        const popupContent = `
-          <div class="p-1.5 min-w-[220px] font-sans">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
-                isInsideZoning ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-              }">
-                ${isInsideZoning ? '✓ Masuk Radius Zonasi' : '✕ Di Luar Radius'}
-              </span>
-              <span class="text-[10px] font-mono text-slate-500 font-semibold">${app.registration_number}</span>
-            </div>
-
-            <h4 class="font-extrabold text-sm text-slate-900 leading-snug">
-              ${student?.name || 'Calon Murid'}
-            </h4>
-            <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${safeSchool.school_name}</div>
-
-            <div class="mt-2 space-y-1 text-xs text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-200">
-              <div class="flex justify-between">
-                <span class="text-slate-500">Jalur:</span>
-                <span class="font-bold text-slate-800 capitalize">${pathwayLabel}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Jarak ke Madrasah:</span>
-                <span class="font-black ${isInsideZoning ? 'text-emerald-700' : 'text-rose-700'}">
-                  ${formatDistanceIndonesian(applicantDist)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Verifikasi:</span>
-                <span class="font-semibold capitalize ${
-                  app.verification_status === 'terverifikasi'
-                    ? 'text-emerald-700'
-                    : app.verification_status === 'ditolak'
-                    ? 'text-rose-700'
-                    : 'text-amber-700'
-                }">${app.verification_status || 'menunggu'}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Hasil Seleksi:</span>
-                <span class="font-bold uppercase ${
-                  app.final_status === 'lulus'
-                    ? 'text-emerald-700'
-                    : app.final_status === 'tidak_lulus'
-                    ? 'text-rose-700'
-                    : 'text-slate-700'
-                }">${app.final_status || 'menunggu'}</span>
-              </div>
-            </div>
-
-            <div class="mt-2 text-[10px] text-slate-400 font-mono">
-              Koordinat: ${formatCoordinates(app.latitude, app.longitude)}
+        `
+        : `
+          <div class="relative flex items-center justify-center">
+            <div class="w-11 h-11 rounded-2xl bg-[#06382b] border-2 border-[#eab849] shadow-lg flex items-center justify-center text-white text-lg">
+              🏛️
             </div>
           </div>
         `;
 
-        marker.bindPopup(popupContent, { maxWidth: 290 });
-
-        marker.on('click', () => {
-          setActiveApplicant(app);
-        });
+      const schoolIcon = L.divIcon({
+        className: 'school-beacon-marker',
+        html: schoolBeaconHtml,
+        iconSize: isRegionalMode ? [150, 60] : [44, 44],
+        iconAnchor: isRegionalMode ? [75, 19] : [22, 22],
+        popupAnchor: [0, -20],
       });
 
-    // If we have applicants, smoothly fit bounds
-    if (filteredApplicants.length > 0) {
-      map.fitBounds(bounds.pad(0.15));
+      const schoolMarker = L.marker([sLat, sLon], {
+        icon: schoolIcon,
+        zIndexOffset: 1000,
+      })
+        .addTo(schoolsGroup)
+        .bindPopup(
+          `
+          <div class="p-1.5 min-w-[215px] font-sans">
+            <div class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 mb-1">
+              ${sch.level || 'Madrasah'} · Terdaftar
+            </div>
+            <h4 class="font-bold text-sm text-slate-900 leading-snug">${shortLabel}</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${[sch.address, sch.village, sch.district].filter(Boolean).join(', ') || '-'}</p>
+            <div class="mt-2 pt-2 border-t border-slate-100 space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500">Radius Zonasi:</span>
+                <span class="font-bold text-emerald-800">${sRadiusKm} km</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500">Total Pendaftar:</span>
+                <span class="font-bold text-slate-900">${schAppCount} murid</span>
+              </div>
+            </div>
+            <div class="mt-1.5 text-[10px] text-slate-500 font-mono">
+              ${formatCoordinates(sLat, sLon)}
+            </div>
+          </div>
+          `,
+          { maxWidth: 280 }
+        );
+
+      schoolMarkersMapRef.current.set(sch.school_id, schoolMarker);
+
+      // Zoning radius circles for this madrasah
+      const primary = L.circle([sLat, sLon], {
+        radius: sRadiusKm * 1000,
+        color: '#059669',
+        fillColor: '#10b981',
+        fillOpacity: showZoningRadius ? (isRegionalMode ? 0.08 : 0.12) : 0,
+        opacity: showZoningRadius ? 0.9 : 0,
+        weight: isRegionalMode ? 2 : 2.5,
+        dashArray: '6, 6',
+      }).addTo(zoningGroup);
+
+      const secondary = L.circle([sLat, sLon], {
+        radius: (sRadiusKm / 2) * 1000,
+        color: '#0d9488',
+        fillColor: '#14b8a6',
+        fillOpacity: showZoningRadius && showRadiusConcentric ? 0.05 : 0,
+        opacity: showZoningRadius && showRadiusConcentric ? 0.75 : 0,
+        weight: 1.25,
+        dashArray: '4, 4',
+      }).addTo(zoningGroup);
+
+      zoningCirclesRef.current.push({ primary, secondary });
+    });
+
+    // 2. Plot filtered student applicant markers (Google Maps style teardrop pins)
+    filteredApplicants.forEach((app) => {
+      if (!isValidCoord(app.latitude, app.longitude)) return;
+
+      const appLat = Number(app.latitude);
+      const appLon = Number(app.longitude);
+      bounds.extend([appLat, appLon]);
+      hasBounds = true;
+
+      const targetSchool = getSchoolForApp(app);
+      const student = students[app.registration_number];
+      const applicantDist = getApplicantDistanceKm(app);
+      const isInsideZoning = applicantDist <= getSchoolRadiusKm(targetSchool);
+
+      let pinFill = '#059669';
+      let pathwayCode = 'Z';
+      let pathwayLabel = 'Zonasi';
+
+      if (app.pathway === 'afirmasi') {
+        pinFill = '#7C3AED';
+        pathwayCode = 'A';
+        pathwayLabel = 'Afirmasi';
+      } else if (app.pathway === 'prestasi') {
+        pinFill = '#D97706';
+        pathwayCode = 'P';
+        pathwayLabel = 'Prestasi';
+      } else if (app.pathway === 'mutasi') {
+        pinFill = '#1A73E8';
+        pathwayCode = 'M';
+        pathwayLabel = 'Mutasi';
+      }
+
+      const pinStroke = !isInsideZoning ? '#F43F5E' : '#FFFFFF';
+      const isSelected = activeApplicant?.registration_number === app.registration_number;
+
+      const markerHtml = `
+        <div class="relative flex flex-col items-center group cursor-pointer transition-transform hover:scale-125 ${isSelected ? 'scale-125 z-50' : ''}" style="width:32px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.38));">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 38 48" fill="none" aria-hidden="true">
+            <path d="M19 1.5C9.335 1.5 1.5 9.335 1.5 19c0 11.98 15.225 25.495 16.51 26.615a1.5 1.5 0 0 0 1.98 0C21.275 44.495 36.5 30.98 36.5 19 36.5 9.335 28.665 1.5 19 1.5Z" fill="${pinFill}" stroke="${pinStroke}" stroke-width="2.5"/>
+            <circle cx="19" cy="18.5" r="9.5" fill="#FFFFFF"/>
+            <text x="19" y="22.8" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" fill="${pinFill}">${pathwayCode}</text>
+          </svg>
+          ${
+            !isInsideZoning
+              ? '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white"></span>'
+              : ''
+          }
+        </div>
+      `;
+
+      const markerIcon = L.divIcon({
+        className: 'applicant-custom-marker',
+        html: markerHtml,
+        iconSize: [32, 44],
+        iconAnchor: [16, 40],
+        popupAnchor: [0, -38],
+      });
+
+      const marker = L.marker([appLat, appLon], {
+        icon: markerIcon,
+      }).addTo(markersGroup);
+
+      const popupContent = `
+        <div class="p-1.5 min-w-[220px] font-sans">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
+              isInsideZoning ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+            }">
+              ${isInsideZoning ? '✓ Masuk Radius Zonasi' : '✕ Di Luar Radius'}
+            </span>
+            <span class="text-[10px] font-mono text-slate-500 font-semibold">${app.registration_number}</span>
+          </div>
+
+          <h4 class="font-extrabold text-sm text-slate-900 leading-snug">
+            ${student?.name || 'Calon Murid'}
+          </h4>
+          <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${targetSchool.school_name}</div>
+
+          <div class="mt-2 space-y-1 text-xs text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Jalur:</span>
+              <span class="font-bold text-slate-800 capitalize">${pathwayLabel}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Jarak ke Madrasah:</span>
+              <span class="font-black ${isInsideZoning ? 'text-emerald-700' : 'text-rose-700'}">
+                ${formatDistanceIndonesian(applicantDist)}
+              </span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Verifikasi:</span>
+              <span class="font-semibold capitalize ${
+                app.verification_status === 'terverifikasi'
+                  ? 'text-emerald-700'
+                  : app.verification_status === 'ditolak'
+                  ? 'text-rose-700'
+                  : 'text-amber-700'
+              }">${app.verification_status || 'menunggu'}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Hasil Seleksi:</span>
+              <span class="font-bold uppercase ${
+                app.final_status === 'lulus'
+                  ? 'text-emerald-700'
+                  : app.final_status === 'tidak_lulus'
+                  ? 'text-rose-700'
+                  : 'text-slate-700'
+              }">${app.final_status || 'menunggu'}</span>
+            </div>
+          </div>
+
+          <div class="mt-2 text-[10px] text-slate-400 font-mono">
+            Koordinat: ${formatCoordinates(appLat, appLon)}
+          </div>
+        </div>
+      `;
+
+      marker.bindPopup(popupContent, { maxWidth: 290 });
+
+      marker.on('click', () => {
+        setActiveApplicant(app);
+      });
+    });
+
+    if (hasBounds) {
+      map.fitBounds(bounds.pad(0.18), { maxZoom: visibleSchools.length > 1 ? 14 : 15 });
     }
   }, [
+    visibleSchools,
     filteredApplicants,
+    applications,
     students,
-    zoningRadiusKm,
-    safeSchool,
+    isRegionalMode,
     activeApplicant,
+    showZoningRadius,
+    showRadiusConcentric,
   ]);
 
-  // Toggle zoning circle visibility
+  // Toggle zoning circle visibility without re-fitting bounds
   useEffect(() => {
-    if (zoningCircleRef.current) {
-      if (showZoningRadius) {
-        zoningCircleRef.current.setStyle({ opacity: 1, fillOpacity: 0.12 });
-      } else {
-        zoningCircleRef.current.setStyle({ opacity: 0, fillOpacity: 0 });
-      }
-    }
-    if (secondaryCircleRef.current) {
-      if (showZoningRadius && showRadiusConcentric) {
-        secondaryCircleRef.current.setStyle({ opacity: 1, fillOpacity: 0.08 });
-      } else {
-        secondaryCircleRef.current.setStyle({ opacity: 0, fillOpacity: 0 });
-      }
-    }
-  }, [showZoningRadius, showRadiusConcentric]);
+    zoningCirclesRef.current.forEach(({ primary, secondary }) => {
+      primary.setStyle({
+        opacity: showZoningRadius ? 0.9 : 0,
+        fillOpacity: showZoningRadius ? (isRegionalMode ? 0.08 : 0.12) : 0,
+      });
+      secondary.setStyle({
+        opacity: showZoningRadius && showRadiusConcentric ? 0.75 : 0,
+        fillOpacity: showZoningRadius && showRadiusConcentric ? 0.05 : 0,
+      });
+    });
+  }, [showZoningRadius, showRadiusConcentric, isRegionalMode]);
 
-  // Recenter map to school
+  // Recenter map to all visible madrasah (or single madrasah)
   const handleRecenterSchool = () => {
-    if (!mapInstanceRef.current) return;
-    const lat = safeSchool.latitude || -6.2655;
-    const lon = safeSchool.longitude || 106.7844;
-    mapInstanceRef.current.flyTo([lat, lon], 14, { duration: 1 });
-    if (schoolMarkerRef.current) {
-      schoolMarkerRef.current.openPopup();
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    const validSchools = visibleSchools.filter((s) => isValidCoord(s.latitude, s.longitude));
+    if (validSchools.length > 1) {
+      const bounds = L.latLngBounds(validSchools.map((s) => [Number(s.latitude), Number(s.longitude)]));
+      map.fitBounds(bounds.pad(0.22), { animate: true, duration: 0.9, maxZoom: 14 });
+      return;
     }
+
+    const target = validSchools[0] || safeSchool;
+    const lat = Number(target.latitude) || -6.2655;
+    const lon = Number(target.longitude) || 106.7844;
+    map.flyTo([lat, lon], 14, { duration: 1 });
+    const marker = schoolMarkersMapRef.current.get(target.school_id);
+    if (marker) marker.openPopup();
   };
 
-  // Fit all applicants
+  // Fit all visible madrasah + applicants
   const handleFitAllApplicants = () => {
-    if (!mapInstanceRef.current || filteredApplicants.length === 0) return;
-    const schoolLat = safeSchool.latitude || -6.2655;
-    const schoolLon = safeSchool.longitude || 106.7844;
-    const bounds = L.latLngBounds([[schoolLat, schoolLon]]);
-    filteredApplicants.forEach((app) => {
-      if (app.latitude && app.longitude) {
-        bounds.extend([app.latitude, app.longitude]);
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const bounds = L.latLngBounds([]);
+    let hasAny = false;
+
+    visibleSchools.forEach((s) => {
+      if (isValidCoord(s.latitude, s.longitude)) {
+        bounds.extend([Number(s.latitude), Number(s.longitude)]);
+        hasAny = true;
       }
     });
-    mapInstanceRef.current.fitBounds(bounds.pad(0.2), { animate: true, duration: 1 });
+    filteredApplicants.forEach((app) => {
+      if (isValidCoord(app.latitude, app.longitude)) {
+        bounds.extend([Number(app.latitude), Number(app.longitude)]);
+        hasAny = true;
+      }
+    });
+
+    if (hasAny) {
+      map.fitBounds(bounds.pad(0.2), { animate: true, duration: 1 });
+    }
   };
 
   // Fly to specific applicant
@@ -697,6 +834,16 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
             >
               <option value="all">📍 Semua Kategori (Tampilkan Lengkap)</option>
 
+              {isRegionalMode && allManagedSchools.length > 1 && (
+                <optgroup label="── Filter Satuan Madrasah ──">
+                  {allManagedSchools.map((sch) => (
+                    <option key={sch.school_id} value={`school:${sch.school_id}`}>
+                      🏛️ {sch.school_name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+
               <optgroup label="── 1. Kategori Jalur Pendaftaran ──">
                 <option value="pathway:zonasi">🟢 Jalur Zonasi ({pathwayCounts.zonasi})</option>
                 <option value="pathway:afirmasi">🟣 Jalur Afirmasi ({pathwayCounts.afirmasi})</option>
@@ -747,7 +894,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
             title="Kembalikan fokus ke titik koordinat madrasah"
           >
             <Compass className="w-3.5 h-3.5" />
-            <span>Pusat Madrasah</span>
+            <span>{isRegionalMode && visibleSchools.length > 1 ? `Semua Madrasah (${visibleSchools.length})` : 'Pusat Madrasah'}</span>
           </button>
 
           <button
@@ -804,8 +951,12 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
               </div>
 
               <div className="flex items-center gap-2 text-[10px] text-slate-500 pt-0.5">
-                <span className="w-4 h-4 rounded-lg bg-emerald-800 flex items-center justify-center text-[10px]">🏛️</span>
-                <span>Titik Geografis Madrasah</span>
+                <span className="w-4 h-4 rounded bg-[#06382b] border border-[#eab849] flex items-center justify-center text-[10px]">🏛️</span>
+                <span>
+                  {isRegionalMode
+                    ? `Titik Madrasah (${visibleSchools.filter((s) => isValidCoord(s.latitude, s.longitude)).length}/${allManagedSchools.length})`
+                    : 'Titik Geografis Madrasah'}
+                </span>
               </div>
             </div>
 
@@ -846,7 +997,9 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
               ) : (
                 filteredApplicants.map((app) => {
                   const student = students[app.registration_number];
-                  const isInside = (app.distance_km ?? 999) <= zoningRadiusKm;
+                  const targetSchool = getSchoolForApp(app);
+                  const appDist = getApplicantDistanceKm(app);
+                  const isInside = isAppInsideZoning(app);
                   const isSelected = activeApplicant?.registration_number === app.registration_number;
 
                   return (
@@ -875,9 +1028,15 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span className="font-mono text-[10px]">{app.registration_number}</span>
                         <span className="font-bold text-slate-800">
-                          {formatDistanceIndonesian(app.distance_km)}
+                          {formatDistanceIndonesian(appDist)}
                         </span>
                       </div>
+
+                      {isRegionalMode && (
+                        <div className="text-[10px] text-emerald-800 font-medium truncate">
+                          {targetSchool.school_name}
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between text-[10px] pt-1">
                         <span className="capitalize font-semibold text-slate-600">Jalur: {app.pathway}</span>

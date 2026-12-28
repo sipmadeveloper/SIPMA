@@ -548,7 +548,10 @@ export const SchoolManagement: React.FC<Props> = ({ schools, onSaveSchool, onDel
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon Madrasah</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
+                    pattern="[0-9]{10,13}"
                     value={editingSchool.contact_phone || ''}
                     onChange={(e) => setEditingSchool({ ...editingSchool, contact_phone: formatPhoneOnChange(e.target.value) })}
                     onBlur={() => setEditingSchool({ ...editingSchool, contact_phone: normalizeIndonesianPhone(editingSchool.contact_phone) })}

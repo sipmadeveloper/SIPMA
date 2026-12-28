@@ -53,7 +53,7 @@ import { escapeHtml } from '../../utils/htmlEscape';
 const sentWizardDispensationEmailRegs = new Set<string>();
 import { downloadDocumentFile, formatStandardDocumentFileName } from '../../utils/fileDownload';
 import { compressAndResizeImage, normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
-import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
+import { normalizeIndonesianPhone, formatPhoneOnChange, isValidIndonesianPhone, PHONE_MAX_DIGITS } from '../../utils/phone';
 import { downloadElementAsPdf } from '../../utils/pdfGenerator';
 import { PrintBuktiPendaftaran } from './PrintBuktiPendaftaran';
 
@@ -111,8 +111,8 @@ export const RegistrationWizard: React.FC<Props> = ({
       child_order: 1,
       total_siblings: 2,
       family_status: 'Anak Kandung',
-      phone: currentUser?.phone || '081234567890',
-      email: currentUser?.email || 'calon@madrasah.sch.id',
+      phone: currentUser?.phone || '',
+      email: currentUser?.email || '',
     };
   });
 
@@ -444,24 +444,223 @@ export const RegistrationWizard: React.FC<Props> = ({
     }
   };
 
-  const handleNextStep = () => {
-    if (currentStep === 1) {
+  const getStepValidationError = (step: number): string | null => {
+    if (step === 1) {
       if (!application?.school_id) {
-        showAlert(
-          'Pilih Madrasah Tujuan',
-          'Silakan pilih salah satu Madrasah / Satuan Pendidikan Tujuan terlebih dahulu sebelum melanjutkan ke langkah berikutnya agar akun Anda terhubung dengan panitia madrasah.',
-          'warning'
-        );
-        return;
+        return 'Silakan pilih salah satu Madrasah / Satuan Pendidikan Tujuan terlebih dahulu agar akun Anda terhubung dengan panitia madrasah.';
       }
-      if (!student?.name?.trim() || !student?.nik?.trim()) {
-        showAlert(
-          'Lengkapi Data Pribadi',
-          'Harap isi Nama Lengkap dan NIK calon murid sesuai dokumen resmi.',
-          'warning'
-        );
-        return;
+      if (!student?.name?.trim()) {
+        return 'Harap isi Nama Lengkap calon murid sesuai KK/Akta.';
       }
+      const cleanNik = String(student?.nik || '').replace(/\D/g, '');
+      if (cleanNik.length !== 16) {
+        return 'NIK calon murid wajib diisi lengkap sebanyak 16 digit angka.';
+      }
+      if (!student?.birth_place?.trim()) {
+        return 'Harap isi Tempat Lahir calon murid.';
+      }
+      if (!student?.birth_date?.trim()) {
+        return 'Harap isi Tanggal Lahir calon murid.';
+      }
+      if (!student?.phone?.trim() || !isValidIndonesianPhone(student.phone)) {
+        return 'Nomor WhatsApp aktif calon murid wajib diisi dengan format angka 10–13 digit (contoh: 081234567890).';
+      }
+      const emailTrim = String(student?.email || '').trim();
+      if (!emailTrim || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+        return 'Harap isi Alamat Email yang valid (contoh: nama@email.com).';
+      }
+      return null;
+    }
+
+    if (step === 2) {
+      const fatherAlive = (parent.father_status || 'hidup') === 'hidup';
+      const motherAlive = (parent.mother_status || 'hidup') === 'hidup';
+
+      if (fatherAlive) {
+        if (!parent.father_name?.trim()) {
+          return 'Harap isi Nama Lengkap Ayah Kandung.';
+        }
+        if (parent.father_nik && String(parent.father_nik).replace(/\D/g, '').length !== 16) {
+          return 'NIK Ayah harus berjumlah 16 digit angka.';
+        }
+        if (!parent.father_nik?.trim()) {
+          return 'Harap isi 16 digit NIK Ayah Kandung.';
+        }
+        if (!parent.father_job?.trim()) {
+          return 'Harap isi Pekerjaan Ayah Kandung.';
+        }
+        if (!parent.father_phone?.trim() || !isValidIndonesianPhone(parent.father_phone)) {
+          return 'Nomor Telepon / WhatsApp Ayah wajib diisi 10–13 digit angka.';
+        }
+      } else if (parent.father_phone?.trim() && !isValidIndonesianPhone(parent.father_phone)) {
+        return 'Nomor Telepon / WhatsApp Ayah tidak valid (wajib 10–13 digit angka).';
+      }
+
+      if (motherAlive) {
+        if (!parent.mother_name?.trim()) {
+          return 'Harap isi Nama Lengkap Ibu Kandung.';
+        }
+        if (parent.mother_nik && String(parent.mother_nik).replace(/\D/g, '').length !== 16) {
+          return 'NIK Ibu harus berjumlah 16 digit angka.';
+        }
+        if (!parent.mother_nik?.trim()) {
+          return 'Harap isi 16 digit NIK Ibu Kandung.';
+        }
+        if (!parent.mother_job?.trim()) {
+          return 'Harap isi Pekerjaan Ibu Kandung.';
+        }
+        if (!parent.mother_phone?.trim() || !isValidIndonesianPhone(parent.mother_phone)) {
+          return 'Nomor Telepon / WhatsApp Ibu wajib diisi 10–13 digit angka.';
+        }
+      } else if (parent.mother_phone?.trim() && !isValidIndonesianPhone(parent.mother_phone)) {
+        return 'Nomor Telepon / WhatsApp Ibu tidak valid (wajib 10–13 digit angka).';
+      }
+
+      const needsGuardian = student?.living_status === 'wali_saudara' || (!fatherAlive && !motherAlive);
+      if (needsGuardian) {
+        if (!parent.guardian_name?.trim()) {
+          return 'Harap isi Nama Lengkap Wali.';
+        }
+        if (student?.living_status === 'wali_saudara') {
+          if (String(parent.guardian_nik || '').replace(/\D/g, '').length !== 16) {
+            return 'NIK Wali wajib diisi 16 digit angka.';
+          }
+          if (!parent.guardian_phone?.trim() || !isValidIndonesianPhone(parent.guardian_phone)) {
+            return 'Nomor Telepon / WhatsApp Wali wajib diisi 10–13 digit angka.';
+          }
+          if (!parent.guardian_address?.trim()) {
+            return 'Harap isi Alamat Domisili Wali.';
+          }
+        } else if (parent.guardian_phone?.trim() && !isValidIndonesianPhone(parent.guardian_phone)) {
+          return 'Nomor Telepon / WhatsApp Wali tidak valid (wajib 10–13 digit angka).';
+        }
+      } else if (parent.guardian_phone?.trim() && !isValidIndonesianPhone(parent.guardian_phone)) {
+        return 'Nomor Telepon / WhatsApp Wali tidak valid (wajib 10–13 digit angka).';
+      }
+      return null;
+    }
+
+    if (step === 3) {
+      if (!schoolOrigin?.previous_level) {
+        return 'Silakan pilih Jenjang Sekolah Asal terlebih dahulu.';
+      }
+      if (schoolOrigin.previous_level !== 'Belum Pernah Sekolah') {
+        if (!schoolOrigin.school_name?.trim()) {
+          return 'Harap isi Nama Madrasah / Sekolah Asal.';
+        }
+        if (!String(schoolOrigin.graduation_year || '').trim()) {
+          return 'Harap isi Tahun Lulus sekolah asal.';
+        }
+      }
+      return null;
+    }
+
+    if (step === 4) {
+      if (!address?.street_address?.trim()) {
+        return 'Harap isi Alamat Lengkap domisili calon murid.';
+      }
+      if (!String(address?.rt || '').trim() || !String(address?.rw || '').trim()) {
+        return 'Harap isi nomor RT dan RW domisili.';
+      }
+      if (!address?.village?.trim()) {
+        return 'Harap isi Kelurahan / Desa domisili.';
+      }
+      if (!address?.district?.trim()) {
+        return 'Harap isi Kecamatan domisili.';
+      }
+      if (!address?.city?.trim()) {
+        return 'Harap isi Kabupaten / Kota domisili.';
+      }
+      if (!address?.province?.trim()) {
+        return 'Harap isi Provinsi domisili.';
+      }
+      return null;
+    }
+
+    if (step === 5) {
+      const lat = Number(application?.latitude);
+      const lng = Number(application?.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+        return 'Silakan tentukan titik lokasi rumah Anda pada peta terlebih dahulu.';
+      }
+      return null;
+    }
+
+    if (step === 6) {
+      if (!application?.pathway) {
+        return 'Silakan pilih Jalur Pendaftaran terlebih dahulu.';
+      }
+      return null;
+    }
+
+    if (step === 7) {
+      const hasDoc = (types: string[]) =>
+        documents.some((d) => types.includes(String(d.document_type || '').toLowerCase()));
+
+      if (!hasDoc(['foto', 'pas_foto'])) {
+        return 'Wajib mengunggah Pas Foto 3x4 Calon Murid sebelum melanjutkan ke Review Data.';
+      }
+      if (!hasDoc(['kartu_keluarga'])) {
+        return 'Wajib mengunggah Kartu Keluarga (KK) sebelum melanjutkan ke Review Data.';
+      }
+      if (!hasDoc(['akta_kelahiran'])) {
+        return 'Wajib mengunggah Akta Kelahiran sebelum melanjutkan ke Review Data.';
+      }
+      if (schoolOrigin.previous_level !== 'Belum Pernah Sekolah' && !hasDoc(['ijazah_skl'])) {
+        return 'Wajib mengunggah Ijazah / Surat Keterangan Lulus (SKL) sebelum melanjutkan ke Review Data.';
+      }
+      if (application.pathway === 'afirmasi') {
+        if (application.afirmasi_category === 'luar_zonasi') {
+          if (!hasDoc(['surat_dispensasi'])) {
+            return 'Wajib mengunggah Surat Pernyataan & Dispensasi Luar Zonasi (Bermaterai).';
+          }
+        } else if (!hasDoc(['kartu_afirmasi'])) {
+          return 'Wajib mengunggah Kartu KIP / PKH / KKS / Surat Keterangan Afirmasi.';
+        }
+      }
+      if (application.pathway === 'prestasi' && !hasDoc(['sertifikat_prestasi'])) {
+        return 'Wajib mengunggah Sertifikat / Piagam / Syahadah Prestasi.';
+      }
+      if (application.pathway === 'mutasi' && !hasDoc(['surat_mutasi'])) {
+        return 'Wajib mengunggah Surat Keputusan (SK) Pindah Tugas / Surat Penugasan Orang Tua.';
+      }
+      return null;
+    }
+
+    return null;
+  };
+
+  const getFirstIncompleteStep = (): number => {
+    for (let s = 1; s <= 7; s++) {
+      if (getStepValidationError(s)) return s;
+    }
+    return 8;
+  };
+
+  const firstIncompleteStep = getFirstIncompleteStep();
+
+  const validateUpToStep = (targetStep: number): { step: number; error: string } | null => {
+    const limit = Math.min(targetStep, 7);
+    for (let s = 1; s <= limit; s++) {
+      const err = getStepValidationError(s);
+      if (err) return { step: s, error: err };
+    }
+    return null;
+  };
+
+  const handleNextStep = () => {
+    const blocking = validateUpToStep(currentStep);
+    if (blocking) {
+      const stepInfo = STEPS.find((st) => st.id === blocking.step);
+      showAlert(
+        `Tahap ${blocking.step} Belum Lengkap${stepInfo ? `: ${stepInfo.label}` : ''}`,
+        blocking.error,
+        'warning'
+      );
+      if (blocking.step !== currentStep) {
+        setCurrentStep(blocking.step);
+      }
+      return;
     }
 
     triggerAutoSave();
@@ -699,6 +898,18 @@ export const RegistrationWizard: React.FC<Props> = ({
       return;
     }
 
+    const blocking = validateUpToStep(7);
+    if (blocking) {
+      const stepInfo = STEPS.find((st) => st.id === blocking.step);
+      showAlert(
+        `Formulir Tahap ${blocking.step} Belum Lengkap${stepInfo ? `: ${stepInfo.label}` : ''}`,
+        blocking.error,
+        'warning'
+      );
+      setCurrentStep(blocking.step);
+      return;
+    }
+
     if (!allValidityConfirmed) {
       showAlert(
         'Ceklist Kevalidan Data Diperlukan',
@@ -768,19 +979,19 @@ export const RegistrationWizard: React.FC<Props> = ({
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end">
           {saveMessage && (
-            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 animate-pulse">
-              ✓ {saveMessage}
+            <span className="text-[11.5px] font-medium text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+              {saveMessage}
             </span>
           )}
 
           {application?.school_id ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold">
-              <GraduationCap className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-md text-xs font-medium">
+              <GraduationCap className="w-4 h-4 text-emerald-700 shrink-0" />
               <span className="truncate max-w-[180px] sm:max-w-[220px]">{effectiveSchool.school_name}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold animate-pulse">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-md text-xs font-medium">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
               <span>Pilih Madrasah Tujuan</span>
             </span>
           )}
@@ -802,21 +1013,49 @@ export const RegistrationWizard: React.FC<Props> = ({
         <div className="flex items-center min-w-[700px] justify-between">
           {STEPS.map((step, idx) => {
             const Icon = step.icon;
-            const isCompleted = step.id < currentStep || (step.id === 9 && submitSuccess);
+            const isLockedStep = !isFormLocked && step.id > firstIncompleteStep;
+            const isCompleted =
+              (step.id < currentStep && !getStepValidationError(step.id)) ||
+              (step.id === 9 && submitSuccess) ||
+              (step.id <= 7 && !getStepValidationError(step.id) && step.id < firstIncompleteStep);
             const isCurrent = step.id === currentStep;
 
             return (
               <React.Fragment key={step.id}>
                 <button
                   type="button"
+                  title={
+                    isLockedStep
+                      ? `Selesaikan Tahap ${firstIncompleteStep} terlebih dahulu untuk membuka tahap ini`
+                      : step.label
+                  }
                   onClick={() => {
-                    if (!application.is_locked || step.id === 9 || step.id === 8) {
-                      setCurrentStep(step.id);
+                    if (application.is_locked) {
+                      if (step.id === 9 || step.id === 8) {
+                        setCurrentStep(step.id);
+                      }
+                      return;
                     }
+                    if (step.id > currentStep) {
+                      const blocking = validateUpToStep(step.id - 1);
+                      if (blocking) {
+                        const stepInfo = STEPS.find((st) => st.id === blocking.step);
+                        showAlert(
+                          `Tahap ${blocking.step} Belum Lengkap${stepInfo ? `: ${stepInfo.label}` : ''}`,
+                          blocking.error,
+                          'warning'
+                        );
+                        setCurrentStep(blocking.step);
+                        return;
+                      }
+                    }
+                    triggerAutoSave();
+                    setCurrentStep(step.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`flex flex-col items-center gap-1.5 group cursor-pointer transition-all ${
-                    isCurrent ? 'scale-105' : ''
-                  }`}
+                  className={`flex flex-col items-center gap-1.5 group transition-all ${
+                    isLockedStep ? 'opacity-55 cursor-not-allowed' : 'cursor-pointer'
+                  } ${isCurrent ? 'scale-105' : ''}`}
                 >
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
@@ -824,10 +1063,18 @@ export const RegistrationWizard: React.FC<Props> = ({
                         ? 'bg-emerald-600 text-white'
                         : isCurrent
                         ? 'bg-slate-900 text-white ring-4 ring-slate-100'
-                        : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'
+                        : isLockedStep
+                        ? 'bg-slate-100 text-slate-400 border border-dashed border-slate-300'
+                        : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
                     }`}
                   >
-                    {isCompleted ? <Check className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+                    {isCompleted ? (
+                      <Check className="w-4 h-4" />
+                    ) : isLockedStep ? (
+                      <Lock className="w-3.5 h-3.5" />
+                    ) : (
+                      <Icon className="w-4 h-4" />
+                    )}
                   </div>
                   <span
                     className={`text-[11px] font-semibold whitespace-nowrap ${
@@ -845,7 +1092,7 @@ export const RegistrationWizard: React.FC<Props> = ({
                 {idx < STEPS.length - 1 && (
                   <div
                     className={`flex-1 h-0.5 mx-2 rounded-full transition-colors ${
-                      step.id < currentStep ? 'bg-emerald-500' : 'bg-slate-200'
+                      step.id < firstIncompleteStep && !getStepValidationError(step.id) ? 'bg-emerald-500' : 'bg-slate-200'
                     }`}
                   />
                 )}
@@ -1440,12 +1687,16 @@ export const RegistrationWizard: React.FC<Props> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={PHONE_MAX_DIGITS}
+                  pattern="[0-9]{10,13}"
                   value={student.phone}
                   onChange={(e) => setStudent({ ...student, phone: formatPhoneOnChange(e.target.value) })}
                   onBlur={() => setStudent({ ...student, phone: normalizeIndonesianPhone(student.phone) })}
                   placeholder="081234567890"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
                 />
+                <p className="text-[10px] text-slate-500 mt-1">Hanya angka, 10–13 digit.</p>
               </div>
 
               <div>
@@ -1650,12 +1901,16 @@ export const RegistrationWizard: React.FC<Props> = ({
                       </label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={PHONE_MAX_DIGITS}
+                        pattern="[0-9]{10,13}"
                         value={parent.father_phone}
                         onChange={(e) => setParent({ ...parent, father_phone: formatPhoneOnChange(e.target.value) })}
                         onBlur={() => setParent({ ...parent, father_phone: normalizeIndonesianPhone(parent.father_phone) })}
                         placeholder="081234567890"
-                        className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
+                      <p className="text-[10px] text-slate-500 mt-1">Hanya angka, 10–13 digit.</p>
                     </div>
                   </>
                 )}
@@ -1818,12 +2073,16 @@ export const RegistrationWizard: React.FC<Props> = ({
                       </label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={PHONE_MAX_DIGITS}
+                        pattern="[0-9]{10,13}"
                         value={parent.mother_phone}
                         onChange={(e) => setParent({ ...parent, mother_phone: formatPhoneOnChange(e.target.value) })}
                         onBlur={() => setParent({ ...parent, mother_phone: normalizeIndonesianPhone(parent.mother_phone) })}
                         placeholder="081234567890"
-                        className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
+                      <p className="text-[10px] text-slate-500 mt-1">Hanya angka, 10–13 digit.</p>
                     </div>
                   </>
                 )}
@@ -1981,12 +2240,16 @@ export const RegistrationWizard: React.FC<Props> = ({
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={PHONE_MAX_DIGITS}
+                      pattern="[0-9]{10,13}"
                       value={parent.guardian_phone || ''}
                       onChange={(e) => setParent({ ...parent, guardian_phone: formatPhoneOnChange(e.target.value) })}
                       onBlur={() => setParent({ ...parent, guardian_phone: normalizeIndonesianPhone(parent.guardian_phone) })}
                       placeholder="081234567890"
-                      className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 outline-none"
+                      className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none"
                     />
+                    <p className="text-[10px] text-slate-500 mt-1">Hanya angka, 10–13 digit.</p>
                   </div>
 
                   <div className="md:col-span-3">

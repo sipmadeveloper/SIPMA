@@ -1434,20 +1434,20 @@ export const SystemConfig: React.FC<Props> = ({
                   <div className="pl-12 text-slate-300">└── 📄 [Nama Murid]_[NoReg]_kk.pdf</div>
                 </div>
                 <p className="text-[10px] text-slate-500">
-                  Folder murid menggunakan nama lengkap pendaftar. Jika berkas diunggah ulang, berkas lama otomatis digantikan (anti-duplikasi).
+                  Seluruh berkas dan pas foto calon murid tersimpan dalam <strong>1 folder tunggal</strong> tanpa masuk ke folder akun pengguna. Jika diunggah ulang, berkas lama otomatis digantikan.
                 </p>
               </div>
 
               <div className="p-3.5 bg-white/90 rounded-xl border border-blue-200 space-y-2 shadow-2xs">
                 <div className="font-bold text-blue-900 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-blue-600" />
-                  <span>2. Berkas Akun Pengguna & Branding</span>
+                  <span>2. Berkas Akun Admin / Operator &amp; Branding</span>
                 </div>
                 <div className="p-2.5 bg-slate-900 rounded-lg text-sky-300 font-mono text-[11px] space-y-1 select-all">
                   <div>📁 SIPMA_Storage_2026/</div>
                   <div className="pl-3 text-purple-300">├── 📁 DATA AKUN PENGGUNA/</div>
-                  <div className="pl-6 text-pink-300 font-bold">│   └── 📁 [Nama Akun] ([ID/Username])/</div>
-                  <div className="pl-9 text-slate-300">│       └── 📄 Foto_Profil_[Nama Akun].png</div>
+                  <div className="pl-6 text-pink-300 font-bold">│   └── 📁 [Nama Admin/Operator] ([ID])/</div>
+                  <div className="pl-9 text-slate-300">│       └── 📄 Foto_Profil_[Nama].png</div>
                   <div className="pl-3 text-indigo-300">├── 📁 SISTEM &amp; BRANDING SIPMA/</div>
                   <div className="pl-6 text-slate-300">│   └── 📄 Logo_Resmi_SIPMA.png</div>
                   <div className="pl-3 text-sky-300">└── 📁 Tahun Penerimaan 2026-2027/</div>
@@ -1455,7 +1455,7 @@ export const SystemConfig: React.FC<Props> = ({
                   <div className="pl-9 text-slate-300">        └── 📄 Logo_Resmi_[Madrasah].png</div>
                 </div>
                 <p className="text-[10px] text-slate-500">
-                  Akun pengguna memiliki folder khusus terpisah. Logo madrasah dan logo pusat tersimpan rapi tanpa data dobel.
+                  Folder DATA AKUN PENGGUNA hanya untuk akun Admin &amp; Operator. Data dan foto calon murid tidak dibuatkan folder terpisah di sini.
                 </p>
               </div>
             </div>

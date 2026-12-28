@@ -461,8 +461,8 @@ export const ApplicantList: React.FC<Props> = ({
                         <div className="flex items-center gap-1.5">
                           <span>{app.registration_number}</span>
                           {isHighlighted && (
-                            <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[9px] font-black animate-pulse">
-                              BARU
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-semibold">
+                              Baru
                             </span>
                           )}
                         </div>

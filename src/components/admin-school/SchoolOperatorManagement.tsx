@@ -598,6 +598,9 @@ export const SchoolOperatorManagement: React.FC<Props> = ({
                   <label className="block font-bold text-slate-700 mb-1">Nomor WhatsApp / HP</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
+                    pattern="[0-9]{10,13}"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: formatPhoneOnChange(e.target.value) })}
                     onBlur={() => setFormData({ ...formData, phone: normalizeIndonesianPhone(formData.phone) })}

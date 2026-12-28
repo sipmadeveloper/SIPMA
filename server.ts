@@ -2206,15 +2206,43 @@ app.post('/api/gas/upload-file', async (req: Request, res: Response) => {
 
     if (gasUrl && gasUrl.startsWith('http')) {
       try {
-        const isAccount = req.body.is_account || doc.document_type === 'foto_profil' || doc.document_type === 'avatar' || doc.document_type === 'dokumen_akun';
+        const docTypeLower = String(doc.document_type || '').toLowerCase();
+        const studentDocTypes = new Set([
+          'foto', 'pas_foto', 'kartu_keluarga', 'akta_kelahiran',
+          'ijazah_skl', 'surat_dispensasi', 'kartu_afirmasi',
+          'sertifikat_prestasi', 'surat_mutasi', 'rapor',
+        ]);
+        const matchedApp = doc.registration_number && Array.isArray(serverDb.applications)
+          ? serverDb.applications.find((a: any) => a.registration_number === doc.registration_number)
+          : undefined;
+        const matchedUser = Array.isArray(serverDb.users)
+          ? serverDb.users.find((u: any) =>
+              (doc.registration_number && u.registration_number === doc.registration_number) ||
+              (req.body.account_id && (u.user_id === req.body.account_id || u.email === req.body.account_id))
+            )
+          : undefined;
+        const isStudentRecord = Boolean(
+          req.body.is_student === true ||
+          matchedApp ||
+          matchedUser?.role === 'calon_murid' ||
+          studentDocTypes.has(docTypeLower)
+        );
+        const resolvedSchoolId = req.body.school_id || doc.school_id || matchedApp?.school_id || matchedUser?.school_id || '';
+        const resolvedSchool = resolvedSchoolId && Array.isArray(serverDb.schools)
+          ? serverDb.schools.find((s: any) => s.school_id === resolvedSchoolId)
+          : undefined;
+        const isAccount = !isStudentRecord && Boolean(
+          req.body.is_account || doc.document_type === 'foto_profil' || doc.document_type === 'avatar' || doc.document_type === 'dokumen_akun'
+        );
+        const requestedArchiveMode = req.body.archive_mode || 'student';
         const uploadPayload = {
           action: 'uploadDocument',
           spreadsheet_id: ssId,
           drive_root_folder_id: driveId,
           data: {
             registration_number: doc.registration_number,
-            student_name: student_name || 'Calon Murid',
-            school_name: school_name || 'Madrasah',
+            student_name: student_name || matchedUser?.name || 'Calon Murid',
+            school_name: school_name || resolvedSchool?.school_name || 'Madrasah',
             application_year: req.body.application_year || settings.academic_year_label || settings.application_year || '2026/2027',
             document_type: doc.document_type,
             document_title: doc.document_title,
@@ -2225,11 +2253,12 @@ app.post('/api/gas/upload-file', async (req: Request, res: Response) => {
             base64_data: doc.file_data_base64,
             old_drive_file_id: oldDriveId || prevDoc?.drive_file_id || '',
             is_account: isAccount,
+            is_student: isStudentRecord,
             account_name: req.body.account_name || student_name || 'Pengguna',
             account_id: req.body.account_id || doc.registration_number || '',
-            archive_mode: req.body.archive_mode || 'category',
-            use_category_folder: req.body.use_category_folder !== false,
-            school_id: req.body.school_id || doc.school_id || '',
+            archive_mode: requestedArchiveMode,
+            use_category_folder: req.body.use_category_folder === true && requestedArchiveMode === 'category',
+            school_id: resolvedSchoolId,
           },
         };
 
@@ -2684,8 +2713,10 @@ app.post('/api/archives/auto-archive', async (req: Request, res: Response) => {
             mime_type: doc.mime_type || detectedMime,
             base64_data: base64Data,
             old_drive_file_id: doc.drive_file_id || '',
-            archive_mode: 'category',
-            use_category_folder: true,
+            archive_mode: 'student',
+            use_category_folder: false,
+            is_student: true,
+            is_account: false,
           },
         };
 
@@ -2881,12 +2912,29 @@ app.post('/api/gas/upload-logo', async (req: Request, res: Response) => {
 
     if (gasUrl && gasUrl.startsWith('http')) {
       try {
-        const isAccount = logo_type === 'user';
         const isSchool = logo_type === 'school';
         const isApp = logo_type === 'app';
-        const docType = isSchool ? 'logo_sekolah' : isAccount ? 'foto_profil' : 'logo_aplikasi';
-        const docTitle = isSchool ? `Logo Resmi ${name || 'Madrasah'}` : isAccount ? `Foto Profil ${name || 'Pengguna'}` : 'Logo Aplikasi SIPMA';
-        const regNum = isSchool ? (id || 'SCHOOL') : isAccount ? (id || 'USER') : 'SYSTEM';
+        const matchedUserForLogo = logo_type === 'user' && Array.isArray(serverDb.users)
+          ? serverDb.users.find((u: any) => u.user_id === id || u.email === id || (u.registration_number && u.registration_number === id))
+          : undefined;
+        const isStudentLogo = logo_type === 'user' && Boolean(
+          req.body.is_student === true ||
+          matchedUserForLogo?.role === 'calon_murid' ||
+          (req.body.registration_number && Array.isArray(serverDb.applications) && serverDb.applications.some((a: any) => a.registration_number === req.body.registration_number))
+        );
+        const isAccount = logo_type === 'user' && !isStudentLogo;
+        const studentRegNum = isStudentLogo ? (req.body.registration_number || matchedUserForLogo?.registration_number || '') : '';
+        const studentAppForLogo = studentRegNum && Array.isArray(serverDb.applications)
+          ? serverDb.applications.find((a: any) => a.registration_number === studentRegNum)
+          : undefined;
+        const resolvedStudentSchoolId = isStudentLogo ? (req.body.school_id || studentAppForLogo?.school_id || matchedUserForLogo?.school_id || '') : '';
+        const resolvedStudentSchool = resolvedStudentSchoolId && Array.isArray(serverDb.schools)
+          ? serverDb.schools.find((s: any) => s.school_id === resolvedStudentSchoolId)
+          : undefined;
+
+        const docType = isSchool ? 'logo_sekolah' : isStudentLogo ? 'foto' : isAccount ? 'foto_profil' : 'logo_aplikasi';
+        const docTitle = isSchool ? `Logo Resmi ${name || 'Madrasah'}` : (isAccount || isStudentLogo) ? `Foto Profil ${name || 'Pengguna'}` : 'Logo Aplikasi SIPMA';
+        const regNum = isSchool ? (id || 'SCHOOL') : isStudentLogo ? (studentRegNum || id || 'USER') : isAccount ? (id || 'USER') : 'SYSTEM';
 
         // Detect old Drive File ID for cleanup to prevent accumulating abandoned files
         let oldDriveId = extractDriveFileId(req.body.old_drive_file_id || req.body.old_logo_url);
@@ -2894,9 +2942,8 @@ app.post('/api/gas/upload-logo', async (req: Request, res: Response) => {
           if (isSchool && serverDb.schools) {
             const sch = serverDb.schools.find((s: any) => s.school_id === id);
             if (sch?.logo_url) oldDriveId = extractDriveFileId(sch.logo_url);
-          } else if (isAccount && serverDb.users) {
-            const usr = serverDb.users.find((u: any) => u.user_id === id || u.email === id);
-            if (usr?.photo_url) oldDriveId = extractDriveFileId(usr.photo_url);
+          } else if ((isAccount || isStudentLogo) && matchedUserForLogo?.photo_url) {
+            oldDriveId = extractDriveFileId(matchedUserForLogo.photo_url);
           } else if (isApp && serverDb.settings?.app_logo) {
             oldDriveId = extractDriveFileId(serverDb.settings.app_logo);
           }
@@ -2911,19 +2958,22 @@ app.post('/api/gas/upload-logo', async (req: Request, res: Response) => {
           drive_root_folder_id: driveId,
           data: {
             registration_number: regNum,
-            student_name: name || (isAccount ? 'Pengguna' : isSchool ? name : 'Logo SIPMA'),
-            school_name: isSchool ? (name || 'Madrasah') : 'Branding SIPMA',
-            application_year: settings.academic_year_label || settings.application_year || '2026/2027',
+            student_name: name || (isAccount || isStudentLogo ? 'Pengguna' : isSchool ? name : 'Logo SIPMA'),
+            school_name: isSchool ? (name || 'Madrasah') : isStudentLogo ? (req.body.school_name || resolvedStudentSchool?.school_name || 'Madrasah') : 'Branding SIPMA',
+            application_year: req.body.application_year || settings.academic_year_label || settings.application_year || '2026/2027',
             document_type: docType,
             document_title: docTitle,
             file_name: file_name || safeLogoName,
             base64_data: base64_data,
             old_drive_file_id: oldDriveId || '',
             is_account: isAccount,
+            is_student: isStudentLogo,
+            archive_mode: 'student',
+            use_category_folder: false,
             account_name: name || 'Akun Pengguna',
             account_id: id || '',
             is_school_logo: isSchool,
-            school_id: isSchool ? id : '',
+            school_id: isSchool ? id : resolvedStudentSchoolId,
             is_app_logo: isApp,
           },
         };

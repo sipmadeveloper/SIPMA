@@ -683,7 +683,10 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     Nomor WhatsApp / HP
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
+                    pattern="[0-9]{10,13}"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: formatPhoneOnChange(e.target.value) })}
                     onBlur={() => setFormData({ ...formData, phone: normalizeIndonesianPhone(formData.phone) })}

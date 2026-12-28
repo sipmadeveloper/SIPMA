@@ -20,6 +20,7 @@ interface Props {
   onOpenQRScanner?: () => void;
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
+  shiftForSidebar?: boolean;
   onLogout?: () => void;
   notifications?: NewApplicantItem[];
   unreadNotificationsCount?: number;
@@ -36,6 +37,7 @@ export const Navbar: React.FC<Props> = ({
   onOpenQRScanner,
   onToggleSidebar,
   isSidebarOpen,
+  shiftForSidebar = false,
   onLogout,
   notifications = [],
   unreadNotificationsCount = 0,
@@ -70,26 +72,27 @@ export const Navbar: React.FC<Props> = ({
       : 'Calon Murid';
 
   return (
-    <header className="bg-white/98 backdrop-blur-xs border-b border-slate-200 fixed top-0 inset-x-0 z-30 w-full shadow-xs">
-      <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
+    <header
+      className={`bg-white border-b border-slate-200 fixed top-0 right-0 z-30 transition-[left] duration-200 ease-out ${
+        shiftForSidebar ? 'left-0 lg:left-[272px]' : 'left-0'
+      }`}
+    >
+      <div className="h-[3px] bg-[#053b2e]" />
       <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left Side: Sidebar Toggle & Brand Identity */}
+        {/* Left: Navigation Toggle & Brand */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 overflow-hidden">
           {currentUser ? (
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-              {onToggleSidebar && (
+              {onToggleSidebar && !isSidebarOpen && (
                 <button
                   type="button"
                   onClick={onToggleSidebar}
-                  className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl transition-all border cursor-pointer shrink-0 active:scale-95 ${
-                    isSidebarOpen
-                      ? 'bg-emerald-800 text-amber-200 border-emerald-900 ring-2 ring-amber-400/25 shadow-xs'
-                      : 'bg-emerald-50/60 hover:bg-emerald-100/70 text-emerald-900 border-emerald-200/80 hover:border-emerald-300'
-                  }`}
-                  title={isSidebarOpen ? 'Tutup Menu Navigasi' : 'Buka Menu Navigasi'}
-                  aria-label={isSidebarOpen ? 'Tutup Menu Navigasi' : 'Buka Menu Navigasi'}
+                  className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+                  title="Buka Menu Navigasi"
+                  aria-label="Buka Menu Navigasi"
+                  aria-expanded={false}
                 >
-                  <Menu className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                  <Menu className="w-[18px] h-[18px]" />
                 </button>
               )}
 
@@ -102,21 +105,21 @@ export const Navbar: React.FC<Props> = ({
                   <img
                     src={normalizeImageUrl(appLogo)}
                     alt={appName}
-                    className="w-8 h-8 object-contain rounded-xl border border-emerald-200/90 ring-1 ring-amber-400/25 bg-white p-0.5 shrink-0"
+                    className="w-8 h-8 object-contain rounded shrink-0 bg-white"
                     referrerPolicy="no-referrer"
                     onError={(e) => handleImageError(e)}
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-700 text-amber-300 ring-1 ring-amber-400/40 flex items-center justify-center font-bold text-sm shrink-0">
+                  <div className="w-8 h-8 rounded bg-[#053b2e] text-white flex items-center justify-center font-display font-bold text-sm shrink-0">
                     {appName.charAt(0) || 'S'}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-sm text-slate-900 leading-tight truncate group-hover:text-emerald-800 transition-colors">
+                  <div className="font-display font-semibold text-[13.5px] sm:text-sm text-slate-900 leading-tight truncate group-hover:text-[#053b2e] transition-colors">
                     {appTagline}
                   </div>
-                  <div className="hidden sm:block text-[11px] font-semibold text-emerald-800 truncate">
-                    {appName} · {roleLabel}
+                  <div className="hidden sm:block text-[11.5px] text-slate-500 truncate">
+                    {appName} &middot; {roleLabel}
                   </div>
                 </div>
               </button>
@@ -131,20 +134,20 @@ export const Navbar: React.FC<Props> = ({
                 <img
                   src={normalizeImageUrl(appLogo)}
                   alt={appName}
-                  className="w-9 h-9 object-contain rounded-xl border border-emerald-200/90 ring-1 ring-amber-400/25 bg-white p-0.5 shrink-0"
+                  className="w-8 h-8 object-contain rounded shrink-0 bg-white"
                   referrerPolicy="no-referrer"
                   onError={(e) => handleImageError(e)}
                 />
               ) : (
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-700 text-amber-300 ring-1 ring-amber-400/40 flex items-center justify-center font-bold text-base shrink-0">
+                <div className="w-8 h-8 rounded bg-[#053b2e] text-white flex items-center justify-center font-display font-bold text-sm shrink-0">
                   {appName.charAt(0) || 'S'}
                 </div>
               )}
               <div className="min-w-0">
-                <div className="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 leading-none group-hover:text-emerald-800 transition-colors truncate max-w-[160px] sm:max-w-none">
+                <div className="font-display font-semibold text-sm text-slate-900 leading-tight group-hover:text-[#053b2e] transition-colors truncate max-w-[160px] sm:max-w-none">
                   {appName}
                 </div>
-                <div className="text-[11px] font-semibold text-emerald-800 truncate max-w-[160px] sm:max-w-none mt-0.5">
+                <div className="text-[11.5px] text-slate-500 truncate max-w-[160px] sm:max-w-none">
                   {appTagline}
                 </div>
               </div>
@@ -152,7 +155,7 @@ export const Navbar: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Right Side Controls */}
+        {/* Right: Actions & Account */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {currentUser ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
@@ -160,10 +163,10 @@ export const Navbar: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={onOpenQRScanner}
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/90 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 shadow-2xs"
-                  title="Pindai QR Bukti Pendaftaran untuk verifikasi berkas otomatis"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  title="Pindai QR Bukti Pendaftaran"
                 >
-                  <QrCode className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <QrCode className="w-4 h-4 text-[#053b2e] shrink-0" />
                   <span className="hidden md:inline">Pindai QR</span>
                 </button>
               )}
@@ -177,71 +180,72 @@ export const Navbar: React.FC<Props> = ({
                 />
               )}
 
-              {/* User Account Dropdown Trigger */}
               <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className={`flex items-center gap-2 rounded-xl transition-all cursor-pointer active:scale-95 px-2 sm:px-2.5 py-1.5 border ${
+                  className={`min-h-[36px] flex items-center gap-2 rounded-md transition-colors cursor-pointer px-2 sm:px-2.5 py-1.5 border ${
                     isUserMenuOpen
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                      : 'bg-white hover:bg-emerald-50/60 border-emerald-200/70 text-slate-700 hover:text-emerald-950'
+                      ? 'bg-slate-100 border-slate-300 text-slate-950'
+                      : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-950'
                   }`}
-                  title="Klik untuk membuka pilihan profil akun & keluar"
+                  title="Menu Akun"
                   aria-label="Menu Akun"
                   aria-expanded={isUserMenuOpen}
                 >
-                  <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-800 to-emerald-700 text-amber-200 ring-1 ring-amber-400/35 text-[11px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded bg-[#053b2e] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
                     {userInitial}
                   </span>
-                  <span className="hidden md:block text-xs font-semibold text-slate-800 max-w-[140px] truncate">
+                  <span className="hidden md:block text-xs font-medium text-slate-800 max-w-[140px] truncate whitespace-nowrap">
                     {currentUser.name}
                   </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 text-slate-500 ${
-                      isUserMenuOpen ? 'rotate-180 text-emerald-700' : ''
+                    className={`w-3.5 h-3.5 transition-transform duration-150 text-slate-400 ${
+                      isUserMenuOpen ? 'rotate-180 text-slate-700' : ''
                     }`}
                   />
                 </button>
 
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-lg p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-3 py-2.5 border-b border-emerald-900/10 mb-1">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                  <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg border border-slate-200 shadow-lg py-1 z-50">
+                    <div className="px-3.5 py-2.5 border-b border-slate-100">
+                      <div className="text-[13px] font-semibold text-slate-900 truncate">
                         {currentUser.name}
                       </div>
-                      <div className="text-[11px] font-medium text-slate-600 truncate mt-0.5">
+                      <div className="text-[11.5px] text-slate-500 truncate mt-0.5 tabular-nums">
                         {currentUser.email || currentUser.phone || currentUser.registration_number || '-'}
                       </div>
                     </div>
 
-                    {onOpenProfile && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          onOpenProfile();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-emerald-900 hover:bg-emerald-50 transition-all cursor-pointer text-left"
-                      >
-                        <User className="w-4 h-4 text-emerald-700 shrink-0" />
-                        <span>Profil Akun</span>
-                      </button>
-                    )}
+                    <div className="p-1 space-y-0.5">
+                      {onOpenProfile && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            onOpenProfile();
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer text-left"
+                        >
+                          <User className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span>Profil Akun</span>
+                        </button>
+                      )}
 
-                    {onLogout && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          onLogout();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer text-left border-t border-slate-100 mt-1"
-                      >
-                        <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span>Keluar</span>
-                      </button>
-                    )}
+                      {onLogout && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            onLogout();
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer text-left"
+                        >
+                          <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span>Keluar</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -250,7 +254,7 @@ export const Navbar: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer whitespace-nowrap"
             >
               Beranda
             </button>

@@ -8,7 +8,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Building2,
-  Sparkles,
+  Info,
   Lock,
 } from 'lucide-react';
 import { Application, School } from '../../types/sipma';
@@ -281,7 +281,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
 
       {/* Mandatory Manual Selection Notice */}
       <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start gap-3 text-xs text-emerald-950">
-        <Sparkles className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-bold text-emerald-900 text-xs sm:text-sm">
             Pemberitahuan Hak Memilih Madrasah Alternatif

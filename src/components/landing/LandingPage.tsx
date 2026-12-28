@@ -13,6 +13,10 @@ import { School, Announcement, SystemSettings, Application } from '../../types/s
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
 import { isLandingSectionPath } from '../../utils/router';
+import {
+  MadrasahGeometricOrnament,
+  MadrasahRuleDivider,
+} from '../common/MadrasahAccent';
 
 const HERO_STUDENTS_IMAGE = '/assets/aistudio/file_0000000020ac8211a2bf5d294fa0f646_5be5acc6.png';
 
@@ -307,31 +311,27 @@ export const LandingPage: React.FC<Props> = ({
           aria-hidden="true"
         />
 
-        {/* Centered Hero Content with Bounded (Non-Full-Width) Dark Green & Yellow Accents */}
+        {/* Centered Hero Content with Bounded Geometric Emerald & Gold Madrasah Accents */}
         <div className="relative z-10 w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex flex-col items-center justify-center text-center pt-16 sm:pt-20 md:py-14 lg:py-16 pb-10 sm:pb-12">
-          <div className="relative w-full max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6">
-            {/* Non-Full-Width Dark Emerald & Gold Corner Accent Brackets */}
-            <span className="pointer-events-none absolute top-0 left-0 w-9 h-9 border-t-2 border-l-2 border-amber-400/85 rounded-tl-xl" aria-hidden="true" />
-            <span className="pointer-events-none absolute top-0 right-0 w-9 h-9 border-t-2 border-r-2 border-amber-400/85 rounded-tr-xl" aria-hidden="true" />
-            <span className="pointer-events-none absolute bottom-0 left-0 w-9 h-9 border-b-2 border-l-2 border-amber-400/85 rounded-bl-xl" aria-hidden="true" />
-            <span className="pointer-events-none absolute bottom-0 right-0 w-9 h-9 border-b-2 border-r-2 border-amber-400/85 rounded-br-xl" aria-hidden="true" />
+          <div className="relative w-full max-w-3xl mx-auto px-4 sm:px-10 py-6 sm:py-8 space-y-5 sm:space-y-6">
+            {/* Subtle side-framed Khatam geometric medallions (non-full-width, emerald & warm gold) */}
+            <MadrasahGeometricOrnament
+              className="hidden sm:block absolute -left-10 -bottom-10 w-44 h-44 opacity-50"
+              position="left"
+            />
+            <MadrasahGeometricOrnament
+              className="hidden sm:block absolute -right-10 -top-8 w-44 h-44 opacity-50"
+              position="right"
+            />
 
-            {/* Bounded Dark-Green & Yellow Top Accent Bar */}
-            <div className="flex items-center justify-center" aria-hidden="true">
-              <div className="inline-flex items-center gap-1.5">
-                <span className="w-10 h-1 rounded-full bg-[#065f46]" />
-                <span className="w-3 h-1 rounded-full bg-amber-400" />
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-                <span className="w-3 h-1 rounded-full bg-amber-400" />
-                <span className="w-10 h-1 rounded-full bg-[#065f46]" />
-              </div>
+            {/* Symmetrical Emerald & Gold Top Rule with 8-Point Star */}
+            <div className="relative flex items-center justify-center">
+              <MadrasahRuleDivider variant="hero" />
             </div>
 
-            <div className="space-y-2.5 sm:space-y-3">
-              <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-300 tracking-wide tabular-nums [text-shadow:0_1px_6px_rgba(0,0,0,0.65)]">
-                <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
+            <div className="relative space-y-2.5 sm:space-y-3">
+              <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-[#f3cd6a] tracking-wide tabular-nums [text-shadow:0_1px_6px_rgba(0,0,0,0.65)]">
                 <span>Tahun Ajaran {academicYearText}</span>
-                <span className="w-5 h-0.5 bg-amber-400 rounded-full shrink-0" aria-hidden="true" />
               </div>
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-bold tracking-tight leading-[1.14] text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)]">
@@ -402,9 +402,9 @@ export const LandingPage: React.FC<Props> = ({
               <span>Gratis Tanpa Biaya Pendaftaran</span>
             </div>
 
-            {/* Bounded (Non-Full-Width) Dark Green & Yellow Bottom Accent Strip */}
-            <div className="pt-1 flex justify-center" aria-hidden="true">
-              <div className="w-44 sm:w-64 h-1 rounded-full bg-gradient-to-r from-[#065f46] via-amber-400 to-[#065f46]" />
+            {/* Bounded Symmetrical Bottom Accent Divider */}
+            <div className="relative pt-1 flex justify-center">
+              <MadrasahRuleDivider variant="compact" />
             </div>
           </div>
         </div>

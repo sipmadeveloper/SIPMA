@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { User, Mail, Phone, Lock, CreditCard, ArrowRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { storageService } from '../../services/storageService';
-import { normalizeIndonesianPhone, formatPhoneOnChange } from '../../utils/phone';
+import {
+  normalizeIndonesianPhone,
+  formatPhoneOnChange,
+  isValidIndonesianPhone,
+  PHONE_MIN_DIGITS,
+  PHONE_MAX_DIGITS,
+} from '../../utils/phone';
 import { SystemSettings } from '../../types/sipma';
 import { normalizeImageUrl } from '../../utils/imageUrl';
 import { useFeedback } from '../../context/FeedbackContext';
@@ -47,8 +53,17 @@ export const RegisterPage: React.FC<Props> = ({
       return;
     }
 
+    const normalizedPhone = normalizeIndonesianPhone(phone);
+    if (normalizedPhone && !isValidIndonesianPhone(normalizedPhone)) {
+      showAlert(
+        'Nomor Telepon Tidak Valid',
+        `Nomor WhatsApp / HP harus berupa ${PHONE_MIN_DIGITS}–${PHONE_MAX_DIGITS} digit angka yang valid (contoh: 081234567890).`,
+        'warning'
+      );
+      return;
+    }
+
     try {
-      const normalizedPhone = normalizeIndonesianPhone(phone);
       const { registration_number } = storageService.registerStudentUser({
         name,
         nik,
@@ -174,6 +189,9 @@ export const RegisterPage: React.FC<Props> = ({
                 <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={PHONE_MAX_DIGITS}
+                  pattern={`[0-9]{${PHONE_MIN_DIGITS},${PHONE_MAX_DIGITS}}`}
                   value={phone}
                   onChange={(e) => setPhone(formatPhoneOnChange(e.target.value))}
                   onBlur={() => setPhone(normalizeIndonesianPhone(phone))}
@@ -181,6 +199,7 @@ export const RegisterPage: React.FC<Props> = ({
                   className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-xl tabular-nums text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 outline-none transition-all"
                 />
               </div>
+              <p className="text-[11px] text-slate-500 mt-1">Hanya angka, {PHONE_MIN_DIGITS}–{PHONE_MAX_DIGITS} digit (contoh: 081234567890).</p>
             </div>
 
             <div>

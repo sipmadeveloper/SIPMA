@@ -493,6 +493,9 @@ export const StudentProfileView: React.FC<Props> = ({
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={13}
+                  pattern="[0-9]{10,13}"
                   value={student.phone || ''}
                   onChange={(e) => setStudent({ ...student, phone: formatPhoneOnChange(e.target.value) })}
                   onBlur={() => setStudent({ ...student, phone: normalizeIndonesianPhone(student.phone) })}
