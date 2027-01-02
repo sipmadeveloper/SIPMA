@@ -148,10 +148,10 @@ export const SchoolMiniLocationMap: React.FC<Props> = ({ school, heightClass = '
 
   if (!hasValidCoords) {
     return (
-      <div className="h-40 w-full rounded-lg bg-[#FAFBF9] border border-slate-200 flex flex-col items-center justify-center p-4 text-center gap-1.5">
-        <MapPin className="w-5 h-5 text-emerald-800" />
-        <div className="text-xs font-semibold text-slate-900">Peta Lokasi Belum Diatur</div>
-        <div className="text-[11px] text-slate-600">
+      <div className="h-40 w-full rounded-lg bg-[#FAFBF9] border border-slate-200 dark:border-slate-800/80 flex flex-col items-center justify-center p-4 text-center gap-1.5">
+        <MapPin className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />
+        <div className="text-xs font-semibold text-slate-900 dark:text-white">Peta Lokasi Belum Diatur</div>
+        <div className="text-[11px] text-slate-600 dark:text-white">
           Koordinat akan tampil otomatis setelah diatur oleh Admin Madrasah/Pusat.
         </div>
       </div>
@@ -166,9 +166,9 @@ export const SchoolMiniLocationMap: React.FC<Props> = ({ school, heightClass = '
 
       {tileError && (
         <div className="absolute inset-0 bg-[#FAFBF9]/95 flex flex-col items-center justify-center p-3 text-center gap-1 pointer-events-none z-10">
-          <Compass className="w-5 h-5 text-emerald-800" />
-          <span className="text-[11px] font-semibold text-slate-900">{school.school_name}</span>
-          <span className="text-[10px] font-mono text-slate-700 tabular-nums">
+          <Compass className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />
+          <span className="text-[11px] font-semibold text-slate-900 dark:text-white">{school.school_name}</span>
+          <span className="text-[10px] font-mono text-slate-700 dark:text-white tabular-nums">
             {lat.toFixed(5)}, {lng.toFixed(5)}
           </span>
         </div>
@@ -183,11 +183,11 @@ export const SchoolMiniLocationMap: React.FC<Props> = ({ school, heightClass = '
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 text-[10px] font-semibold shadow-xs transition-colors shrink-0 pointer-events-auto"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800/80 text-[10px] font-semibold shadow-xs transition-colors shrink-0 pointer-events-auto"
           title="Lihat lokasi madrasah di Google Maps"
         >
           <span>Buka Peta</span>
-          <ExternalLink className="w-3 h-3 text-emerald-800" />
+          <ExternalLink className="w-3 h-3 text-emerald-800 dark:text-emerald-300" />
         </a>
       </div>
     </div>

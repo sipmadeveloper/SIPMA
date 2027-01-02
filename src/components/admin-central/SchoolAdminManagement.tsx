@@ -317,26 +317,26 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* Quick Stats Grid: Kotak Kecil Rapi Responsif Menyesuaikan Layar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 w-full">
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-0">
-          <div className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider truncate">Total Akun</div>
-          <div className="text-base sm:text-xl font-black text-slate-900 leading-tight my-0.5 truncate">{totalAdmins}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">{schools.length} Madrasah</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
+          <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-white font-bold uppercase tracking-wider truncate">Total Akun</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-tight my-0.5 truncate">{totalAdmins}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">{schools.length} Madrasah</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-0">
-          <div className="text-[9px] sm:text-[10px] text-emerald-700 font-bold uppercase tracking-wider truncate">Akun Aktif</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
+          <div className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider truncate">Akun Aktif</div>
           <div className="text-base sm:text-xl font-black text-emerald-600 leading-tight my-0.5 truncate">{activeAdmins}</div>
           <div className="text-[8px] sm:text-[9px] text-teal-600/80 font-medium truncate">Akses Aktif</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-0">
-          <div className="text-[9px] sm:text-[10px] text-rose-700 font-bold uppercase tracking-wider truncate">Terkunci</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
+          <div className="text-[9px] sm:text-[10px] text-rose-700 dark:text-rose-400 font-bold uppercase tracking-wider truncate">Terkunci</div>
           <div className="text-base sm:text-xl font-black text-rose-600 leading-tight my-0.5 truncate">{inactiveAdmins}</div>
           <div className="text-[8px] sm:text-[9px] text-rose-500 font-medium truncate">Nonaktif</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-0">
-          <div className="text-[9px] sm:text-[10px] text-amber-700 font-bold uppercase tracking-wider truncate">Tanpa Admin</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-0">
+          <div className="text-[9px] sm:text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-wider truncate">Tanpa Admin</div>
           <div className="text-base sm:text-xl font-black text-amber-600 leading-tight my-0.5 truncate">{schoolsWithoutAdmin.length}</div>
           <div className="text-[8px] sm:text-[9px] text-amber-600/80 font-medium truncate">Perlu Akun</div>
         </div>
@@ -344,16 +344,16 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
 
       {/* Notice for schools without admin */}
       {schoolsWithoutAdmin.length > 0 && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className="p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <div className="text-xs font-bold text-amber-900">
+              <div className="text-xs font-bold text-amber-900 dark:text-amber-200">
                 Ada {schoolsWithoutAdmin.length} madrasah yang belum memiliki akun admin login:
               </div>
-              <div className="text-xs text-amber-800 mt-0.5 flex flex-wrap gap-1.5">
+              <div className="text-xs text-amber-800 dark:text-amber-300 mt-0.5 flex flex-wrap gap-1.5">
                 {schoolsWithoutAdmin.map((s) => (
-                  <span key={s.school_id} className="bg-amber-100/80 px-2 py-0.5 rounded-md font-semibold text-amber-900">
+                  <span key={s.school_id} className="bg-amber-100/80 dark:bg-amber-500/15 px-2 py-0.5 rounded-md font-semibold text-amber-900 dark:text-amber-200">
                     {s.school_name}
                   </span>
                 ))}
@@ -372,16 +372,16 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       )}
 
       {/* Filter and Search Bar (Compact & Practical) */}
-      <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs max-w-full overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-2xs max-w-full overflow-hidden">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full min-w-0">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-white absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama admin, email, NIP, HP, madrasah..."
-              className="w-full pl-8 pr-3 h-8.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+              className="w-full pl-8 pr-3 h-8.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/70 focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
             />
           </div>
 
@@ -390,7 +390,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
               value={schoolFilter}
               onChange={(e) => setSchoolFilter(e.target.value)}
               aria-label="Filter Berdasarkan Madrasah"
-              className="h-8.5 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-8.5 px-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-lg text-xs text-slate-700 dark:text-white font-medium focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <option value="all">Semua Madrasah ({schools.length})</option>
               {schools.map((s) => (
@@ -404,7 +404,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
               aria-label="Filter Berdasarkan Status Akses"
-              className="h-8.5 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-8.5 px-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-lg text-xs text-slate-700 dark:text-white font-medium focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <option value="all">Semua Status</option>
               <option value="active">Aktif Saja</option>
@@ -419,7 +419,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   setSchoolFilter('all');
                   setStatusFilter('all');
                 }}
-                className="h-8.5 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="h-8.5 px-2.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Reset
               </button>
@@ -439,11 +439,11 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       </div>
 
       {/* Admin Accounts Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              <tr className="bg-slate-50 dark:bg-[#0e1726] border-b border-slate-200 dark:border-slate-800/80 text-[11px] font-bold text-slate-600 dark:text-white uppercase tracking-wider">
                 <th className="py-3 px-4">Admin Madrasah</th>
                 <th className="py-3 px-4">Madrasah Naungan</th>
                 <th className="py-3 px-4">Kredensial & Kontak</th>
@@ -451,13 +451,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                 <th className="py-3 px-4 text-right whitespace-nowrap min-w-[210px]">Aksi & Kontrol</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
               {filteredAdmins.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-500">
+                  <td colSpan={5} className="py-12 text-center text-slate-500 dark:text-white">
                     <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                    <p className="font-bold text-slate-700">Tidak ada akun admin madrasah ditemukan</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="font-bold text-slate-700 dark:text-white">Tidak ada akun admin madrasah ditemukan</p>
+                    <p className="text-xs text-slate-400 dark:text-white mt-0.5">
                       {searchQuery || schoolFilter !== 'all' || statusFilter !== 'all'
                         ? 'Coba sesuaikan kata kunci pencarian atau filter Anda.'
                         : 'Klik tombol "Tambah Akun Admin Madrasah" untuk mendaftarkan panitia.'}
@@ -470,15 +470,15 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   const isActive = admin.status === 'active';
 
                   return (
-                    <tr key={admin.user_id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={admin.user_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center border border-emerald-200 shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-black text-xs flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30 shrink-0">
                             {admin.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 leading-snug">{admin.name}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="font-bold text-slate-900 dark:text-white leading-snug">{admin.name}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-white">
                               {admin.position || 'Panitia PPDB'}
                               {admin.nip ? ` • NIP: ${admin.nip}` : ''}
                             </div>
@@ -488,12 +488,12 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+                          <Building2 className="w-4 h-4 text-slate-400 dark:text-white shrink-0" />
                           <div>
-                            <div className="font-bold text-slate-800">
+                            <div className="font-bold text-slate-800 dark:text-white">
                               {school?.school_name || admin.school_id || 'Belum Terhubung'}
                             </div>
-                            <div className="text-[10px] text-slate-400 font-mono">
+                            <div className="text-[10px] text-slate-400 dark:text-white font-mono">
                               Kode: {school?.school_code || '-'} • NPSN: {school?.npsn || '-'}
                             </div>
                           </div>
@@ -502,13 +502,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
 
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 text-slate-700 font-mono text-[11px]">
-                            <Mail className="w-3.5 h-3.5 text-slate-400" />
+                          <div className="flex items-center gap-1.5 text-slate-700 dark:text-white font-mono text-[11px]">
+                            <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-white" />
                             <span>{admin.email}</span>
                           </div>
                           {admin.phone && (
-                            <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
-                              <Phone className="w-3.5 h-3.5 text-slate-400" />
+                            <div className="flex items-center gap-1.5 text-slate-500 dark:text-white text-[11px]">
+                              <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-white" />
                               <span>{admin.phone}</span>
                             </div>
                           )}
@@ -522,8 +522,8 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                             onClick={() => handleToggleStatus(admin)}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
                               isActive
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                                : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/25'
                             }`}
                             title={isActive ? 'Klik untuk memblokir/menonaktifkan akses' : 'Klik untuk mengaktifkan kembali akses'}
                           >
@@ -551,10 +551,10 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                               setResetModalAdmin(admin);
                               setCustomNewPass('');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
                             title="Reset Kata Sandi Akun Admin Ini"
                           >
-                            <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                            <KeyRound className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                             <span>Reset Sandi</span>
                           </button>
 
@@ -562,7 +562,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(admin)}
-                            className="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+                            className="w-8 h-8 inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
                             title="Edit Data Admin"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -572,7 +572,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                           <button
                             type="button"
                             onClick={() => setAdminToDelete(admin)}
-                            className="w-8 h-8 inline-flex items-center justify-center bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-300 rounded-lg transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+                            className="w-8 h-8 inline-flex items-center justify-center bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-600 border border-rose-300 dark:border-rose-500/40 rounded-lg transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
                             title="Hapus Akun Admin Ini"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -599,17 +599,17 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       {/* MODAL: Tambah / Edit Akun Admin */}
       {isAddEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 sm:px-6 py-4 bg-white shrink-0">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 sm:px-6 py-4 bg-white dark:bg-[#111c2d] shrink-0">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
+                <div className="p-2 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 rounded-xl">
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {editingAdmin ? 'Edit Akun Admin Madrasah' : 'Tambah Akun Admin Madrasah'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-white">
                     {editingAdmin
                       ? 'Perbarui hak akses dan data kontak admin madrasah.'
                       : 'Buat akun login baru untuk panitia/operator madrasah.'}
@@ -619,7 +619,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
               <button
                 type="button"
                 onClick={() => setIsAddEditModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -628,13 +628,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
             <form onSubmit={handleSaveAdmin} className="flex-1 flex flex-col min-h-0 overflow-hidden">
               <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Madrasah Naungan <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={formData.school_id}
                   onChange={(e) => setFormData({ ...formData, school_id: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   required
                 >
                   <option value="" disabled>-- Pilih Madrasah --</option>
@@ -644,13 +644,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-white mt-1">
                   Pilih madrasah yang dinaungi admin ini. Jika madrasah baru belum terdaftar, tambahkan terlebih dahulu melalui <strong>Tab 'Madrasah' &gt; Tambah Madrasah Baru</strong>.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Nama Lengkap Admin / Operator <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -658,14 +658,14 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Contoh: Drs. H. Ahmad Dahlan / Panitia PPDB MAN 1"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                     Email (Username Login) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -673,13 +673,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="admin@man1jakarta.sch.id"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                     Nomor WhatsApp / HP
                   </label>
                   <input
@@ -691,14 +691,14 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     onChange={(e) => setFormData({ ...formData, phone: formatPhoneOnChange(e.target.value) })}
                     onBlur={() => setFormData({ ...formData, phone: normalizeIndonesianPhone(formData.phone) })}
                     placeholder="081234567890"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                     Jabatan / Posisi
                   </label>
                   <input
@@ -706,12 +706,12 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     placeholder="Ketua Panitia PPDB / Operator"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                     NIP / NIK (Opsional)
                   </label>
                   <input
@@ -719,13 +719,13 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                     value={formData.nip}
                     onChange={(e) => setFormData({ ...formData, nip: e.target.value })}
                     placeholder="198001012005011001"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   {editingAdmin ? 'Ganti Password (Kosongkan jika tidak diubah)' : 'Kata Sandi Awal'}
                 </label>
                 <input
@@ -733,18 +733,18 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   placeholder={editingAdmin ? 'Masukkan kata sandi baru...' : 'Otomatis di-generate jika dikosongkan'}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Status Akses Akun
                 </label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-bold"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-bold"
                 >
                   <option value="active">Aktif (Dapat Login)</option>
                   <option value="inactive">Non-Aktif / Terkunci (Diblokir)</option>
@@ -752,11 +752,11 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
               </div>
             </div>
 
-              <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 shrink-0 rounded-b-2xl">
+              <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 bg-slate-50 dark:bg-[#0e1726] border-t border-slate-100 dark:border-slate-800 shrink-0 rounded-b-2xl">
                 <button
                   type="button"
                   onClick={() => setIsAddEditModalOpen(false)}
-                  className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-white dark:bg-[#111c2d] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800/80 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -775,20 +775,20 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       {/* MODAL: Form Reset Kata Sandi */}
       {resetModalAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <KeyRound className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Reset Kata Sandi Admin</h3>
-                <p className="text-xs text-slate-500">{resetModalAdmin.name} ({resetModalAdmin.email})</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Reset Kata Sandi Admin</h3>
+                <p className="text-xs text-slate-500 dark:text-white">{resetModalAdmin.name} ({resetModalAdmin.email})</p>
               </div>
             </div>
 
             <form onSubmit={handlePerformReset} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Kata Sandi Baru (Opsional)
                 </label>
                 <input
@@ -796,9 +796,9 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   value={customNewPass}
                   onChange={(e) => setCustomNewPass(e.target.value)}
                   placeholder="Kosongkan untuk kata sandi acak otomatis..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 font-mono"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-white focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 font-mono"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 dark:text-white mt-1">
                   Jika dikosongkan, sistem akan membuatkan kata sandi acak yang aman (misal: adm829104).
                 </p>
                   <button
@@ -828,11 +828,11 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
                   </button>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setResetModalAdmin(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -852,26 +852,26 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       {/* MODAL: Hasil Reset & Bagikan Kredensial */}
       {resetResult && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4 text-center">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-6 h-6" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900">Kata Sandi Berhasil Disetel!</h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Kata Sandi Berhasil Disetel!</h3>
+              <p className="text-xs text-slate-500 dark:text-white mt-1">
                 Kredensial login untuk <strong>{resetResult.admin.name}</strong> siap digunakan.
               </p>
             </div>
 
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-left font-mono text-xs space-y-1.5">
+            <div className="p-3.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-left font-mono text-xs space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-slate-400">Email/Username:</span>
-                <span className="font-bold text-slate-800">{resetResult.admin.email}</span>
+                <span className="text-slate-400 dark:text-white">Email/Username:</span>
+                <span className="font-bold text-slate-800 dark:text-white">{resetResult.admin.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Kata Sandi Baru:</span>
-                <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-slate-400 dark:text-white">Kata Sandi Baru:</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
                   {resetResult.password}
                 </span>
               </div>
@@ -881,7 +881,7 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
               <button
                 type="button"
                 onClick={() => handleCopyCredentials(resetResult.admin, resetResult.password)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedKey ? 'Disalin!' : 'Salin Kredensial'}</span>
@@ -911,24 +911,24 @@ export const SchoolAdminManagement: React.FC<Props> = ({ schools, onRefreshData 
       {/* MODAL: Konfirmasi Hapus Admin */}
       {adminToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900">Hapus Akun Admin Madrasah?</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Hapus Akun Admin Madrasah?</h3>
+              <p className="text-xs text-slate-600 dark:text-white mt-1 leading-relaxed">
                 Anda akan menghapus akun <strong>{adminToDelete.name}</strong> ({adminToDelete.email}).
                 Pengguna ini tidak akan dapat login lagi ke sistem PPDB madrasah.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setAdminToDelete(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Batal
               </button>

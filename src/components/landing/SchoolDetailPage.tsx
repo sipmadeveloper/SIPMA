@@ -21,6 +21,7 @@ import { School, Announcement, SystemSettings, Application } from '../../types/s
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
 import { normalizeIndonesianPhone } from '../../utils/phone';
 import { SchoolMiniLocationMap } from '../map/SchoolMiniLocationMap';
+import { MadrasahGeometricOrnament } from '../common/MadrasahAccent';
 
 interface Props {
   school: School;
@@ -146,18 +147,18 @@ export const SchoolDetailPage: React.FC<Props> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col w-full overflow-x-clip pt-[69px]">
+    <div className="min-h-screen bg-white dark:bg-[#0b1220] text-slate-900 dark:text-white flex flex-col w-full overflow-x-clip pt-[69px]">
       {/* Top Bar with Bounded Emerald-Gold Institutional Accent (Fixed while scrolling) */}
-      <header className="fixed top-0 inset-x-0 z-40 bg-white/98 backdrop-blur-xs border-b border-slate-200 shadow-xs">
+      <header className="fixed top-0 inset-x-0 z-40 bg-white/98 dark:bg-[#0e1726]/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-50 dark:bg-[#162338] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#065f46]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#065f46] dark:text-emerald-400" />
               <span>Kembali</span>
             </button>
 
@@ -175,7 +176,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
                   {appName.charAt(0) || 'S'}
                 </div>
               )}
-              <span className="font-display font-bold text-sm text-slate-900 truncate">
+              <span className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
                 {appName} · Profil Madrasah
               </span>
             </div>
@@ -185,7 +186,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToLogin}
-              className="px-3.5 py-2 text-slate-800 hover:text-[#053b2e] font-semibold text-xs rounded-lg hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3.5 py-2 text-slate-800 dark:text-white hover:text-[#053b2e] dark:hover:text-white font-semibold text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Masuk
             </button>
@@ -202,9 +203,9 @@ export const SchoolDetailPage: React.FC<Props> = ({
 
       {/* Institutional School Banner Header (Bounded Accent Surface) */}
       <section className="relative bg-[#053b2e] text-white border-b border-emerald-950 overflow-hidden">
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full opacity-25 blur-3xl bg-amber-400"
-          aria-hidden="true"
+        <MadrasahGeometricOrnament
+          className="hidden sm:block absolute -right-12 -top-10 w-72 h-72 opacity-50"
+          position="right"
         />
         <div className="relative w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-10 sm:py-12">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -289,107 +290,107 @@ export const SchoolDetailPage: React.FC<Props> = ({
         <div className="h-1 bg-gradient-to-r from-amber-400/90 via-emerald-500/60 to-transparent" />
       </section>
 
-      {/* Main Content Body (Clean White Background) */}
-      <main className="flex-1 bg-white py-10 sm:py-12">
+      {/* Main Content Body (Clean White / Deep Navy Background) */}
+      <main className="flex-1 bg-white dark:bg-[#0b1220] py-10 sm:py-12">
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Columns: Official Identity, Quotas, Re-registration Schedule, Announcements */}
           <div className="lg:col-span-7 space-y-8">
             {/* 1. Identitas Satuan Pendidikan */}
-            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2d] overflow-hidden">
               <div className="h-1 bg-gradient-to-r from-[#065f46] to-amber-500" />
               <div className="p-6 space-y-5">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-6 h-0.5 rounded-full bg-[#065f46]" />
+                      <span className="w-6 h-0.5 rounded-full bg-[#065f46] dark:bg-emerald-500" />
                       <span className="w-2 h-0.5 rounded-full bg-amber-500" />
                     </div>
-                    <h2 className="font-display text-lg font-bold text-slate-950">
+                    <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                       Identitas Lengkap Madrasah
                     </h2>
                   </div>
-                  <span className="text-xs font-semibold text-[#065f46]">
+                  <span className="text-xs font-semibold text-[#065f46] dark:text-emerald-400">
                     {school.status === 'active' ? 'Aktif Menyelenggarakan PPDB' : 'Nonaktif'}
                   </span>
                 </div>
 
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-xs sm:text-sm">
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">Nama Satuan Pendidikan</dt>
-                    <dd className="font-semibold text-slate-950 mt-0.5">{school.school_name}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">Nama Satuan Pendidikan</dt>
+                    <dd className="font-semibold text-slate-950 dark:text-white mt-0.5">{school.school_name}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">Jenjang Pendidikan</dt>
-                    <dd className="font-semibold text-slate-950 mt-0.5">{school.level || '-'}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">Jenjang Pendidikan</dt>
+                    <dd className="font-semibold text-slate-950 dark:text-white mt-0.5">{school.level || '-'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">Nomor Statistik Madrasah (NSM)</dt>
-                    <dd className="font-mono font-semibold text-slate-950 mt-0.5 tabular-nums">{school.nsm || '-'}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">Nomor Statistik Madrasah (NSM)</dt>
+                    <dd className="font-mono font-semibold text-slate-950 dark:text-white mt-0.5 tabular-nums">{school.nsm || '-'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">NPSN</dt>
-                    <dd className="font-mono font-semibold text-slate-950 mt-0.5 tabular-nums">{school.npsn || '-'}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">NPSN</dt>
+                    <dd className="font-mono font-semibold text-slate-950 dark:text-white mt-0.5 tabular-nums">{school.npsn || '-'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">Kepala Madrasah</dt>
-                    <dd className="font-semibold text-slate-950 mt-0.5 flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-[#065f46] shrink-0" />
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">Kepala Madrasah</dt>
+                    <dd className="font-semibold text-slate-950 dark:text-white mt-0.5 flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5 text-[#065f46] dark:text-emerald-400 shrink-0" />
                       <span>{school.principal_name || 'Belum dicantumkan'}</span>
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500 font-medium">NIP Kepala Madrasah</dt>
-                    <dd className="font-mono text-slate-800 mt-0.5 tabular-nums">{school.headmaster_nip || '-'}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">NIP Kepala Madrasah</dt>
+                    <dd className="font-mono text-slate-800 dark:text-white mt-0.5 tabular-nums">{school.headmaster_nip || '-'}</dd>
                   </div>
-                  <div className="sm:col-span-2 pt-2 border-t border-slate-100">
-                    <dt className="text-xs text-slate-500 font-medium">Alamat Lengkap</dt>
-                    <dd className="text-slate-800 mt-0.5 leading-relaxed">{fullAddress}</dd>
+                  <div className="sm:col-span-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <dt className="text-xs text-slate-500 dark:text-white font-medium">Alamat Lengkap</dt>
+                    <dd className="text-slate-800 dark:text-white mt-0.5 leading-relaxed">{fullAddress}</dd>
                   </div>
                 </dl>
               </div>
             </section>
 
             {/* 2. Daya Tampung & Kuota Jalur Pendaftaran */}
-            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2d] overflow-hidden">
               <div className="p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-6 h-0.5 rounded-full bg-[#065f46]" />
+                      <span className="w-6 h-0.5 rounded-full bg-[#065f46] dark:bg-emerald-500" />
                       <span className="w-2 h-0.5 rounded-full bg-amber-500" />
                     </div>
-                    <h2 className="font-display text-lg font-bold text-slate-950">
+                    <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                       Daya Tampung &amp; Rincian Kuota Jalur
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums">
-                    <span className="inline-flex items-center gap-1.5 text-slate-800">
-                      <Users className="w-4 h-4 text-[#065f46]" />
+                    <span className="inline-flex items-center gap-1.5 text-slate-800 dark:text-white">
+                      <Users className="w-4 h-4 text-[#065f46] dark:text-emerald-400" />
                       Daya Tampung: {totalQuota} Murid
                     </span>
-                    <span className="text-slate-300" aria-hidden="true">|</span>
-                    <span className="text-slate-600 font-semibold">
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">|</span>
+                    <span className="text-slate-600 dark:text-white font-semibold">
                       Diterima: {totalAccepted}
                     </span>
-                    <span className="text-slate-300" aria-hidden="true">|</span>
-                    <span className={totalQuota > 0 && remainingTotal === 0 ? 'text-rose-700' : 'text-[#065f46]'}>
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">|</span>
+                    <span className={totalQuota > 0 && remainingTotal === 0 ? 'text-rose-700 dark:text-rose-400' : 'text-[#065f46] dark:text-emerald-400'}>
                       Kuota Kosong: {remainingTotal} Kursi
                     </span>
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                   {quotaRows.map((row) => (
-                    <div key={row.label} className="px-4 py-3.5 flex items-center justify-between gap-4 bg-white">
+                    <div key={row.label} className="px-4 py-3.5 flex items-center justify-between gap-4 bg-white dark:bg-[#0e1726]">
                       <div className="min-w-0">
-                        <div className="font-semibold text-xs sm:text-sm text-slate-950">{row.label}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{row.desc}</div>
+                        <div className="font-semibold text-xs sm:text-sm text-slate-950 dark:text-white">{row.label}</div>
+                        <div className="text-xs text-slate-500 dark:text-white mt-0.5">{row.desc}</div>
                       </div>
                       <div className="text-right shrink-0 tabular-nums">
-                        <div className="font-display font-bold text-sm text-[#065f46]">
-                          Sisa {row.remaining} <span className="font-normal text-xs text-slate-500">/ {row.quota} Kursi</span>
+                        <div className="font-display font-bold text-sm text-[#065f46] dark:text-emerald-400">
+                          Sisa {row.remaining} <span className="font-normal text-xs text-slate-500 dark:text-white">/ {row.quota} Kursi</span>
                         </div>
-                        <div className="text-[11px] font-mono text-slate-500">
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-white">
                           {row.accepted} diterima
                           {row.pct
                             ? ` · ${row.pct}%`
@@ -402,34 +403,34 @@ export const SchoolDetailPage: React.FC<Props> = ({
                   ))}
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[#FAFBF9] border border-slate-200 flex items-center justify-between text-xs tabular-nums">
-                  <span className="text-slate-600 font-medium flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-[#065f46]" />
+                <div className="p-3.5 rounded-lg bg-[#FAFBF9] dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-slate-600 dark:text-white font-medium flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 text-[#065f46] dark:text-emerald-400" />
                     <span>Radius Zonasi Ditetapkan Madrasah</span>
                   </span>
-                  <span className="font-mono font-bold text-slate-950">{radiusKm} km</span>
+                  <span className="font-mono font-bold text-slate-950 dark:text-white">{radiusKm} km</span>
                 </div>
               </div>
             </section>
 
             {/* 3. Jadwal & Ketentuan Daftar Ulang */}
-            <section className="rounded-xl border border-slate-200 bg-[#FAFBF9] p-6 space-y-4">
-              <div className="border-b border-slate-200 pb-3">
+            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#FAFBF9] dark:bg-[#111c2d] p-6 space-y-4">
+              <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <span className="w-6 h-0.5 rounded-full bg-[#065f46]" />
+                  <span className="w-6 h-0.5 rounded-full bg-[#065f46] dark:bg-emerald-500" />
                   <span className="w-2 h-0.5 rounded-full bg-amber-500" />
                 </div>
-                <h2 className="font-display text-lg font-bold text-slate-950">
+                <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                   Informasi Daftar Ulang &amp; Penerimaan
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                 <div className="flex items-start gap-2.5">
-                  <Calendar className="w-4 h-4 text-[#065f46] shrink-0 mt-0.5" />
+                  <Calendar className="w-4 h-4 text-[#065f46] dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs text-slate-500 font-medium">Jadwal Daftar Ulang</div>
-                    <div className="font-semibold text-slate-950 mt-0.5">
+                    <div className="text-xs text-slate-500 dark:text-white font-medium">Jadwal Daftar Ulang</div>
+                    <div className="font-semibold text-slate-950 dark:text-white mt-0.5">
                       {school.reregistration_start_date
                         ? `${school.reregistration_start_date}${school.reregistration_end_date ? ` s.d. ${school.reregistration_end_date}` : ''}`
                         : `Mengikuti pengumuman resmi TA ${academicYearText}`}
@@ -438,24 +439,24 @@ export const SchoolDetailPage: React.FC<Props> = ({
                 </div>
 
                 <div className="flex items-start gap-2.5">
-                  <Clock className="w-4 h-4 text-[#065f46] shrink-0 mt-0.5" />
+                  <Clock className="w-4 h-4 text-[#065f46] dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs text-slate-500 font-medium">Jam Layanan Panitia</div>
-                    <div className="font-semibold text-slate-950 mt-0.5">
+                    <div className="text-xs text-slate-500 dark:text-white font-medium">Jam Layanan Panitia</div>
+                    <div className="font-semibold text-slate-950 dark:text-white mt-0.5">
                       {school.reregistration_time || '08.00 – 14.00 WIB (Hari Kerja)'}
                     </div>
                   </div>
                 </div>
 
                 <div className="sm:col-span-2 flex items-start gap-2.5">
-                  <Building2 className="w-4 h-4 text-[#065f46] shrink-0 mt-0.5" />
+                  <Building2 className="w-4 h-4 text-[#065f46] dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs text-slate-500 font-medium">Lokasi Layanan / Sekretariat PPDB</div>
-                    <div className="font-semibold text-slate-950 mt-0.5">
+                    <div className="text-xs text-slate-500 dark:text-white font-medium">Lokasi Layanan / Sekretariat PPDB</div>
+                    <div className="font-semibold text-slate-950 dark:text-white mt-0.5">
                       {school.reregistration_location || `Sekretariat PPDB ${school.school_name}`}
                     </div>
                     {school.reregistration_notes && (
-                      <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                      <p className="text-xs text-slate-600 dark:text-white mt-1.5 leading-relaxed">
                         {school.reregistration_notes}
                       </p>
                     )}
@@ -466,19 +467,19 @@ export const SchoolDetailPage: React.FC<Props> = ({
 
             {/* 4. Pengumuman Terkait Madrasah */}
             {schoolAnnouncements.length > 0 && (
-              <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <Bell className="w-4 h-4 text-[#065f46]" />
-                  <h2 className="font-display text-base font-bold text-slate-950">
+              <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2d] p-6 space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <Bell className="w-4 h-4 text-[#065f46] dark:text-emerald-400" />
+                  <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
                     Pengumuman Terkait
                   </h2>
                 </div>
                 <div className="space-y-3">
                   {schoolAnnouncements.slice(0, 3).map((anc) => (
-                    <div key={anc.announcement_id} className="p-4 rounded-lg bg-[#FAFBF9] border border-slate-200 space-y-1">
-                      <div className="text-[11px] font-mono text-slate-500 tabular-nums">{anc.date}</div>
-                      <h3 className="font-semibold text-sm text-slate-950">{anc.title}</h3>
-                      <p className="text-xs text-slate-700 leading-relaxed">{anc.content}</p>
+                    <div key={anc.announcement_id} className="p-4 rounded-lg bg-[#FAFBF9] dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800 space-y-1">
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-white tabular-nums">{anc.date}</div>
+                      <h3 className="font-semibold text-sm text-slate-950 dark:text-white">{anc.title}</h3>
+                      <p className="text-xs text-slate-700 dark:text-white leading-relaxed">{anc.content}</p>
                     </div>
                   ))}
                 </div>
@@ -489,29 +490,29 @@ export const SchoolDetailPage: React.FC<Props> = ({
           {/* Right 5 Columns: Direct Contact Box + Location Map */}
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
             {/* Direct Contact Panel */}
-            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2d] overflow-hidden">
               <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
               <div className="p-6 space-y-5">
                 <div>
-                  <div className="text-xs font-semibold text-amber-700">Layanan Informasi &amp; Konsultasi</div>
-                  <h2 className="font-display text-lg font-bold text-slate-950 mt-0.5">
+                  <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">Layanan Informasi &amp; Konsultasi</div>
+                  <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white mt-0.5">
                     Kontak Resmi Madrasah
                   </h2>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-white mt-1 leading-relaxed">
                     Hubungi panitia atau tata usaha {school.school_name} secara langsung melalui nomor kontak maupun email resmi di bawah ini.
                   </p>
                 </div>
 
                 {/* Phone / WhatsApp Details */}
                 <div className="space-y-3">
-                  <div className="p-3.5 rounded-lg bg-[#FAFBF9] border border-slate-200 space-y-2.5">
+                  <div className="p-3.5 rounded-lg bg-[#FAFBF9] dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-500">Nomor Telepon / WhatsApp</span>
+                      <span className="text-xs font-medium text-slate-500 dark:text-white">Nomor Telepon / WhatsApp</span>
                       {hasPhone && (
                         <button
                           type="button"
                           onClick={() => handleCopy(normalizedPhone, 'phone')}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#065f46] hover:text-[#053b2e] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#065f46] dark:text-emerald-400 hover:text-[#053b2e] dark:hover:text-emerald-300 cursor-pointer"
                         >
                           {copiedPhone ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                           <span>{copiedPhone ? 'Tersalin' : 'Salin Nomor'}</span>
@@ -519,7 +520,7 @@ export const SchoolDetailPage: React.FC<Props> = ({
                       )}
                     </div>
 
-                    <div className="font-mono text-base font-bold text-slate-950 tabular-nums">
+                    <div className="font-mono text-base font-bold text-slate-950 dark:text-white tabular-nums">
                       {hasPhone ? normalizedPhone : 'Nomor kontak belum dicantumkan'}
                     </div>
 
@@ -536,43 +537,43 @@ export const SchoolDetailPage: React.FC<Props> = ({
                         </a>
                         <a
                           href={telUrl}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-[#162338] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                         >
-                          <Phone className="w-3.5 h-3.5 text-[#065f46]" />
+                          <Phone className="w-3.5 h-3.5 text-[#065f46] dark:text-emerald-400" />
                           <span>Panggil Telepon</span>
                         </a>
                       </div>
                     ) : (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-500 dark:text-white">
                         Admin madrasah belum mengisi nomor telepon/WhatsApp pada profil madrasah.
                       </p>
                     )}
                   </div>
 
                   {/* Email Details */}
-                  <div className="p-3.5 rounded-lg bg-[#FAFBF9] border border-slate-200 space-y-2">
+                  <div className="p-3.5 rounded-lg bg-[#FAFBF9] dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-500">Email Resmi Madrasah</span>
+                      <span className="text-xs font-medium text-slate-500 dark:text-white">Email Resmi Madrasah</span>
                       {hasEmail && (
                         <button
                           type="button"
                           onClick={() => handleCopy(school.contact_email || '', 'email')}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#065f46] hover:text-[#053b2e] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#065f46] dark:text-emerald-400 hover:text-[#053b2e] dark:hover:text-emerald-300 cursor-pointer"
                         >
                           {copiedEmail ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                           <span>{copiedEmail ? 'Tersalin' : 'Salin Email'}</span>
                         </button>
                       )}
                     </div>
-                    <div className="font-mono text-xs sm:text-sm font-semibold text-slate-900 break-all">
+                    <div className="font-mono text-xs sm:text-sm font-semibold text-slate-900 dark:text-white break-all">
                       {hasEmail ? school.contact_email : 'Email belum dicantumkan'}
                     </div>
                     {hasEmail && (
                       <a
                         href={mailtoUrl}
-                        className="mt-1 inline-flex items-center justify-center gap-1.5 w-full px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold transition-colors"
+                        className="mt-1 inline-flex items-center justify-center gap-1.5 w-full px-3.5 py-2 bg-white dark:bg-[#162338] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold transition-colors"
                       >
-                        <Mail className="w-3.5 h-3.5 text-[#065f46]" />
+                        <Mail className="w-3.5 h-3.5 text-[#065f46] dark:text-emerald-400" />
                         <span>Kirim Pesan Email</span>
                       </a>
                     )}
@@ -582,13 +583,13 @@ export const SchoolDetailPage: React.FC<Props> = ({
             </section>
 
             {/* Interactive Location Map & Zoning Radius */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2d] p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-base font-bold text-slate-950">
+                  <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
                     Peta Lokasi &amp; Radius Zonasi
                   </h2>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-white mt-0.5">
                     Titik koordinat resmi madrasah beserta cakupan zona {radiusKm} km.
                   </p>
                 </div>
@@ -601,10 +602,10 @@ export const SchoolDetailPage: React.FC<Props> = ({
                   href={`https://www.google.com/maps?q=${school.latitude},${school.longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-semibold transition-colors"
+                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-slate-100 dark:bg-[#162338] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-xs font-semibold transition-colors"
                 >
                   <span>Buka Lokasi di Google Maps</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#065f46]" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#065f46] dark:text-emerald-400" />
                 </a>
               )}
             </section>
@@ -613,8 +614,12 @@ export const SchoolDetailPage: React.FC<Props> = ({
       </main>
 
       {/* Solid Authoritative Institutional Footer */}
-      <footer className="bg-[#053b2e] border-t border-emerald-950 text-white py-8 mt-auto">
-        <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
+      <footer className="relative overflow-hidden bg-[#053b2e] border-t border-emerald-950 text-white py-8 mt-auto">
+        <MadrasahGeometricOrnament
+          className="hidden sm:block absolute -right-10 -bottom-16 w-48 h-48 opacity-25"
+          position="right"
+        />
+        <div className="relative w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
           <div className="flex items-center gap-3">
             {appLogo ? (
               <img

@@ -16,6 +16,7 @@ import {
 import { Application, StudentProfile, School, PathwayType } from '../../types/sipma';
 import { formatDistanceIndonesian } from '../../utils/geo';
 import { normalizeImageUrl, handleImageError } from '../../utils/imageUrl';
+import { MadrasahGeometricOrnament } from './MadrasahAccent';
 
 export interface NewApplicantItem {
   id: string;
@@ -167,14 +168,14 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
   const getPathwayBadge = (pathway?: PathwayType | string) => {
     switch (pathway) {
       case 'afirmasi':
-        return { label: 'Jalur Afirmasi', color: 'bg-amber-100 text-amber-900 border-amber-300' };
+        return { label: 'Jalur Afirmasi', color: 'bg-amber-100 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-500/40' };
       case 'prestasi':
-        return { label: 'Jalur Prestasi', color: 'bg-purple-100 text-purple-900 border-purple-300' };
+        return { label: 'Jalur Prestasi', color: 'bg-purple-100 dark:bg-purple-500/15 text-purple-900 dark:text-purple-200 border-purple-300' };
       case 'mutasi':
-        return { label: 'Jalur Mutasi', color: 'bg-blue-100 text-blue-900 border-blue-300' };
+        return { label: 'Jalur Mutasi', color: 'bg-blue-100 dark:bg-blue-500/15 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-500/40' };
       case 'zonasi':
       default:
-        return { label: 'Jalur Zonasi', color: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+        return { label: 'Jalur Zonasi', color: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40' };
     }
   };
 
@@ -188,9 +189,9 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="bg-white/98 backdrop-blur-md rounded-2xl shadow-2xl shadow-emerald-950/20 border-2 border-emerald-500/80 overflow-hidden ring-4 ring-emerald-500/10 transition-all transform animate-in slide-in-from-top-4 fade-in duration-300">
+      <div className="bg-white/98 dark:bg-[#111c2d]/95 backdrop-blur-md rounded-2xl shadow-2xl shadow-emerald-950/20 border-2 border-emerald-500/80 overflow-hidden ring-4 ring-emerald-500/10 transition-all transform animate-in slide-in-from-top-4 fade-in duration-300">
         {/* Animated Progress Bar */}
-        <div className="w-full bg-emerald-950/10 h-1 overflow-hidden">
+        <div className="w-full bg-emerald-950/10 dark:bg-emerald-950/40 h-1 overflow-hidden">
           <div
             className="h-full bg-gradient-to-r from-emerald-600 via-amber-400 to-teal-500 transition-all ease-linear"
             style={{ width: `${progress}%` }}
@@ -198,8 +199,12 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
         </div>
 
         {/* Header Ribbon */}
-        <div className="bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 madrasah-pattern-dark border-b border-amber-400/50 px-4 py-2.5 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-800 border-b border-amber-400/50 px-4 py-2.5 text-white flex items-center justify-between">
+          <MadrasahGeometricOrnament
+            className="absolute -right-8 -top-10 w-28 h-28 opacity-30"
+            position="right"
+          />
+          <div className="relative flex items-center gap-2">
             {/* Pulsing Live Dot (realtime connection) */}
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-80" />
@@ -216,7 +221,7 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
             {/* Sound Mute/Unmute */}
             <button
               type="button"
@@ -250,7 +255,7 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
                 <img
                   src={normalizeImageUrl(student.photo_url)}
                   alt={student.name}
-                  className="w-12 h-12 rounded-xl object-cover border-2 border-emerald-200 shadow-xs bg-slate-50"
+                  className="w-12 h-12 rounded-xl object-cover border-2 border-emerald-200 dark:border-emerald-500/30 shadow-xs bg-slate-50 dark:bg-[#0e1726]"
                   referrerPolicy="no-referrer"
                   onError={(e) => handleImageError(e)}
                 />
@@ -258,8 +263,8 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
                 <div
                   className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-base shadow-xs ${
                     student?.gender === 'P'
-                      ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30'
+                      : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                   }`}
                 >
                   <User className="w-6 h-6" />
@@ -274,31 +279,31 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
                   {pathwayInfo.label}
                 </span>
                 {app.distance_km !== undefined && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-white">
                     <MapPin className="w-3 h-3 text-emerald-600" />
                     {formatDistanceIndonesian(app.distance_km)}
                   </span>
                 )}
               </div>
 
-              <h4 className="text-sm font-black text-slate-900 truncate mt-1">
+              <h4 className="text-sm font-black text-slate-900 dark:text-white truncate mt-1">
                 {student?.name || 'Calon Murid Baru'}
               </h4>
 
-              <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600">
-                <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+              <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600 dark:text-white">
+                <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
                   {app.registration_number}
                 </span>
                 {student?.gender && (
-                  <span className="text-[11px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-slate-500 dark:text-white font-medium">
                     ({student.gender === 'L' ? 'Laki-laki' : 'Perempuan'})
                   </span>
                 )}
               </div>
 
               {school?.school_name && (
-                <div className="text-[11px] text-slate-500 truncate mt-1 flex items-center gap-1">
-                  <GraduationCap className="w-3 h-3 text-slate-400 shrink-0" />
+                <div className="text-[11px] text-slate-500 dark:text-white truncate mt-1 flex items-center gap-1">
+                  <GraduationCap className="w-3 h-3 text-slate-400 dark:text-white shrink-0" />
                   <span className="truncate">{school.school_name}</span>
                 </div>
               )}
@@ -307,24 +312,24 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
 
           {/* Queue Navigation if more than 1 */}
           {totalInQueue > 1 && (
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 text-slate-500">
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-white">
               <span>{totalInQueue} berkas masuk baru</span>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((prev) => (prev > 0 ? prev - 1 : totalInQueue - 1))}
-                  className="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
+                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-600 dark:text-white cursor-pointer"
                   title="Pendaftar sebelumnya"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-mono font-bold text-[11px] text-slate-700">
+                <span className="font-mono font-bold text-[11px] text-slate-700 dark:text-white">
                   {currentIndex + 1} / {totalInQueue}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((prev) => (prev < totalInQueue - 1 ? prev + 1 : 0))}
-                  className="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
+                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-600 dark:text-white cursor-pointer"
                   title="Pendaftar berikutnya"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -351,7 +356,7 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
               <button
                 type="button"
                 onClick={onDismissAll}
-                className="py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-colors cursor-pointer"
+                className="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Tutup Semua
               </button>
@@ -359,7 +364,7 @@ export const NewApplicantNotificationBanner: React.FC<BannerProps> = ({
               <button
                 type="button"
                 onClick={() => onDismiss(activeItem.id)}
-                className="py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-colors cursor-pointer"
+                className="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Nanti
               </button>

@@ -245,17 +245,17 @@ export const AdminProfileModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 my-auto">
+      <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-5 animate-in fade-in zoom-in-95 my-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-3">
             <div
               className={`p-3 rounded-2xl ${
                 isAdminPusat
-                  ? 'bg-rose-100 text-rose-700'
+                  ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400'
                   : isCalonMurid
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-blue-100 text-blue-700'
+                  ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400'
               }`}
             >
               {isCalonMurid ? (
@@ -265,14 +265,14 @@ export const AdminProfileModal: React.FC<Props> = ({
               )}
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900">
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">
                 {isAdminPusat
                   ? 'Profil Administrator Pusat'
                   : isCalonMurid
                   ? 'Profil Calon Murid'
                   : 'Profil Administrator Madrasah'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-white">
                 Kelola informasi akun, kontak, dan keamanan kata sandi akun Anda.
               </p>
             </div>
@@ -280,21 +280,21 @@ export const AdminProfileModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+            className="p-1.5 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex border-b border-slate-100 text-xs font-bold gap-2">
+        <div className="flex border-b border-slate-100 dark:border-slate-800 text-xs font-bold gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
             className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'profile'
-                ? 'border-emerald-600 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-emerald-600 text-emerald-800 dark:text-emerald-300'
+                : 'border-transparent text-slate-500 dark:text-white hover:text-slate-800 dark:hover:text-white'
             }`}
           >
             <User className="w-4 h-4" />
@@ -306,8 +306,8 @@ export const AdminProfileModal: React.FC<Props> = ({
             onClick={() => setActiveTab('password')}
             className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'password'
-                ? 'border-amber-600 text-amber-800 font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-amber-600 text-amber-800 dark:text-amber-300 font-bold'
+                : 'border-transparent text-slate-500 dark:text-white hover:text-slate-800 dark:hover:text-white'
             }`}
           >
             <KeyRound className="w-4 h-4 text-amber-600" />
@@ -319,9 +319,9 @@ export const AdminProfileModal: React.FC<Props> = ({
         {activeTab === 'profile' && (
           <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
             {/* Avatar & Basic Info Header */}
-            <div className="flex items-center gap-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="flex items-center gap-4 p-3 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl">
               <div className="relative group shrink-0">
-                <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-200 border-2 border-white shadow-md flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700/80 border-2 border-white dark:border-slate-800 shadow-md flex items-center justify-center">
                   {photoUrl ? (
                     <img
                       src={normalizeImageUrl(photoUrl)}
@@ -357,10 +357,10 @@ export const AdminProfileModal: React.FC<Props> = ({
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       isAdminPusat
-                        ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                        ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30'
                         : isCalonMurid
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : 'bg-blue-100 text-blue-800 border border-blue-200'
+                        ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
+                        : 'bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30'
                     }`}
                   >
                     {isAdminPusat
@@ -369,9 +369,9 @@ export const AdminProfileModal: React.FC<Props> = ({
                       ? 'Calon Murid'
                       : 'Admin Madrasah'}
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">ID: {currentUser.user_id}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-white font-mono">ID: {currentUser.user_id}</span>
                 </div>
-                <p className="text-xs font-semibold text-slate-800 truncate">
+                <p className="text-xs font-semibold text-slate-800 dark:text-white truncate">
                   {isAdminPusat
                     ? 'Administrator Wilayah / Kanwil Kemenag'
                     : isCalonMurid
@@ -379,7 +379,7 @@ export const AdminProfileModal: React.FC<Props> = ({
                     : `Panitia ${currentSchool?.school_name || 'Madrasah'}`}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
-                  <label className={`inline-flex items-center gap-1 text-[10px] font-semibold ${isUploadingAvatar ? 'bg-emerald-100 text-emerald-600 cursor-not-allowed' : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 cursor-pointer'} px-2 py-1 rounded-md border border-emerald-200 transition-colors`}>
+                  <label className={`inline-flex items-center gap-1 text-[10px] font-semibold ${isUploadingAvatar ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 cursor-not-allowed' : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer'} px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-500/30 transition-colors`}>
                     {isUploadingAvatar ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
                     <span>{isUploadingAvatar ? 'Mengunggah ke Drive...' : 'Pilih Foto Profil'}</span>
                     <input
@@ -409,7 +409,7 @@ export const AdminProfileModal: React.FC<Props> = ({
                           setIsUploadingAvatar(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-md border border-rose-200 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 px-2 py-1 rounded-md border border-rose-200 dark:border-rose-500/30 transition-colors cursor-pointer"
                       title="Hapus foto profil dari Google Drive & akun"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -420,7 +420,7 @@ export const AdminProfileModal: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setPhotoUrl(currentUser.photo_url || '')}
-                      className="text-[10px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                      className="text-[10px] text-slate-400 dark:text-white hover:text-rose-600 font-medium cursor-pointer"
                     >
                       Batal Ganti
                     </button>
@@ -431,36 +431,36 @@ export const AdminProfileModal: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">Nama Lengkap *</label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <User className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium text-xs"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none font-medium text-xs"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Email / Akun Login</label>
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">Email / Akun Login</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type="email"
                     value={currentUser.email}
                     disabled
-                    className="w-full pl-9 pr-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-mono text-xs cursor-not-allowed"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/80 rounded-xl text-slate-500 dark:text-white font-mono text-xs cursor-not-allowed"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Nomor WhatsApp / HP</label>
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">Nomor WhatsApp / HP</label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Phone className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -470,7 +470,7 @@ export const AdminProfileModal: React.FC<Props> = ({
                     onChange={(e) => setPhone(formatPhoneOnChange(e.target.value))}
                     onBlur={() => setPhone(normalizeIndonesianPhone(phone))}
                     placeholder="08xxxxxxxxxx"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-medium text-xs"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none font-medium text-xs"
                   />
                 </div>
               </div>
@@ -478,24 +478,24 @@ export const AdminProfileModal: React.FC<Props> = ({
               {!isCalonMurid && (
                 <>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">NIP (Nomor Induk Pegawai)</label>
+                    <label className="block font-semibold text-slate-700 dark:text-white mb-1">NIP (Nomor Induk Pegawai)</label>
                     <input
                       type="text"
                       value={nip}
                       onChange={(e) => setNip(e.target.value)}
                       placeholder="19xxxxxxxxxxxxxx"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Jabatan / Penugasan</label>
+                    <label className="block font-semibold text-slate-700 dark:text-white mb-1">Jabatan / Penugasan</label>
                     <input
                       type="text"
                       value={position}
                       onChange={(e) => setPosition(e.target.value)}
                       placeholder="Contoh: Ketua Tim Verifikasi"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                     />
                   </div>
                 </>
@@ -503,9 +503,9 @@ export const AdminProfileModal: React.FC<Props> = ({
 
               {!isAdminPusat && !isCalonMurid && currentSchool && (
                 <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1">Madrasah Terikat</label>
-                  <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-blue-700 shrink-0" />
+                  <label className="block font-semibold text-slate-700 dark:text-white mb-1">Madrasah Terikat</label>
+                  <div className="p-2.5 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl text-blue-900 dark:text-blue-200 flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
                     <span className="font-bold">{currentSchool.school_name}</span>
                     <span className="text-[10px] text-blue-600 font-mono ml-auto">
                       NPSN: {currentSchool.npsn || '-'}
@@ -515,11 +515,11 @@ export const AdminProfileModal: React.FC<Props> = ({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white font-bold rounded-xl cursor-pointer"
               >
                 Tutup
               </button>
@@ -558,13 +558,13 @@ export const AdminProfileModal: React.FC<Props> = ({
 
             {/* HASIL RESET KATA SANDI BARU */}
             {resetResultPassword && (
-              <div className="p-3.5 bg-emerald-50 border-2 border-emerald-400 rounded-xl space-y-2 animate-in fade-in">
-                <div className="flex items-center gap-2 text-emerald-900">
+              <div className="p-3.5 bg-emerald-50 dark:bg-emerald-500/10 border-2 border-emerald-400 rounded-xl space-y-2 animate-in fade-in">
+                <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span className="font-bold text-xs">Kata Sandi Baru Akun Anda Siap Digunakan:</span>
                 </div>
-                <div className="flex items-center justify-between bg-white px-3.5 py-2 rounded-lg border border-slate-200">
-                  <span className="font-mono font-black text-emerald-800 text-sm sm:text-base tracking-wider select-all">
+                <div className="flex items-center justify-between bg-white dark:bg-[#111c2d] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800/80">
+                  <span className="font-mono font-black text-emerald-800 dark:text-emerald-300 text-sm sm:text-base tracking-wider select-all">
                     {resetResultPassword}
                   </span>
                   <button
@@ -576,7 +576,7 @@ export const AdminProfileModal: React.FC<Props> = ({
                     <span>{copiedResetPassword ? 'Disalin!' : 'Salin Sandi'}</span>
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-500 italic">
+                <p className="text-[10px] text-slate-500 dark:text-white italic">
                   * Harap catat kata sandi baru di atas. Kata sandi lama di database telah berhasil diperbarui.
                 </p>
               </div>
@@ -584,16 +584,16 @@ export const AdminProfileModal: React.FC<Props> = ({
 
             {/* DIVIDER */}
             <div className="relative flex py-1 items-center">
-              <div className="grow border-t border-slate-200"></div>
-              <span className="shrink mx-3 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+              <div className="grow border-t border-slate-200 dark:border-slate-800/80"></div>
+              <span className="shrink mx-3 text-slate-400 dark:text-white text-[10px] font-bold uppercase tracking-wider">
                 Atau Ubah Kata Sandi Secara Manual
               </span>
-              <div className="grow border-t border-slate-200"></div>
+              <div className="grow border-t border-slate-200 dark:border-slate-800/80"></div>
             </div>
 
             <form onSubmit={handleChangePassword} className="space-y-4 text-xs">
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px] flex items-start gap-2">
-                <KeyRound className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-amber-900 dark:text-amber-200 text-[11px] flex items-start gap-2">
+                <KeyRound className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <span>
                   Gunakan kombinasi minimal 6 karakter untuk memastikan keamanan akun Anda dalam mengakses sistem PPDB.
                 </span>
@@ -601,23 +601,23 @@ export const AdminProfileModal: React.FC<Props> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                   Password Lama
-                  <span className="text-[10px] text-slate-400 font-normal ml-1">(Opsional jika baru pertama login)</span>
+                  <span className="text-[10px] text-slate-400 dark:text-white font-normal ml-1">(Opsional jika baru pertama login)</span>
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type={showOldPassword ? 'text' : 'password'}
                     value={oldPassword}
                     onChange={(e) => setOldPassword(e.target.value)}
                     placeholder="Masukkan password saat ini..."
-                    className="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none text-xs"
+                    className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowOldPassword(!showOldPassword)}
-                    className="absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                    className="absolute right-2.5 top-2 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                     title={showOldPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                   >
                     {showOldPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -626,21 +626,21 @@ export const AdminProfileModal: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Password Baru (Min. 6 Karakter) *</label>
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">Password Baru (Min. 6 Karakter) *</label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <KeyRound className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Masukkan password baru..."
-                    className="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none text-xs"
+                    className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none text-xs"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                    className="absolute right-2.5 top-2 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                     title={showNewPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                   >
                     {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -649,21 +649,21 @@ export const AdminProfileModal: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Ulangi Password Baru *</label>
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">Ulangi Password Baru *</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-2.5 pointer-events-none" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ketik ulang password baru..."
-                    className="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none text-xs"
+                    className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none text-xs"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                    className="absolute right-2.5 top-2 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                     title={showConfirmPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                   >
                     {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -672,11 +672,11 @@ export const AdminProfileModal: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white font-bold rounded-xl cursor-pointer"
               >
                 Batal
               </button>

@@ -1,4 +1,28 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --sipma-canvas: #f1f5f9;
+  --sipma-surface: #ffffff;
+  --sipma-surface-muted: #f8fafc;
+  --sipma-border: #e2e8f0;
+  --sipma-text: #0f172a;
+  --sipma-text-muted: #64748b;
+  --sipma-sidebar: #ffffff;
+  --sipma-accent: #10b981;
+}
+
+.dark {
+  color-scheme: dark;
+  --sipma-canvas: #0b1220;
+  --sipma-surface: #111c2d;
+  --sipma-surface-muted: #162235;
+  --sipma-border: rgba(148, 163, 184, 0.2);
+  --sipma-text: #ffffff;
+  --sipma-text-muted: #ffffff;
+  --sipma-sidebar: #0e1726;
+  --sipma-accent: #10b981;
+}
 
 @layer base {
   html, body {
@@ -7,6 +31,41 @@
     width: 100%;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     scroll-behavior: smooth;
+    background-color: var(--sipma-canvas);
+    color: var(--sipma-text);
+  }
+
+  .dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not(.bg-transparent),
+  .dark textarea,
+  .dark select {
+    color: #ffffff;
+    caret-color: #ffffff;
+  }
+
+  .dark input:disabled,
+  .dark textarea:disabled,
+  .dark select:disabled,
+  .dark input[readonly],
+  .dark textarea[readonly] {
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
+    opacity: 0.9;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .dark select option,
+  .dark select optgroup {
+    background-color: #0e1726;
+    color: #ffffff;
+  }
+
+  .dark input::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.9;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -69,7 +128,7 @@ code,
 
 /* Institutional Madrasah Portal Surfaces */
 .madrasah-bg-canvas {
-  background-color: #f4f6f5;
+  background-color: var(--sipma-canvas);
 }
 
 .madrasah-pattern-dark {

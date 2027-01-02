@@ -370,13 +370,13 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
       {!readOnly && (
         <div className="flex flex-col sm:flex-row gap-2">
           <form onSubmit={handleSearch} className="flex-1 relative flex items-center">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kelurahan, jalan, atau patokan rumah (misal: Kebayoran Baru, Jakarta)..."
-              className="w-full pl-9 pr-24 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none shadow-xs"
+              className="w-full pl-9 pr-24 py-2.5 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none shadow-xs"
             />
             <button
               type="submit"
@@ -391,7 +391,7 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
             type="button"
             onClick={handleGetDeviceLocation}
             disabled={isLocating}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
             <Navigation className={`w-4 h-4 text-emerald-600 ${isLocating ? 'animate-spin' : ''}`} />
             <span>{isLocating ? 'Mendeteksi Lokasi...' : 'Gunakan Lokasi Sekarang'}</span>
@@ -400,32 +400,32 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
       )}
 
       {/* Interactive Map Canvas */}
-      <div className="relative rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+      <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800/80 shadow-sm bg-slate-100 dark:bg-slate-800/80">
         <div ref={mapContainerRef} className="w-full h-80 sm:h-96 z-0" />
 
         {/* Map Legend Overlay */}
-        <div className="absolute top-3 left-3 z-[1000] bg-white/95 backdrop-blur-xs p-3 rounded-lg border border-slate-200 shadow-md text-xs space-y-1.5 max-w-[220px]">
-          <div className="font-semibold text-slate-800 border-b pb-1">Petunjuk Peta</div>
+        <div className="absolute top-3 left-3 z-[1000] bg-white/95 dark:bg-[#111c2d]/95 backdrop-blur-xs p-3 rounded-lg border border-slate-200 dark:border-slate-800/80 shadow-md text-xs space-y-1.5 max-w-[220px]">
+          <div className="font-semibold text-slate-800 dark:text-white border-b pb-1">Petunjuk Peta</div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-600 border border-white shrink-0"></span>
-            <span className="text-slate-700 truncate font-medium">{school.school_name}</span>
+            <span className="text-slate-700 dark:text-white truncate font-medium">{school.school_name}</span>
           </div>
           <div className="flex items-center gap-2">
             <span className={`w-3 h-3 rounded-full ${isCompliant ? 'bg-blue-600' : 'bg-rose-600'} border border-white shrink-0`}></span>
-            <span className="text-slate-700">Rumah Calon Murid</span>
+            <span className="text-slate-700 dark:text-white">Rumah Calon Murid</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-1 bg-emerald-500 rounded-sm shrink-0"></span>
-            <span className="text-slate-600">Batas Zonasi ({school.zoning_radius_km} km)</span>
+            <span className="text-slate-600 dark:text-white">Batas Zonasi ({school.zoning_radius_km} km)</span>
           </div>
         </div>
 
         {/* Floating Zoom Buttons */}
-        <div className="absolute top-3 right-3 z-[1000] flex flex-col bg-white rounded-lg border border-slate-200 shadow-md overflow-hidden">
+        <div className="absolute top-3 right-3 z-[1000] flex flex-col bg-white dark:bg-[#111c2d] rounded-lg border border-slate-200 dark:border-slate-800/80 shadow-md overflow-hidden">
           <button
             type="button"
             onClick={() => mapInstanceRef.current?.zoomIn()}
-            className="p-2 hover:bg-slate-100 text-slate-700 border-b border-slate-100"
+            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-white border-b border-slate-100 dark:border-slate-800"
             title="Perbesar"
           >
             <ZoomIn className="w-4 h-4" />
@@ -433,7 +433,7 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => mapInstanceRef.current?.zoomOut()}
-            className="p-2 hover:bg-slate-100 text-slate-700"
+            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-white"
             title="Perkecil"
           >
             <ZoomOut className="w-4 h-4" />
@@ -444,12 +444,12 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
       {/* Coordinate & Distance Live Dashboard */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Distance Card */}
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-slate-500 font-medium">Jarak ke Madrasah</div>
-          <div className="text-xl font-bold text-slate-900 mt-0.5">
+        <div className="p-3.5 bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-xs">
+          <div className="text-xs text-slate-500 dark:text-white font-medium">Jarak ke Madrasah</div>
+          <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
             {formatDistanceIndonesian(distanceKm)}
           </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+          <div className="text-xs text-slate-500 dark:text-white mt-1 flex items-center gap-1">
             <SchoolIcon className="w-3.5 h-3.5 text-emerald-600" />
             <span>Maksimal radius: <strong>{safeSchool.zoning_radius_km} km</strong></span>
           </div>
@@ -459,8 +459,8 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
         <div
           className={`p-3.5 rounded-xl border shadow-xs ${
             isCompliant
-              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-              : 'bg-rose-50/80 border-rose-200 text-rose-950'
+              ? 'bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
+              : 'bg-rose-50/80 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-950 dark:text-rose-200'
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider">
@@ -470,7 +470,7 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
             {isCompliant ? (
               <>
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span className="font-bold text-sm text-emerald-800">
+                <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300">
                   MEMENUHI SYARAT ZONASI
                 </span>
               </>
@@ -491,21 +491,21 @@ export const InteractiveLocationPicker: React.FC<Props> = ({
         </div>
 
         {/* Coordinate details */}
-        <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-slate-500 font-medium">Koordinat Terpilih</div>
-          <div className="font-mono text-xs text-slate-800 mt-1 font-semibold">
+        <div className="p-3.5 bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-xs">
+          <div className="text-xs text-slate-500 dark:text-white font-medium">Koordinat Terpilih</div>
+          <div className="font-mono text-xs text-slate-800 dark:text-white mt-1 font-semibold">
             Lat: {currentLat.toFixed(6)}
             <br />
             Lng: {currentLng.toFixed(6)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 line-clamp-1" title={detectedAddress}>
+          <div className="text-[11px] text-slate-500 dark:text-white mt-1 line-clamp-1" title={detectedAddress}>
             {detectedAddress || 'Mengambil alamat...'}
           </div>
         </div>
       </div>
 
       {!readOnly && (
-        <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-800 flex items-start gap-2">
+        <div className="p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-100 rounded-lg text-xs text-blue-800 flex items-start gap-2">
           <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
           <span>
             <strong>Tips:</strong> Anda dapat menggeser (drag &amp; drop) pin lokasi ala Google Maps pada peta atau klik langsung pada titik atap rumah Anda untuk mendapatkan presisi maksimal.

@@ -256,44 +256,35 @@ export const SidebarMenu: React.FC<Props> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:z-40 w-[272px] max-w-[84vw] bg-[#06382b] text-[#e7f1ed] border-r border-[#04241c] flex flex-col transition-transform duration-200 ease-out overflow-hidden ${
+        className={`fixed inset-y-0 left-0 z-50 lg:z-40 w-[272px] max-w-[84vw] bg-white dark:bg-[#0e1726] text-slate-800 dark:text-white border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-transform duration-200 ease-out overflow-hidden ${
           isOpen ? 'translate-x-0 shadow-xl lg:shadow-none' : '-translate-x-full pointer-events-none'
         }`}
         aria-label="Navigasi Utama"
       >
-        {/* Subtle institutional geometric texture behind menu */}
-        <div
-          className="pointer-events-none absolute inset-0 hero-emerald-ornament opacity-30"
-          aria-hidden="true"
-        />
-
-        {/* Top gold trim matching brand accent */}
-        <div className="relative h-[3px] bg-[#eab849] shrink-0" aria-hidden="true" />
-
-        {/* Top brand bar */}
-        <div className="relative h-[65px] px-4 bg-[#04281f]/95 border-b border-[#eab849]/25 flex items-center justify-between gap-2 shrink-0">
+        {/* Top brand bar matching reference header height */}
+        <div className="relative h-16 px-4 bg-white dark:bg-[#0e1726] border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {displayLogo ? (
               <img
                 src={normalizeImageUrl(displayLogo)}
                 alt={displayName}
-                className="w-8 h-8 object-contain rounded bg-white p-0.5 shrink-0"
+                className="w-8 h-8 object-contain rounded-lg bg-white p-0.5 ring-1 ring-slate-200 dark:ring-white/10 shrink-0"
                 referrerPolicy="no-referrer"
                 onError={(e) => handleImageError(e)}
               />
             ) : (
-              <div className="w-8 h-8 rounded bg-[#0c5642] border border-[#eab849]/40 text-[#f2cb66] flex items-center justify-center font-display font-bold text-sm shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-display font-bold text-sm shrink-0">
                 {displayName.charAt(0) || 'S'}
               </div>
             )}
             <div className="min-w-0">
               <div
-                className="font-display font-semibold text-[13.5px] text-white leading-tight truncate"
+                className="font-display font-bold text-[13.5px] text-slate-900 dark:text-white leading-tight truncate"
                 title={displayName}
               >
                 {displayName}
               </div>
-              <div className="text-[11.5px] text-[#f0c65d] leading-tight truncate mt-0.5 tabular-nums">
+              <div className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 leading-tight truncate mt-0.5 tabular-nums">
                 {displaySubtitle}
               </div>
             </div>
@@ -302,12 +293,12 @@ export const SidebarMenu: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-[#b7d3c8] hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 flex items-center justify-center text-slate-500 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer shrink-0"
             title="Tutup Menu"
             aria-label="Tutup Menu"
           >
-            <PanelLeftClose className="w-[18px] h-[18px] hidden lg:block" />
-            <X className="w-[18px] h-[18px] lg:hidden" />
+            <PanelLeftClose className="w-[17px] h-[17px] hidden lg:block" />
+            <X className="w-[17px] h-[17px] lg:hidden" />
           </button>
         </div>
 
@@ -315,11 +306,11 @@ export const SidebarMenu: React.FC<Props> = ({
         <nav className="relative flex-1 overflow-y-auto px-3 py-4 space-y-5 min-h-0">
           {sections.map((section) => (
             <div key={section.title}>
-              <div className="px-2.5 mb-1.5 text-[11.5px] font-medium text-[#8eb5a6]">
+              <div className="px-2.5 mb-2 text-[11px] font-semibold tracking-wider text-slate-400 dark:text-white">
                 {section.title}
               </div>
 
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const hasChildren = Boolean(item.children && item.children.length > 0);
@@ -333,30 +324,34 @@ export const SidebarMenu: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => toggleParentMenu(item.id)}
-                          className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-[13.5px] transition-colors text-left cursor-pointer ${
+                          className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-colors text-left cursor-pointer ${
                             isParentOfActive
-                              ? 'text-white font-semibold bg-white/[0.09]'
-                              : 'text-[#dceae4] hover:text-white hover:bg-white/[0.07] font-medium'
+                              ? 'text-emerald-700 dark:text-white font-semibold bg-emerald-50 dark:bg-slate-800/70'
+                              : 'text-slate-600 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 font-medium'
                           }`}
                           aria-expanded={isExpanded}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
                             <Icon
                               className={`w-[17px] h-[17px] shrink-0 ${
-                                isParentOfActive ? 'text-[#f0c65d]' : 'text-[#8eb5a6]'
+                                isParentOfActive
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-white'
                               }`}
                             />
                             <span className="truncate whitespace-nowrap">{item.label}</span>
                           </span>
                           <ChevronDown
                             className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
-                              isParentOfActive ? 'text-[#f0c65d]' : 'text-[#8eb5a6]'
+                              isParentOfActive
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-400 dark:text-white'
                             } ${isExpanded ? 'rotate-0' : '-rotate-90'}`}
                           />
                         </button>
 
                         {isExpanded && (
-                          <ul className="mt-1 space-y-0.5 pl-[32px] pr-1">
+                          <ul className="mt-1 space-y-0.5 pl-[34px] pr-1">
                             {item.children.map((child) => {
                               const childActive = isChildActive(child.id, child.subTab);
                               return (
@@ -364,10 +359,10 @@ export const SidebarMenu: React.FC<Props> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleNavigate(child.id, child.subTab)}
-                                    className={`w-full min-h-[36px] flex items-center px-2.5 py-1.5 rounded-md text-[13px] transition-colors text-left cursor-pointer ${
+                                    className={`w-full min-h-[36px] flex items-center px-2.5 py-1.5 rounded-lg text-[12.5px] transition-colors text-left cursor-pointer ${
                                       childActive
-                                        ? 'bg-[#0e5a46] text-[#fde68a] font-semibold ring-1 ring-[#eab849]/35'
-                                        : 'text-[#c9ded5] hover:text-white hover:bg-white/[0.07] font-normal'
+                                        ? 'bg-emerald-500 text-white font-semibold'
+                                        : 'text-slate-600 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 font-normal'
                                     }`}
                                   >
                                     <span className="truncate whitespace-nowrap">{child.label}</span>
@@ -387,16 +382,16 @@ export const SidebarMenu: React.FC<Props> = ({
                         type="button"
                         onClick={() => handleNavigate(item.id, item.subTab)}
                         aria-current={active ? 'page' : undefined}
-                        className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-[13.5px] transition-colors text-left cursor-pointer ${
+                        className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition-colors text-left cursor-pointer ${
                           active
-                            ? 'bg-[#0e5a46] text-white font-semibold ring-1 ring-[#eab849]/35'
-                            : 'text-[#dceae4] hover:text-white hover:bg-white/[0.07] font-medium'
+                            ? 'bg-emerald-500 text-white font-semibold'
+                            : 'text-slate-600 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 font-medium'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-[17px] h-[17px] shrink-0 ${
-                              active ? 'text-[#f0c65d]' : 'text-[#8eb5a6]'
+                              active ? 'text-white' : 'text-slate-400 dark:text-white'
                             }`}
                           />
                           <span className="truncate whitespace-nowrap">{item.label}</span>
@@ -404,8 +399,8 @@ export const SidebarMenu: React.FC<Props> = ({
 
                         {item.badge !== undefined && item.badge > 0 && (
                           <span
-                            className={`text-[12px] font-mono tabular-nums shrink-0 ${
-                              active ? 'text-[#f0c65d] font-semibold' : 'text-[#9ec0b2]'
+                            className={`text-[11.5px] font-mono tabular-nums shrink-0 ${
+                              active ? 'text-emerald-50 font-semibold' : 'text-slate-400 dark:text-white'
                             }`}
                           >
                             {item.badge}
@@ -421,12 +416,12 @@ export const SidebarMenu: React.FC<Props> = ({
         </nav>
 
         {/* Bottom account footer */}
-        <div className="relative px-4 py-3.5 border-t border-white/10 bg-[#04281f]/95 shrink-0">
+        <div className="relative px-4 py-3.5 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#0b1220]/70 shrink-0">
           <div className="min-w-0">
-            <div className="text-[13px] font-semibold text-white truncate">
+            <div className="text-[13px] font-semibold text-slate-900 dark:text-white truncate">
               {currentUser.name}
             </div>
-            <div className="text-[11.5px] text-[#9ec0b2] truncate mt-0.5 tabular-nums">
+            <div className="text-[11.5px] text-slate-500 dark:text-white truncate mt-0.5 tabular-nums">
               {roleLabel}
             </div>
           </div>

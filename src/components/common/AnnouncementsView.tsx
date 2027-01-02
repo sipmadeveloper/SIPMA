@@ -276,16 +276,16 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
   return (
     <div className="space-y-4" id="sipma-announcements">
       {/* ================= CLEAN SINGLE-ROW TOOLBAR (PC & HP) ================= */}
-      <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-row items-center gap-2 sm:gap-3">
+      <div className="bg-white dark:bg-[#111c2d] p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs flex flex-row items-center gap-2 sm:gap-3">
         {/* 1. Search Box (Flexible width) */}
         <div className="relative flex-1 min-w-0">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-white absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari pengumuman..."
-            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all truncate"
+            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-1.5 sm:py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/70 focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none transition-all truncate"
           />
         </div>
 
@@ -294,7 +294,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
           <select
             value={filterRole}
             onChange={(e) => setFilterRole(e.target.value)}
-            className="w-full px-2 sm:px-2.5 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none cursor-pointer truncate"
+            className="w-full px-2 sm:px-2.5 py-1.5 sm:py-2 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs font-semibold text-slate-700 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none cursor-pointer truncate"
             title="Pilih Kategori Sasaran"
           >
             <option value="all">Semua Kategori</option>
@@ -320,14 +320,14 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
       {/* ================= ANNOUNCEMENTS LIST ================= */}
       <div className="grid grid-cols-1 gap-4">
         {filteredAnnouncements.length === 0 ? (
-          <div className="bg-white p-12 text-center rounded-3xl border border-slate-200 text-slate-400 space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+          <div className="bg-white dark:bg-[#111c2d] p-12 text-center rounded-3xl border border-slate-200 dark:border-slate-800/80 text-slate-400 dark:text-white space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-white flex items-center justify-center">
               <Bell className="w-6 h-6" />
             </div>
-            <div className="font-bold text-slate-700 text-base">
+            <div className="font-bold text-slate-700 dark:text-white text-base">
               {searchQuery ? 'Tidak ada pengumuman yang sesuai kata kunci pencarian' : 'Belum ada pengumuman yang diterbitkan'}
             </div>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <p className="text-xs text-slate-500 dark:text-white max-w-md mx-auto">
               {canManage
                 ? 'Klik tombol "Tambah Pengumuman" di atas untuk menerbitkan pengumuman resmi bagi calon murid dan panitia madrasah.'
                 : 'Pengumuman resmi dari panitia PPDB akan muncul di halaman ini saat telah dipublikasikan.'}
@@ -351,26 +351,26 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
             return (
               <div
                 key={anc.announcement_id}
-                className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4 hover:border-emerald-300 transition-all group"
+                className="bg-white dark:bg-[#111c2d] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-sm space-y-4 hover:border-emerald-300 transition-all group"
               >
                 {/* Header row */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <div className="flex items-start sm:items-center gap-3.5">
                     <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                       <Bell className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-slate-900 text-base sm:text-lg group-hover:text-emerald-950 transition-colors">
+                      <h3 className="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg group-hover:text-emerald-950 transition-colors">
                         {anc.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium mt-1">
-                        <span className="font-bold text-slate-700 flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-white font-medium mt-1">
+                        <span className="font-bold text-slate-700 dark:text-white flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-emerald-600" />
                           {anc.author_name || 'Panitia PPDB'}
                         </span>
                         <span>•</span>
                         <span className="font-mono flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-white" />
                           {anc.date}
                         </span>
                       </div>
@@ -379,13 +379,13 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
 
                   {/* Badges & Actions */}
                   <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                    <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase flex items-center gap-1">
+                    <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 uppercase flex items-center gap-1">
                       <Globe className="w-3 h-3 text-emerald-600" />
                       Target: {anc.target_role.replace('_', ' ')}
                     </span>
 
                     {schObj && (
-                      <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1">
+                      <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 flex items-center gap-1">
                         <Building2 className="w-3 h-3 text-blue-600" />
                         {schObj.school_name}
                       </span>
@@ -395,7 +395,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     <button
                       type="button"
                       onClick={() => handleCopy(anc.announcement_id, `${anc.title}\n\n${anc.content}`)}
-                      className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
+                      className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 rounded-xl transition-colors cursor-pointer"
                       title="Salin Isi Pengumuman"
                     >
                       {copiedId === anc.announcement_id ? (
@@ -411,7 +411,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                         <button
                           type="button"
                           onClick={() => handleStartEdit(anc)}
-                          className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
+                          className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 rounded-xl transition-colors cursor-pointer"
                           title="Edit Pengumuman"
                         >
                           <Edit3 className="w-4 h-4" />
@@ -421,7 +421,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(anc.announcement_id)}
-                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                            className="p-2 text-slate-400 dark:text-white hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-xl transition-colors cursor-pointer"
                             title="Hapus Pengumuman"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -433,7 +433,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                 </div>
 
                 {/* Content body */}
-                <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-100 font-sans">
+                <div className="text-sm text-slate-700 dark:text-white leading-relaxed whitespace-pre-line bg-slate-50/70 dark:bg-[#0e1726]/70 p-4 sm:p-5 rounded-2xl border border-slate-100 dark:border-slate-800 font-sans">
                   {anc.content}
                 </div>
               </div>
@@ -445,18 +445,18 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
       {/* ================= SPACIOUS POPUP MODAL (FORM PENGISIAN PENGUMUMAN) ================= */}
       {showModal && canManage && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150 relative z-10">
+          <div className="bg-white dark:bg-[#111c2d] rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150 relative z-10">
             {/* Modal Header */}
-            <div className="px-6 py-4.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+            <div className="px-6 py-4.5 bg-slate-50 dark:bg-[#0e1726] border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
                     {editingId ? 'Edit Pengumuman' : 'Tambah Pengumuman Baru'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-white">
                     Lengkapi formulir di bawah ini untuk menerbitkan pengumuman resmi PPDB.
                   </p>
                 </div>
@@ -465,7 +465,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
               <button
                 type="button"
                 onClick={handleCloseModal}
-                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer"
+                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                 title="Tutup Modal"
               >
                 <X className="w-5 h-5" />
@@ -475,8 +475,8 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
             {/* Modal Body - Spacious Form Fields */}
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
               {/* Quick Template Picker Bar */}
-              <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+              <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/30 rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950 dark:text-emerald-200">
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                   <span>Pilih Format Siap Pakai (Template Cepat):</span>
                 </div>
@@ -484,36 +484,36 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                   <button
                     type="button"
                     onClick={() => handleApplyTemplate('jadwal')}
-                    className="px-3 py-1.5 bg-white hover:bg-emerald-100/80 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-white dark:bg-[#111c2d] hover:bg-emerald-100/80 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <Calendar className="w-3.5 h-3.5 text-emerald-700" />
+                    <Calendar className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     <span>Jadwal Tes & Verifikasi</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleApplyTemplate('berkas')}
-                    className="px-3 py-1.5 bg-white hover:bg-emerald-100/80 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-white dark:bg-[#111c2d] hover:bg-emerald-100/80 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                    <FileText className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     <span>Perbaikan Berkas</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleApplyTemplate('kelulusan')}
-                    className="px-3 py-1.5 bg-white hover:bg-emerald-100/80 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-white dark:bg-[#111c2d] hover:bg-emerald-100/80 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <GraduationCap className="w-3.5 h-3.5 text-emerald-700" />
+                    <GraduationCap className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     <span>Pengumuman Kelulusan</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleApplyTemplate('info')}
-                    className="px-3 py-1.5 bg-white hover:bg-emerald-100/80 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-white dark:bg-[#111c2d] hover:bg-emerald-100/80 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <Info className="w-3.5 h-3.5 text-emerald-700" />
+                    <Info className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     <span>Informasi Umum</span>
                   </button>
                 </div>
@@ -521,7 +521,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
 
               {/* 1. Judul Pengumuman */}
               <div className="space-y-1.5">
-                <label className="block text-sm font-bold text-slate-900">
+                <label className="block text-sm font-bold text-slate-900 dark:text-white">
                   Judul Pengumuman <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -529,14 +529,14 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Contoh: Jadwal Pelaksanaan Tes BTQ & Verifikasi Berkas PPDB 2026/2027"
-                  className="w-full px-4 py-3 bg-slate-50 focus:bg-white border-2 border-slate-200 focus:border-emerald-500 rounded-2xl text-sm sm:text-base font-bold text-slate-900 outline-none transition-all placeholder:text-slate-400 placeholder:font-normal"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-[#0e1726] focus:bg-white dark:focus:bg-[#0e1726] border-2 border-slate-200 dark:border-slate-800/80 focus:border-emerald-500 rounded-2xl text-sm sm:text-base font-bold text-slate-900 dark:text-white outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-white/70 placeholder:font-normal"
                   required
                 />
               </div>
 
               {/* 2. Sasaran Penerima */}
               <div className="space-y-2">
-                <label className="block text-sm font-bold text-slate-900">
+                <label className="block text-sm font-bold text-slate-900 dark:text-white">
                   Sasaran Penerima Pengumuman <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -545,19 +545,19 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     onClick={() => setTargetRole('all')}
                     className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                       targetRole === 'all'
-                        ? 'border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
+                        ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-500/10 ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726] hover:bg-white dark:hover:bg-[#162338]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className={`p-2 rounded-xl ${targetRole === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                      <div className={`p-2 rounded-xl ${targetRole === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700/80 text-slate-600 dark:text-white'}`}>
                         <Globe className="w-4 h-4" />
                       </div>
                       {targetRole === 'all' && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-slate-900">Semua Pengguna</div>
-                      <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                      <div className="font-bold text-xs text-slate-900 dark:text-white">Semua Pengguna</div>
+                      <div className="text-[10px] text-slate-500 dark:text-white leading-tight mt-0.5">
                         Landing Page, Calon Murid, & Panitia
                       </div>
                     </div>
@@ -568,19 +568,19 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     onClick={() => setTargetRole('calon_murid')}
                     className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                       targetRole === 'calon_murid'
-                        ? 'border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
+                        ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-500/10 ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726] hover:bg-white dark:hover:bg-[#162338]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className={`p-2 rounded-xl ${targetRole === 'calon_murid' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                      <div className={`p-2 rounded-xl ${targetRole === 'calon_murid' ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700/80 text-slate-600 dark:text-white'}`}>
                         <GraduationCap className="w-4 h-4" />
                       </div>
                       {targetRole === 'calon_murid' && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-slate-900">Calon Murid & Wali</div>
-                      <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                      <div className="font-bold text-xs text-slate-900 dark:text-white">Calon Murid & Wali</div>
+                      <div className="text-[10px] text-slate-500 dark:text-white leading-tight mt-0.5">
                         Khusus pendaftar login di portal siswa
                       </div>
                     </div>
@@ -591,19 +591,19 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     onClick={() => setTargetRole('admin_sekolah')}
                     className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                       targetRole === 'admin_sekolah'
-                        ? 'border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
+                        ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-500/10 ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726] hover:bg-white dark:hover:bg-[#162338]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className={`p-2 rounded-xl ${targetRole === 'admin_sekolah' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                      <div className={`p-2 rounded-xl ${targetRole === 'admin_sekolah' ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700/80 text-slate-600 dark:text-white'}`}>
                         <Building2 className="w-4 h-4" />
                       </div>
                       {targetRole === 'admin_sekolah' && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-slate-900">Panitia Madrasah</div>
-                      <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                      <div className="font-bold text-xs text-slate-900 dark:text-white">Panitia Madrasah</div>
+                      <div className="text-[10px] text-slate-500 dark:text-white leading-tight mt-0.5">
                         Khusus panitia verifikator madrasah
                       </div>
                     </div>
@@ -614,13 +614,13 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
               {/* 3. Target Madrasah Spesifik (Opsional) */}
               {allSchools.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-white">
                     Tujuan Madrasah Spesifik (Opsional)
                   </label>
                   <select
                     value={selectedSchoolId}
                     onChange={(e) => setSelectedSchoolId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726]"
                   >
                     <option value="all">Semua Madrasah (Umum untuk Seluruh Satuan Pendidikan)</option>
                     {allSchools.map((sch) => (
@@ -635,7 +635,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
               {/* 4. Isi Pesan Pengumuman */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-sm font-bold text-slate-900">
+                  <label className="text-sm font-bold text-slate-900 dark:text-white">
                     Isi Pesan Pengumuman Lengkap <span className="text-rose-500">*</span>
                   </label>
 
@@ -644,7 +644,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     <button
                       type="button"
                       onClick={() => handleInsertHelper('• ')}
-                      className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="p-1.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title="Sisipkan Poin / Bullet"
                     >
                       <List className="w-3.5 h-3.5" />
@@ -653,7 +653,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     <button
                       type="button"
                       onClick={() => handleInsertHelper('1. ')}
-                      className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="p-1.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title="Sisipkan Nomor Urut"
                     >
                       <ListOrdered className="w-3.5 h-3.5" />
@@ -662,7 +662,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     <button
                       type="button"
                       onClick={() => handleInsertHelper('----------------------------------------\n')}
-                      className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="p-1.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title="Sisipkan Garis Pembatas"
                     >
                       <span className="text-[10px] font-mono">⎯⎯ Garis</span>
@@ -670,10 +670,10 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     <button
                       type="button"
                       onClick={() => handleInsertHelper('⚠️ CATATAN PENTING: ')}
-                      className="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="p-1.5 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-500/30 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title="Sisipkan Peringatan Penting"
                     >
-                      <AlertTriangle className="w-3 h-3 text-amber-700" />
+                      <AlertTriangle className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                       <span className="text-[10px]">Peringatan</span>
                     </button>
                   </div>
@@ -686,12 +686,12 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Tuliskan detail pengumuman secara terperinci, jadwal, tata tertib, atau informasi penting lainnya..."
-                  className="w-full px-4 py-3.5 bg-slate-50 focus:bg-white border-2 border-slate-200 focus:border-emerald-500 rounded-2xl text-sm sm:text-base font-normal text-slate-900 outline-none transition-all leading-relaxed placeholder:text-slate-400 font-sans min-h-[220px] sm:min-h-[260px]"
+                  className="w-full px-4 py-3.5 bg-slate-50 dark:bg-[#0e1726] focus:bg-white dark:focus:bg-[#0e1726] border-2 border-slate-200 dark:border-slate-800/80 focus:border-emerald-500 rounded-2xl text-sm sm:text-base font-normal text-slate-900 dark:text-white outline-none transition-all leading-relaxed placeholder:text-slate-400 dark:placeholder:text-white/70 font-sans min-h-[220px] sm:min-h-[260px]"
                   required
                 />
 
                 {/* Word & Char counter */}
-                <div className="flex items-center justify-between text-xs text-slate-500 px-1 pt-1">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-white px-1 pt-1">
                   <div className="flex items-center gap-3">
                     <span>{content.trim() ? content.trim().split(/\s+/).length : 0} Kata</span>
                     <span>•</span>
@@ -709,20 +709,20 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
                     type="checkbox"
                     checked={isPublished}
                     onChange={(e) => setIsPublished(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded-md border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                    className="w-4 h-4 text-emerald-600 rounded-md border-slate-300 dark:border-slate-700 focus:ring-emerald-500 cursor-pointer"
                   />
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-slate-800 dark:text-white">
                     Publikasikan Langsung ke Portal (Status Aktif)
                   </span>
                 </label>
               </div>
 
               {/* Modal Footer Actions */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                  className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -744,16 +744,16 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
       {/* ================= DELETE CONFIRMATION MODAL ================= */}
       {deleteConfirmId && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in relative z-10">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+          <div className="bg-white dark:bg-[#111c2d] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4 animate-in fade-in relative z-10">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-extrabold text-base text-slate-900">
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
                 Hapus Pengumuman Ini?
               </h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-white leading-relaxed">
                 Pengumuman yang dihapus tidak akan lagi tampil di dashboard siswa, madrasah, dan portal resmi.
               </p>
             </div>
@@ -762,7 +762,7 @@ Terima kasih atas kerja sama dan partisipasi seluruh masyarakat.`
               <button
                 type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Batal
               </button>

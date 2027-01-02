@@ -60,10 +60,10 @@ export const NotificationBellDropdown: React.FC<Props> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative w-9 h-9 flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
+        className={`relative w-9 h-9 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
           isOpen
-            ? 'bg-slate-100 text-slate-950 border-slate-300'
-            : 'bg-white text-slate-600 hover:text-slate-950 hover:bg-slate-100 border-slate-200'
+            ? 'bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white border-slate-300 dark:border-slate-600'
+            : 'bg-white dark:bg-[#162235] text-slate-600 dark:text-white hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/70'
         }`}
         title="Notifikasi Pendaftar Baru"
         aria-label="Buka Notifikasi Pendaftar Baru"
@@ -79,14 +79,14 @@ export const NotificationBellDropdown: React.FC<Props> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-1.25rem)] bg-white rounded-lg shadow-lg border border-slate-200 overflow-hidden z-50">
+        <div className="absolute right-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-1.25rem)] bg-white dark:bg-[#111c2d] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-[#111c2d]">
             <div className="min-w-0">
-              <h4 className="text-[13.5px] font-semibold text-slate-900 leading-tight">
+              <h4 className="text-[13.5px] font-semibold text-slate-900 dark:text-white leading-tight">
                 Notifikasi Pendaftar
               </h4>
-              <p className="text-[11.5px] text-slate-500 mt-0.5 tabular-nums">
+              <p className="text-[11.5px] text-slate-500 dark:text-white mt-0.5 tabular-nums">
                 {unreadCount > 0 ? `${unreadCount} belum dibuka` : 'Semua sudah ditinjau'}
               </p>
             </div>
@@ -95,7 +95,7 @@ export const NotificationBellDropdown: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={toggleSound}
-                className="w-8 h-8 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title={soundOn ? 'Matikan bunyi notifikasi' : 'Nyalakan bunyi notifikasi'}
               >
                 {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-60" />}
@@ -104,7 +104,7 @@ export const NotificationBellDropdown: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-white hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Tutup"
               >
                 <X className="w-4 h-4" />
@@ -113,25 +113,25 @@ export const NotificationBellDropdown: React.FC<Props> = ({
           </div>
 
           {unreadCount > 0 && (
-            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-end">
+            <div className="px-4 py-2 bg-slate-50 dark:bg-[#0e1726] border-b border-slate-100 dark:border-slate-800 flex items-center justify-end">
               <button
                 type="button"
                 onClick={onMarkAllAsRead}
-                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-slate-600 hover:text-[#053b2e] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-slate-600 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-[#053b2e]" />
+                <CheckCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Tandai semua dibaca</span>
               </button>
             </div>
           )}
 
           {/* List */}
-          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
             {notifications.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <Inbox className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-                <p className="text-[13px] font-medium text-slate-700">Belum ada pendaftar baru</p>
-                <p className="text-[12px] text-slate-500 mt-1 max-w-[230px] mx-auto leading-relaxed">
+                <Inbox className="w-7 h-7 text-slate-300 dark:text-white mx-auto mb-2" />
+                <p className="text-[13px] font-medium text-slate-700 dark:text-white">Belum ada pendaftar baru</p>
+                <p className="text-[12px] text-slate-500 dark:text-white mt-1 max-w-[230px] mx-auto leading-relaxed">
                   Daftar akan terisi otomatis saat calon murid baru mengirim pendaftaran.
                 </p>
               </div>
@@ -145,19 +145,19 @@ export const NotificationBellDropdown: React.FC<Props> = ({
                 return (
                   <div
                     key={item.id}
-                    className="px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-3"
+                    className="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start gap-3"
                   >
                     <div className="shrink-0 mt-0.5">
                       {stu?.photo_url ? (
                         <img
                           src={normalizeImageUrl(stu.photo_url)}
                           alt={stu.name}
-                          className="w-8 h-8 rounded object-cover border border-slate-200"
+                          className="w-8 h-8 rounded object-cover border border-slate-200 dark:border-slate-700"
                           referrerPolicy="no-referrer"
                           onError={(e) => handleImageError(e)}
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded bg-slate-100 text-slate-600 flex items-center justify-center font-semibold text-xs border border-slate-200">
+                        <div className="w-8 h-8 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-white flex items-center justify-center font-semibold text-xs border border-slate-200 dark:border-slate-700">
                           {initial}
                         </div>
                       )}
@@ -165,16 +165,16 @@ export const NotificationBellDropdown: React.FC<Props> = ({
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-slate-900 truncate">
+                        <span className="text-[13px] font-semibold text-slate-900 dark:text-white truncate">
                           {stu?.name || 'Calon Murid'}
                         </span>
-                        <span className="text-[11px] text-slate-400 whitespace-nowrap tabular-nums">
+                        <span className="text-[11px] text-slate-400 dark:text-white whitespace-nowrap tabular-nums">
                           {timeAgo}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[11.5px] text-slate-500">
-                        <span className="font-mono text-slate-700 tabular-nums">
+                      <div className="flex items-center gap-1.5 mt-0.5 text-[11.5px] text-slate-500 dark:text-white">
+                        <span className="font-mono text-slate-700 dark:text-white tabular-nums">
                           {app.registration_number}
                         </span>
                         <span>&middot;</span>
@@ -182,7 +182,7 @@ export const NotificationBellDropdown: React.FC<Props> = ({
                       </div>
 
                       {item.schoolName && (
-                        <div className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                        <div className="text-[11.5px] text-slate-500 dark:text-white truncate mt-0.5">
                           {item.schoolName}
                         </div>
                       )}
@@ -193,7 +193,7 @@ export const NotificationBellDropdown: React.FC<Props> = ({
                           onOpenApplicant(app.registration_number);
                           setIsOpen(false);
                         }}
-                        className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-[#053b2e] hover:underline cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                       >
                         <span>Buka berkas</span>
                         <ExternalLink className="w-3 h-3" />

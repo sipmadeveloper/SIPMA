@@ -168,14 +168,10 @@ export const PrintBuktiPendaftaran: React.FC<Props> = ({
     try {
       const fileName = `Bukti_Pendaftaran_${regNumberSafe}.pdf`;
       const targetElementId = sheetId || 'sipma-print-sheet';
-      const success = await downloadElementAsPdf(targetElementId, fileName);
-      if (!success) {
-        handleDownloadWordDoc();
-      }
+      await downloadElementAsPdf(targetElementId, fileName);
       onDownloaded?.();
     } catch (e) {
       console.warn('PDF download error:', e);
-      handleDownloadWordDoc();
       onDownloaded?.();
     } finally {
       setIsGeneratingPdf(false);

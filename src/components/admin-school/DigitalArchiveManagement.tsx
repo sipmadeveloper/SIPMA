@@ -531,23 +531,23 @@ _Panitia PPDB ${school.school_name}_`;
         <div className="space-y-4">
           {/* Search & Filter Bar */}
           {/* Practical Compact Filters for Document Detection: Sejajar Rapi 1 Baris */}
-          <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs max-w-full overflow-hidden">
+          <div className="bg-white dark:bg-[#111c2d] p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-2xs max-w-full overflow-hidden">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full min-w-0">
               {/* Search Box */}
               <div className="relative flex-1 min-w-0">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-slate-400 dark:text-white absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchStudentQuery}
                   onChange={(e) => setSearchStudentQuery(e.target.value)}
                   placeholder="Cari nama murid, no. pendaftaran, NISN..."
-                  className="w-full pl-8 pr-7 h-8.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/70"
+                  className="w-full pl-8 pr-7 h-8.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/70 dark:bg-[#0e1726]/70"
                 />
                 {searchStudentQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchStudentQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white text-xs font-bold cursor-pointer"
                   >
                     ✕
                   </button>
@@ -560,7 +560,7 @@ _Panitia PPDB ${school.school_name}_`;
                 <select
                   value={completenessFilter}
                   onChange={(e) => setCompletenessFilter(e.target.value as CompletenessFilter)}
-                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-semibold cursor-pointer shrink-0"
+                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] font-semibold cursor-pointer shrink-0"
                 >
                   <option value="all">Semua Kelengkapan ({studentDetectionList.length})</option>
                   <option value="complete">Lengkap ({detectionStats.completeCount})</option>
@@ -572,7 +572,7 @@ _Panitia PPDB ${school.school_name}_`;
                 <select
                   value={pathwayFilter}
                   onChange={(e) => setPathwayFilter(e.target.value)}
-                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 cursor-pointer shrink-0"
+                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] cursor-pointer shrink-0"
                 >
                   <option value="all">Semua Jalur</option>
                   <option value="zonasi">Zonasi</option>
@@ -590,7 +590,7 @@ _Panitia PPDB ${school.school_name}_`;
                       setCompletenessFilter('all');
                       setPathwayFilter('all');
                     }}
-                    className="h-8.5 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
+                    className="h-8.5 px-2.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
                   >
                     Reset
                   </button>
@@ -600,13 +600,13 @@ _Panitia PPDB ${school.school_name}_`;
                 <button
                   type="button"
                   onClick={handleExportCompletenessCsv}
-                  className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg text-emerald-700 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+                  className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-500/40 rounded-lg text-emerald-700 dark:text-emerald-400 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
                   title="Unduh rekap inventaris kelengkapan berkas seluruh calon murid (Excel / CSV)"
                   aria-label="Unduh Rekap Kelengkapan Excel"
                 >
                   <span className="relative inline-flex items-center justify-center">
                     <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                    <ArrowDown className="w-2.5 h-2.5 text-emerald-700 absolute -bottom-1 -right-1 bg-white rounded-full ring-1 ring-emerald-500 stroke-[3]" />
+                    <ArrowDown className="w-2.5 h-2.5 text-emerald-700 dark:text-emerald-400 absolute -bottom-1 -right-1 bg-white dark:bg-[#111c2d] rounded-full ring-1 ring-emerald-500 stroke-[3]" />
                   </span>
                 </button>
               </div>
@@ -615,18 +615,18 @@ _Panitia PPDB ${school.school_name}_`;
 
           {/* List of Students with Document Detection (Simple & Compact) */}
           {filteredDetectionList.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+            <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 p-12 text-center shadow-xs">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-white flex items-center justify-center mb-3">
                 <CheckSquare className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-bold text-slate-900">Tidak ada data pendaftar yang cocok</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Tidak ada data pendaftar yang cocok</h3>
+              <p className="text-xs text-slate-500 dark:text-white mt-1 max-w-md mx-auto">
                 Silakan sesuaikan kriteria pencarian atau filter status kelengkapan dokumen di atas.
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-              <div className="divide-y divide-slate-100">
+            <div className="bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-2xs overflow-hidden">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {paginatedDetectionList.map((item) => {
                   const s = item.student;
                   const app = item.app;
@@ -635,12 +635,12 @@ _Panitia PPDB ${school.school_name}_`;
                   return (
                     <div
                       key={app.registration_number}
-                      className="p-3 sm:px-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
+                      className="p-3 sm:px-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
                     >
                       {/* Left: Foto, Nomor Pendaftaran, Nama */}
                       <div className="flex items-center gap-3 min-w-0">
                         {/* Foto */}
-                        <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 border border-emerald-200">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 border border-emerald-200 dark:border-emerald-500/30">
                           {avatarUrl ? (
                             <img
                               src={normalizeImageUrl(avatarUrl)}
@@ -659,13 +659,13 @@ _Panitia PPDB ${school.school_name}_`;
                         {/* No Reg & Nama */}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                            <span className="font-mono text-[11px] font-bold bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800/80">
                               {app.registration_number}
                             </span>
-                            <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                            <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">
                               {s?.name || 'Calon Murid'}
                             </span>
-                            <span className="text-[10px] font-bold uppercase bg-slate-50 text-slate-600 px-1.5 py-0.2 rounded border border-slate-200">
+                            <span className="text-[10px] font-bold uppercase bg-slate-50 dark:bg-[#0e1726] text-slate-600 dark:text-white px-1.5 py-0.2 rounded border border-slate-200 dark:border-slate-800/80">
                               Jalur {app.pathway}
                             </span>
                           </div>
@@ -676,57 +676,57 @@ _Panitia PPDB ${school.school_name}_`;
                       <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0">
                         {/* KK */}
                         {item.docKK ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                             <span>KK</span>
                             <button
                               type="button"
                               onClick={() => setPreviewDoc(item.docKK!)}
-                              className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                              className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                               title="Lihat Berkas Kartu Keluarga"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                             KK
                           </span>
                         )}
 
                         {/* Akta Lahir */}
                         {item.docAkta ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                             <span>Akta Lahir</span>
                             <button
                               type="button"
                               onClick={() => setPreviewDoc(item.docAkta!)}
-                              className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                              className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                               title="Lihat Berkas Akta Kelahiran"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                             Akta Lahir
                           </span>
                         )}
 
                         {/* Ijazah / SKL */}
                         {item.docIjazah ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                             <span>Ijazah/SKL</span>
                             <button
                               type="button"
                               onClick={() => setPreviewDoc(item.docIjazah!)}
-                              className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                              className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                               title="Lihat Berkas Ijazah / SKL"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                             Ijazah/SKL
                           </span>
                         )}
@@ -734,19 +734,19 @@ _Panitia PPDB ${school.school_name}_`;
                         {/* Dokumen Jalur / Tambahan (dll) */}
                         {app.pathway === 'afirmasi' && (
                           item.docAfirmasi ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                               <span>KIP/PKH</span>
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(item.docAfirmasi!)}
-                                className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                                className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                                 title="Lihat Berkas Afirmasi"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                               KIP/PKH
                             </span>
                           )
@@ -754,19 +754,19 @@ _Panitia PPDB ${school.school_name}_`;
 
                         {app.pathway === 'prestasi' && (
                           item.docPrestasi ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                               <span>Sertifikat</span>
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(item.docPrestasi!)}
-                                className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                                className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                                 title="Lihat Sertifikat Prestasi"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                               Sertifikat
                             </span>
                           )
@@ -774,19 +774,19 @@ _Panitia PPDB ${school.school_name}_`;
 
                         {app.pathway === 'mutasi' && (
                           item.docMutasi ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 font-bold text-xs">
                               <span>Surat Mutasi</span>
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(item.docMutasi!)}
-                                className="p-0.5 hover:bg-emerald-100 rounded text-emerald-800 transition-colors cursor-pointer"
+                                className="p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded text-emerald-800 dark:text-emerald-300 transition-colors cursor-pointer"
                                 title="Lihat Surat Mutasi"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 font-bold text-xs">
                               Surat Mutasi
                             </span>
                           )
@@ -815,22 +815,22 @@ _Panitia PPDB ${school.school_name}_`;
       {activeMainTab === 'files_gallery' && (
         <div className="space-y-4">
           {/* Controls & Filter Bar */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-[#111c2d] p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-3">
             {/* 1. Fitur Cari Nama Berkas / Murid (Terpisah di Atas Agar Lebih Lebar) */}
             <div className="relative w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-white absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchFileQuery}
                 onChange={(e) => setSearchFileQuery(e.target.value)}
                 placeholder="Cari nama calon murid, nomor pendaftaran, atau nama berkas..."
-                className="w-full pl-9.5 pr-8 h-9 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/70"
+                className="w-full pl-9.5 pr-8 h-9 text-xs rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/70 dark:bg-[#0e1726]/70"
               />
               {searchFileQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchFileQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white text-xs font-bold cursor-pointer"
                 >
                   ✕
                 </button>
@@ -838,13 +838,13 @@ _Panitia PPDB ${school.school_name}_`;
             </div>
 
             {/* 2. Filter Baris Bawah: Tahun Pendaftaran, Jenis Berkas, Murid, Lokasi, Status, View Switcher: Geser Horizontal di HP */}
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 overflow-x-auto max-w-full w-full pb-1 touch-pan-x flex-nowrap min-w-0">
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 overflow-x-auto max-w-full w-full pb-1 touch-pan-x flex-nowrap min-w-0">
               {/* Filter Pilihan Tahun Pendaftaran (Cukup Satu Kotak) */}
               <select
                 value={selectedYearFilter}
                 onChange={(e) => setSelectedYearFilter(e.target.value)}
                 aria-label="Filter Tahun Pendaftaran"
-                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-bold text-slate-800 cursor-pointer shrink-0"
+                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] font-bold text-slate-800 dark:text-white cursor-pointer shrink-0"
               >
                 <option value="all">Semua Tahun Pendaftaran ({allSchoolApps.length} Murid)</option>
                 {availableYears.map((yr) => (
@@ -859,7 +859,7 @@ _Panitia PPDB ${school.school_name}_`;
                 value={activeCategory}
                 onChange={(e) => setActiveCategory(e.target.value as CategoryFilter)}
                 aria-label="Filter Jenis Berkas"
-                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-bold text-slate-800 cursor-pointer shrink-0"
+                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] font-bold text-slate-800 dark:text-white cursor-pointer shrink-0"
               >
                 <option value="all">Semua Jenis Berkas ({schoolDocuments.length})</option>
                 <option value="kartu_keluarga">Kartu Keluarga (KK)</option>
@@ -877,7 +877,7 @@ _Panitia PPDB ${school.school_name}_`;
                 value={selectedStudentFilter}
                 onChange={(e) => setSelectedStudentFilter(e.target.value)}
                 aria-label="Filter Calon Murid"
-                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 cursor-pointer shrink-0 max-w-[190px]"
+                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] cursor-pointer shrink-0 max-w-[190px]"
               >
                 <option value="all">Semua Murid ({schoolApps.length})</option>
                 {schoolApps.map((a) => {
@@ -895,7 +895,7 @@ _Panitia PPDB ${school.school_name}_`;
                 value={cloudStatusFilter}
                 onChange={(e) => setCloudStatusFilter(e.target.value as any)}
                 aria-label="Filter Lokasi Penyimpanan"
-                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 cursor-pointer shrink-0"
+                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] cursor-pointer shrink-0"
               >
                 <option value="all">Semua Lokasi</option>
                 <option value="drive">Google Drive (Cloud)</option>
@@ -907,7 +907,7 @@ _Panitia PPDB ${school.school_name}_`;
                 value={verifyFilter}
                 onChange={(e) => setVerifyFilter(e.target.value as any)}
                 aria-label="Filter Status Verifikasi"
-                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 cursor-pointer shrink-0"
+                className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] cursor-pointer shrink-0"
               >
                 <option value="all">Semua Status</option>
                 <option value="terverifikasi">Terverifikasi</option>
@@ -928,7 +928,7 @@ _Panitia PPDB ${school.school_name}_`;
                     setVerifyFilter('all');
                     setSearchFileQuery('');
                   }}
-                  className="h-8.5 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
+                  className="h-8.5 px-2.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
                 >
                   Reset
                 </button>
@@ -936,12 +936,12 @@ _Panitia PPDB ${school.school_name}_`;
 
               {/* Sort Order Selector (Tata Urutan Model List) */}
               <div className="ml-auto flex items-center gap-1.5 shrink-0">
-                <span className="text-[11px] text-slate-500 font-semibold hidden sm:inline">Urutkan:</span>
+                <span className="text-[11px] text-slate-500 dark:text-white font-semibold hidden sm:inline">Urutkan:</span>
                 <select
                   value={sortOrder}
                   onChange={(e) => setSortOrder(e.target.value as any)}
                   aria-label="Urutan Berkas"
-                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 font-medium text-slate-800 cursor-pointer"
+                  className="h-8.5 px-2.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-[#0e1726] font-medium text-slate-800 dark:text-white cursor-pointer"
                 >
                   <option value="newest">Terbaru Diunggah</option>
                   <option value="oldest">Terlama Diunggah</option>
@@ -949,7 +949,7 @@ _Panitia PPDB ${school.school_name}_`;
                   <option value="reg">No. Pendaftaran</option>
                   <option value="size">Ukuran Terbesar</option>
                 </select>
-                <div className="h-8.5 px-2.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
+                <div className="h-8.5 px-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
                   <List className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Model List ({sortedFiles.length})</span>
                 </div>
@@ -959,20 +959,20 @@ _Panitia PPDB ${school.school_name}_`;
 
           {/* Files Content - Pure List Model */}
           {sortedFiles.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+            <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 p-12 text-center shadow-xs">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-white flex items-center justify-center mb-3">
                 <Archive className="w-7 h-7" />
               </div>
-              <h3 className="text-base font-bold text-slate-900">Belum ada dokumen yang sesuai kriteria</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Belum ada dokumen yang sesuai kriteria</h3>
+              <p className="text-xs text-slate-500 dark:text-white mt-1 max-w-md mx-auto">
                 Saat berkas pendaftaran diunggah atau kriteria pencarian direset, dokumen akan otomatis tersusun rapi dalam model list di sini.
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-600 border-collapse">
-                  <thead className="bg-slate-50/90 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+                <table className="w-full text-left text-xs text-slate-600 dark:text-white border-collapse">
+                  <thead className="bg-slate-50/90 dark:bg-[#0e1726]/90 text-[11px] font-bold text-slate-700 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-slate-800/80">
                     <tr>
                       <th className="py-3.5 px-4 w-12 text-center">No</th>
                       <th className="py-3.5 px-4">Calon Murid</th>
@@ -984,7 +984,7 @@ _Panitia PPDB ${school.school_name}_`;
                       <th className="py-3.5 px-4 text-center whitespace-nowrap min-w-[130px]">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     {paginatedFiles.map((doc, idx) => {
                       const student = students[doc.registration_number];
                       const cat = getDocCategory(doc.document_type);
@@ -995,13 +995,13 @@ _Panitia PPDB ${school.school_name}_`;
                       const previewUrl = doc.file_data_base64 || doc.drive_url || doc.local_url || '';
 
                       return (
-                        <tr key={doc.document_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3.5 px-4 text-center font-mono text-slate-400 font-bold">
+                        <tr key={doc.document_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                          <td className="py-3.5 px-4 text-center font-mono text-slate-400 dark:text-white font-bold">
                             {(safeFilesPage - 1) * filesPageSize + idx + 1}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900">{student?.name || 'Calon Murid'}</div>
-                            <div className="text-[11px] text-slate-400 font-mono">No. Reg: {doc.registration_number}</div>
+                            <div className="font-bold text-slate-900 dark:text-white">{student?.name || 'Calon Murid'}</div>
+                            <div className="text-[11px] text-slate-400 dark:text-white font-mono">No. Reg: {doc.registration_number}</div>
                           </td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-2.5">
@@ -1009,11 +1009,11 @@ _Panitia PPDB ${school.school_name}_`;
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(doc)}
-                                className="w-9 h-9 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center hover:ring-2 hover:ring-emerald-500 transition-all cursor-pointer shadow-2xs"
+                                className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-800/80 overflow-hidden shrink-0 flex items-center justify-center hover:ring-2 hover:ring-emerald-500 transition-all cursor-pointer shadow-2xs"
                                 title="Klik untuk pratinjau berkas"
                               >
                                 {isPdf ? (
-                                  <div className="w-full h-full bg-rose-50 flex items-center justify-center text-rose-600 font-black text-[10px]">
+                                  <div className="w-full h-full bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-600 font-black text-[10px]">
                                     PDF
                                   </div>
                                 ) : previewUrl ? (
@@ -1025,19 +1025,19 @@ _Panitia PPDB ${school.school_name}_`;
                                     onError={(e) => handleImageError(e)}
                                   />
                                 ) : (
-                                  <FileText className="w-4 h-4 text-slate-400" />
+                                  <FileText className="w-4 h-4 text-slate-400 dark:text-white" />
                                 )}
                               </button>
                               <div className="min-w-0 max-w-xs">
                                 <button
                                   type="button"
                                   onClick={() => setPreviewDoc(doc)}
-                                  className="font-bold text-slate-800 hover:text-emerald-700 hover:underline text-left truncate block max-w-[240px] cursor-pointer"
+                                  className="font-bold text-slate-800 dark:text-white hover:text-emerald-700 hover:underline text-left truncate block max-w-[240px] cursor-pointer"
                                   title={doc.file_name}
                                 >
                                   {doc.file_name}
                                 </button>
-                                <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                                <div className="text-[10px] text-slate-400 dark:text-white flex items-center gap-1.5 mt-0.5">
                                   <span>Diunggah: {new Date(doc.upload_time).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                 </div>
                               </div>
@@ -1046,14 +1046,14 @@ _Panitia PPDB ${school.school_name}_`;
                           <td className="py-3.5 px-4">
                             <span className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-bold ${
                               cat === 'kartu_keluarga'
-                                ? 'bg-blue-50 text-blue-800 border border-blue-200'
+                                ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30'
                                 : cat === 'akta_kelahiran'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30'
                                 : cat === 'ijazah_skl'
-                                ? 'bg-purple-50 text-purple-800 border border-purple-200'
+                                ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30'
                                 : cat === 'pas_foto'
-                                ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-500/30'
+                                : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                             }`}>
                               {cat === 'kartu_keluarga' && 'Kartu Keluarga (KK)'}
                               {cat === 'akta_kelahiran' && 'Akta Kelahiran'}
@@ -1062,15 +1062,15 @@ _Panitia PPDB ${school.school_name}_`;
                               {cat === 'pendukung' && 'Dokumen Jalur'}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-medium text-slate-700">{doc.file_size_kb || 0} KB</td>
+                          <td className="py-3.5 px-4 font-mono font-medium text-slate-700 dark:text-white">{doc.file_size_kb || 0} KB</td>
                           <td className="py-3.5 px-4">
                             {hasDrive ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
                                 <Cloud className="w-3 h-3 text-emerald-600" />
                                 <span>Tersimpan Cloud</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-white bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-800/80">
                                 <span>Lokal</span>
                               </span>
                             )}
@@ -1079,10 +1079,10 @@ _Panitia PPDB ${school.school_name}_`;
                             <span
                               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
                                 doc.verification_status === 'terverifikasi'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                                   : doc.verification_status === 'perlu_perbaikan'
                                   ? 'bg-orange-100 text-orange-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  : 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
                               }`}
                             >
                               {doc.verification_status || 'menunggu'}
@@ -1093,7 +1093,7 @@ _Panitia PPDB ${school.school_name}_`;
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(doc)}
-                                className="w-8 h-8 inline-flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg transition-all shadow-2xs shrink-0 active:scale-95 cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 rounded-lg transition-all shadow-2xs shrink-0 active:scale-95 cursor-pointer"
                                 title="Pratinjau Berkas"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1217,19 +1217,19 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in">
-      <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 px-6 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-between p-4 px-6 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-              {isPdf ? <FileText className="w-5 h-5 text-red-600" /> : <ImageIcon className="w-5 h-5 text-emerald-700" />}
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 flex items-center justify-center">
+              {isPdf ? <FileText className="w-5 h-5 text-red-600" /> : <ImageIcon className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 truncate max-w-md">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-md">
                 {doc.document_title || doc.file_name}
               </h3>
-              <p className="text-xs text-slate-500">
-                Pendaftar: <strong className="text-slate-800">{student?.name || 'Calon Murid'}</strong> ({doc.registration_number})
+              <p className="text-xs text-slate-500 dark:text-white">
+                Pendaftar: <strong className="text-slate-800 dark:text-white">{student?.name || 'Calon Murid'}</strong> ({doc.registration_number})
               </p>
             </div>
           </div>
@@ -1248,7 +1248,7 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1317,7 +1317,7 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
                 <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-slate-900 rounded-xl border border-slate-800">
                   <FileText className="w-16 h-16 text-red-500 mb-3" />
                   <h4 className="text-white font-bold text-sm mb-1">{doc.file_name}</h4>
-                  <p className="text-slate-400 text-xs max-w-sm mb-5">
+                  <p className="text-slate-400 dark:text-white text-xs max-w-sm mb-5">
                     Dokumen PDF terarsip secara otomatis. Anda dapat mengunduh atau membuka langsung berkas ini.
                   </p>
                   <div className="flex items-center gap-3">
@@ -1346,42 +1346,42 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
                   />
                 </div>
               ) : (
-                <div className="text-slate-400 text-xs">Pratinjau tidak tersedia</div>
+                <div className="text-slate-400 dark:text-white text-xs">Pratinjau tidak tersedia</div>
               )}
             </div>
           </div>
 
           {/* Right: Info & Verification Form */}
-          <div className="bg-slate-50 border-t lg:border-t-0 lg:border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto space-y-4">
+          <div className="bg-slate-50 dark:bg-[#0e1726] border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800/80 p-5 flex flex-col justify-between overflow-y-auto space-y-4">
             <div className="space-y-4">
               {/* Metadata */}
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <Info className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Metadata Berkas Terarsip</span>
                 </h4>
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-xs space-y-2">
+                <div className="bg-white dark:bg-[#111c2d] p-3.5 rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Nama Dokumen:</span>
-                    <span className="font-semibold text-slate-800 text-right">{doc.document_title}</span>
+                    <span className="text-slate-500 dark:text-white">Nama Dokumen:</span>
+                    <span className="font-semibold text-slate-800 dark:text-white text-right">{doc.document_title}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Kategori:</span>
-                    <span className="font-bold text-emerald-800 capitalize">{doc.document_type.replace(/_/g, ' ')}</span>
+                    <span className="text-slate-500 dark:text-white">Kategori:</span>
+                    <span className="font-bold text-emerald-800 dark:text-emerald-300 capitalize">{doc.document_type.replace(/_/g, ' ')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Nama File:</span>
-                    <span className="font-mono text-[11px] text-slate-700 truncate max-w-[160px] text-right" title={doc.file_name}>
+                    <span className="text-slate-500 dark:text-white">Nama File:</span>
+                    <span className="font-mono text-[11px] text-slate-700 dark:text-white truncate max-w-[160px] text-right" title={doc.file_name}>
                       {doc.file_name}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Ukuran:</span>
-                    <span className="font-mono font-semibold text-slate-800">{doc.file_size_kb || 0} KB</span>
+                    <span className="text-slate-500 dark:text-white">Ukuran:</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-white">{doc.file_size_kb || 0} KB</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Waktu Unggah:</span>
-                    <span className="text-slate-700 text-right">
+                    <span className="text-slate-500 dark:text-white">Waktu Unggah:</span>
+                    <span className="text-slate-700 dark:text-white text-right">
                       {new Date(doc.upload_time).toLocaleString('id-ID')}
                     </span>
                   </div>
@@ -1390,34 +1390,34 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
 
               {/* Cloud Storage Location */}
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <Cloud className="w-3.5 h-3.5 text-blue-600" />
                   <span>Lokasi Otomatis Google Drive</span>
                 </h4>
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-xs space-y-2">
+                <div className="bg-white dark:bg-[#111c2d] p-3.5 rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Status Penyimpanan:</span>
+                    <span className="text-slate-500 dark:text-white">Status Penyimpanan:</span>
                     {hasDrive ? (
-                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px]">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded text-[11px]">
                         Tersimpan di Cloud Google Drive
                       </span>
                     ) : (
-                      <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                      <span className="font-bold text-slate-700 dark:text-white bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded text-[11px]">
                         Penyimpanan Lokal
                       </span>
                     )}
                   </div>
                   {doc.drive_file_id && (
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">ID Berkas Drive:</span>
-                      <span className="font-mono text-[10px] text-slate-600 truncate max-w-[150px]" title={doc.drive_file_id}>
+                      <span className="text-slate-500 dark:text-white">ID Berkas Drive:</span>
+                      <span className="font-mono text-[10px] text-slate-600 dark:text-white truncate max-w-[150px]" title={doc.drive_file_id}>
                         {doc.drive_file_id}
                       </span>
                     </div>
                   )}
-                  <div className="pt-1 text-[11px] text-slate-500">
-                    <span className="block font-semibold text-slate-700">Hierarki Folder Kategori:</span>
-                    <span className="text-slate-600 block mt-0.5 font-mono text-[10px] bg-slate-50 p-1.5 rounded border border-slate-100">
+                  <div className="pt-1 text-[11px] text-slate-500 dark:text-white">
+                    <span className="block font-semibold text-slate-700 dark:text-white">Hierarki Folder Kategori:</span>
+                    <span className="text-slate-600 dark:text-white block mt-0.5 font-mono text-[10px] bg-slate-50 dark:bg-[#0e1726] p-1.5 rounded border border-slate-100 dark:border-slate-800">
                       [Drive Root] / {school.school_name} / ARSIP DIGITAL BERDASARKAN KATEGORI / {doc.document_type.toUpperCase()}
                     </span>
                   </div>
@@ -1426,17 +1426,17 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
 
               {/* Quick Verification Form */}
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Verifikasi Keabsahan Dokumen</span>
                 </h4>
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-xs space-y-3">
+                <div className="bg-white dark:bg-[#111c2d] p-3.5 rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs space-y-3">
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Status Verifikasi:</label>
+                    <label className="block text-slate-600 dark:text-white font-semibold mb-1">Status Verifikasi:</label>
                     <select
                       value={verifyStatus}
                       onChange={(e) => setVerifyStatus(e.target.value as VerificationStatus)}
-                      className="w-full p-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-semibold"
+                      className="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726] focus:ring-2 focus:ring-emerald-500 focus:outline-hidden font-semibold"
                     >
                       <option value="terverifikasi">Terverifikasi (Dokumen Valid & Jelas)</option>
                       <option value="menunggu">Menunggu Verifikasi</option>
@@ -1446,13 +1446,13 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Catatan Verifikator:</label>
+                    <label className="block text-slate-600 dark:text-white font-semibold mb-1">Catatan Verifikator:</label>
                     <textarea
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Tuliskan catatan verifikasi (opsional)..."
-                      className="w-full p-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                      className="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0e1726] focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                     />
                   </div>
 
@@ -1469,7 +1469,7 @@ const DocumentPreviewModal: React.FC<PreviewModalProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 text-center text-[10px] text-slate-400">
+            <div className="pt-2 text-center text-[10px] text-slate-400 dark:text-white">
               Pengarsipan otomatis oleh sistem PPDB SIPMA
             </div>
           </div>

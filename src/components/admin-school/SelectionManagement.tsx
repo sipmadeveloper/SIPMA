@@ -197,13 +197,13 @@ export const SelectionManagement: React.FC<Props> = ({
   return (
     <div className="space-y-6" id="sipma-selection-management">
       {/* Top Banner & Pathway Tab Switcher */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-white dark:bg-[#111c2d] p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs">
         <div>
-          <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+          <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
             Manajemen Seleksi & Pemeringkatan Calon Murid
           </div>
-          <h2 className="text-xl font-black text-slate-900 mt-0.5">{safeSchool.school_name}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{safeSchool.school_name}</h2>
+          <p className="text-xs text-slate-500 dark:text-white mt-0.5">
             Sistem otomatis melimpahkan berkas calon murid yang <strong>Tidak Lulus</strong> ke madrasah alternatif terdekat dengan kuota kosong.
           </p>
         </div>
@@ -213,23 +213,23 @@ export const SelectionManagement: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-            className={`w-full sm:w-auto inline-flex items-center justify-between gap-3 px-4 py-2.5 bg-white hover:bg-slate-50 border rounded-xl shadow-2xs text-xs font-bold transition-all cursor-pointer ${
+            className={`w-full sm:w-auto inline-flex items-center justify-between gap-3 px-4 py-2.5 bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border rounded-xl shadow-2xs text-xs font-bold transition-all cursor-pointer ${
               isFilterDropdownOpen
-                ? 'border-emerald-600 ring-2 ring-emerald-500/20 text-emerald-950'
-                : 'border-slate-300 text-slate-800'
+                ? 'border-emerald-600 ring-2 ring-emerald-500/20 text-emerald-950 dark:text-emerald-200'
+                : 'border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white'
             }`}
             title="Klik untuk membuka pilihan filter seleksi"
             aria-expanded={isFilterDropdownOpen}
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-emerald-100/80 text-emerald-800 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <Filter className="w-3.5 h-3.5" />
               </div>
               <div className="text-left">
-                <div className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Filter Seleksi</div>
-                <div className="text-xs font-black text-slate-900 flex items-center gap-1.5 flex-wrap">
+                <div className="text-[10px] text-slate-500 dark:text-white font-medium uppercase tracking-wider">Filter Seleksi</div>
+                <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                   <span>Jalur {selectedPathway.toUpperCase()}</span>
-                  <span className="text-emerald-700 font-semibold">({quota} Kuota)</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">({quota} Kuota)</span>
                   {statusFilter !== 'all' && (
                     <span className="text-[10px] bg-slate-900 text-white px-1.5 py-0.2 rounded font-mono font-bold uppercase">
                       {statusFilter.replace('_', ' ')}
@@ -238,22 +238,22 @@ export const SelectionManagement: React.FC<Props> = ({
                 </div>
               </div>
             </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isFilterDropdownOpen ? 'rotate-180 text-emerald-600' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-slate-400 dark:text-white transition-transform duration-200 shrink-0 ${isFilterDropdownOpen ? 'rotate-180 text-emerald-600' : ''}`} />
           </button>
 
           {/* Filter Options Popover Dropdown */}
           {isFilterDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 bg-white border border-slate-200 shadow-xl rounded-2xl p-3 z-30 space-y-3">
+            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 bg-white dark:bg-[#111c2d] border border-slate-200 dark:border-slate-800/80 shadow-xl rounded-2xl p-3 z-30 space-y-3">
               {/* Header inside popover */}
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <Filter className="w-3.5 h-3.5 text-emerald-700" />
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Filter className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Pilihan Filter Seleksi</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsFilterDropdownOpen(false)}
-                  className="text-[11px] text-slate-400 hover:text-slate-600 font-semibold cursor-pointer"
+                  className="text-[11px] text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white font-semibold cursor-pointer"
                 >
                   Tutup ✕
                 </button>
@@ -261,7 +261,7 @@ export const SelectionManagement: React.FC<Props> = ({
 
               {/* Section 1: Pilihan Jalur Pendaftaran */}
               <div className="space-y-1.5">
-                <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="text-[10.5px] font-bold text-slate-500 dark:text-white uppercase tracking-wider">
                   1. Pilih Jalur Pendaftaran:
                 </div>
                 <div className="grid grid-cols-1 gap-1">
@@ -282,21 +282,21 @@ export const SelectionManagement: React.FC<Props> = ({
                         }}
                         className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
                           isSelected
-                            ? 'bg-emerald-50/90 border-emerald-500 shadow-2xs'
-                            : 'bg-white hover:bg-slate-50 border-slate-200'
+                            ? 'bg-emerald-50/90 dark:bg-emerald-500/10 border-emerald-500 shadow-2xs'
+                            : 'bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border-slate-200 dark:border-slate-800/80'
                         }`}
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <span className={`text-xs font-black ${isSelected ? 'text-emerald-950' : 'text-slate-900'}`}>{p.name}</span>
-                            <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded">
+                            <span className={`text-xs font-black ${isSelected ? 'text-emerald-950 dark:text-emerald-200' : 'text-slate-900 dark:text-white'}`}>{p.name}</span>
+                            <span className="text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white px-1.5 py-0.2 rounded">
                               Kuota: {p.quota}
                             </span>
                           </div>
-                          <p className="text-[10.5px] text-slate-500 leading-tight">{p.desc}</p>
+                          <p className="text-[10.5px] text-slate-500 dark:text-white leading-tight">{p.desc}</p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0 ml-2">
-                          <span className="text-[10.5px] font-bold text-slate-600 font-mono bg-slate-100 px-2 py-0.5 rounded-md">
+                          <span className="text-[10.5px] font-bold text-slate-600 dark:text-white font-mono bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md">
                             {p.count} Murid
                           </span>
                           {isSelected && <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />}
@@ -308,8 +308,8 @@ export const SelectionManagement: React.FC<Props> = ({
               </div>
 
               {/* Section 2: Pilihan Status Kelulusan */}
-              <div className="space-y-1.5 border-t border-slate-100 pt-2">
-                <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="space-y-1.5 border-t border-slate-100 dark:border-slate-800 pt-2">
+                <div className="text-[10.5px] font-bold text-slate-500 dark:text-white uppercase tracking-wider">
                   2. Saring Status Hasil:
                 </div>
                 <div className="grid grid-cols-4 gap-1">
@@ -329,7 +329,7 @@ export const SelectionManagement: React.FC<Props> = ({
                       className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center cursor-pointer border ${
                         statusFilter === s.id
                           ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                          : 'bg-slate-50 dark:bg-[#0e1726] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-white border-slate-200 dark:border-slate-800/80'
                       }`}
                     >
                       {s.label}
@@ -344,34 +344,34 @@ export const SelectionManagement: React.FC<Props> = ({
 
       {/* Quota & Status KPIs - Kotak Kecil Rapi 1 Baris Menyamping */}
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 overflow-x-auto">
-        <div className="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
-          <div className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider truncate">Pendaftar</div>
-          <div className="text-base sm:text-xl font-black text-slate-900 leading-tight my-0.5">{pathwayApps.length}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">Total Berkas</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 sm:p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
+          <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-white font-bold uppercase tracking-wider truncate">Pendaftar</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-tight my-0.5">{pathwayApps.length}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">Total Berkas</div>
         </div>
 
-        <div className="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
-          <div className="text-[9px] sm:text-[10px] text-emerald-800 font-bold uppercase tracking-wider truncate">Kuota</div>
-          <div className="text-base sm:text-xl font-black text-emerald-700 leading-tight my-0.5">{quota}</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 sm:p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
+          <div className="text-[9px] sm:text-[10px] text-emerald-800 dark:text-emerald-300 font-bold uppercase tracking-wider truncate">Kuota</div>
+          <div className="text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400 leading-tight my-0.5">{quota}</div>
           <div className="text-[8px] sm:text-[9px] text-emerald-600 font-medium truncate">Daya Tampung</div>
         </div>
 
-        <div className="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
-          <div className="text-[9px] sm:text-[10px] text-emerald-800 font-bold uppercase tracking-wider truncate">Lulus</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 sm:p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
+          <div className="text-[9px] sm:text-[10px] text-emerald-800 dark:text-emerald-300 font-bold uppercase tracking-wider truncate">Lulus</div>
           <div className="text-base sm:text-xl font-black text-emerald-600 leading-tight my-0.5">{totalLulus}</div>
           <div className="text-[8px] sm:text-[9px] text-emerald-600 font-medium truncate">Diterima</div>
         </div>
 
-        <div className="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
-          <div className="text-[9px] sm:text-[10px] text-rose-800 font-bold uppercase tracking-wider truncate">Tidak Lulus</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 sm:p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[75px]">
+          <div className="text-[9px] sm:text-[10px] text-rose-800 dark:text-rose-300 font-bold uppercase tracking-wider truncate">Tidak Lulus</div>
           <div className="text-base sm:text-xl font-black text-rose-600 leading-tight my-0.5">{totalTidakLulus}</div>
           <div className="text-[8px] sm:text-[9px] text-rose-500 font-medium truncate">Cadangan/Dilimpah</div>
         </div>
       </div>
 
       {/* Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 p-3 sm:p-4 rounded-xl border border-slate-200 max-w-full overflow-hidden">
-        <div className="text-xs text-slate-600">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 dark:bg-[#0e1726] p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800/80 max-w-full overflow-hidden">
+        <div className="text-xs text-slate-600 dark:text-white">
           Pemeringkatan otomatis dihitung berdasarkan{' '}
           <strong>
             {selectedPathway === 'zonasi'
@@ -389,20 +389,20 @@ export const SelectionManagement: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => exportSelectionResultsToExcel(school, selectedPathway, pathwayApps, students, schoolOrigins)}
-            className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg text-emerald-700 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+            className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-500/40 rounded-lg text-emerald-700 dark:text-emerald-400 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
             title="Unduh hasil seleksi dan pemeringkatan jalur ini ke format Excel (.xlsx)"
             aria-label="Unduh File Excel"
           >
             <span className="relative inline-flex items-center justify-center">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-              <ArrowDown className="w-2.5 h-2.5 text-emerald-700 absolute -bottom-1 -right-1 bg-white rounded-full ring-1 ring-emerald-500 stroke-[3]" />
+              <ArrowDown className="w-2.5 h-2.5 text-emerald-700 dark:text-emerald-400 absolute -bottom-1 -right-1 bg-white dark:bg-[#111c2d] rounded-full ring-1 ring-emerald-500 stroke-[3]" />
             </span>
           </button>
 
           <button
             type="button"
             onClick={handleResetSelection}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Hasil</span>
@@ -421,11 +421,11 @@ export const SelectionManagement: React.FC<Props> = ({
       </div>
 
       {/* Ranking Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
+              <tr className="bg-slate-50/80 dark:bg-[#0e1726]/80 border-b border-slate-200 dark:border-slate-800/80 text-slate-600 dark:text-white font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-12 text-center">Rank</th>
                 <th className="py-3.5 px-4">No. Pendaftaran</th>
                 <th className="py-3.5 px-4">Nama Calon Murid</th>
@@ -436,10 +436,10 @@ export const SelectionManagement: React.FC<Props> = ({
                 <th className="py-3.5 px-4 text-center whitespace-nowrap min-w-[190px]">Ubah Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {displayedApps.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400 dark:text-white">
                     {statusFilter === 'all'
                       ? `Belum ada pendaftar pada Jalur ${selectedPathway.toUpperCase()}.`
                       : `Tidak ada pendaftar dengan status "${statusFilter.replace('_', ' ')}" pada Jalur ${selectedPathway.toUpperCase()}.`}
@@ -454,11 +454,11 @@ export const SelectionManagement: React.FC<Props> = ({
                   return (
                     <tr
                       key={app.application_id}
-                      className={`hover:bg-slate-50/80 transition-colors ${
+                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors ${
                         app.selection_status === 'lulus'
-                          ? 'bg-emerald-50/30'
+                          ? 'bg-emerald-50/30 dark:bg-emerald-500/10'
                           : app.selection_status === 'tidak_lulus'
-                          ? 'bg-rose-50/20'
+                          ? 'bg-rose-50/20 dark:bg-rose-500/10'
                           : ''
                       }`}
                     >
@@ -466,18 +466,18 @@ export const SelectionManagement: React.FC<Props> = ({
                         <span
                           className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs ${
                             isWithinQuota
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-white'
                           }`}
                         >
                           {rank}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">
                         <div>{app.registration_number}</div>
                         {app.is_auto_rerouted && (
                           <span
-                            className="inline-flex items-center gap-1 text-[10px] bg-sky-100 text-sky-800 font-bold px-1.5 py-0.5 rounded mt-0.5"
+                            className="inline-flex items-center gap-1 text-[10px] bg-sky-100 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 font-bold px-1.5 py-0.5 rounded mt-0.5"
                             title={app.reroute_reason || 'Pelimpahan berkas otomatis'}
                           >
                             🔄 Pelimpahan Otomatis
@@ -488,34 +488,34 @@ export const SelectionManagement: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedAppForDetail(app)}
-                          className="font-bold text-slate-900 hover:text-emerald-700 hover:underline cursor-pointer text-left block"
+                          className="font-bold text-slate-900 dark:text-white hover:text-emerald-700 hover:underline cursor-pointer text-left block"
                           title="Klik untuk melihat Detail Lengkap Murid (Terpisah)"
                         >
                           {student?.name || '-'}
                         </button>
-                        <div className="text-[11px] text-slate-500 font-mono">NIK: {student?.nik}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-white font-mono">NIK: {student?.nik}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         {selectedPathway === 'prestasi' && (
-                          <div className="text-amber-900">
+                          <div className="text-amber-900 dark:text-amber-200">
                             <span className="font-semibold">{app.achievement_name || 'Prestasi Akademik'}</span>
-                            <span className="text-[10px] block text-amber-700">Tingkat {app.achievement_level} ({app.achievement_rank})</span>
+                            <span className="text-[10px] block text-amber-700 dark:text-amber-400">Tingkat {app.achievement_level} ({app.achievement_rank})</span>
                           </div>
                         )}
                         {selectedPathway === 'mutasi' && (
-                          <div className="text-blue-900">
+                          <div className="text-blue-900 dark:text-blue-200">
                             <span className="font-semibold">{app.mutation_parent_instansi || 'SK Penugasan'}</span>
-                            <span className="text-[10px] block text-blue-700">No: {app.mutation_letter_number || '-'}</span>
+                            <span className="text-[10px] block text-blue-700 dark:text-blue-400">No: {app.mutation_letter_number || '-'}</span>
                           </div>
                         )}
                         {selectedPathway === 'zonasi' && (
-                          <span className="text-slate-600 font-medium">Jalur Domisili Zonasi</span>
+                          <span className="text-slate-600 dark:text-white font-medium">Jalur Domisili Zonasi</span>
                         )}
                         {selectedPathway === 'afirmasi' && (
-                          <span className="text-purple-700 font-medium">Keluarga Ekonomi Tidak Mampu</span>
+                          <span className="text-purple-700 dark:text-purple-400 font-medium">Keluarga Ekonomi Tidak Mampu</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-slate-800">
+                      <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-white">
                         <button
                           type="button"
                           onClick={() => setSelectedAppForLocation(app)}
@@ -529,8 +529,8 @@ export const SelectionManagement: React.FC<Props> = ({
                           <span
                             className={`inline-block text-[10px] font-bold mt-0.5 px-1.5 py-0.2 rounded ${
                               checkZoningCompliance(app.distance_km, school.zoning_radius_km || app.max_distance_km) && app.zoning_status === 'memenuhi'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                                : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
                             }`}
                           >
                             {checkZoningCompliance(app.distance_km, school.zoning_radius_km || app.max_distance_km) && app.zoning_status === 'memenuhi'
@@ -538,16 +538,16 @@ export const SelectionManagement: React.FC<Props> = ({
                               : '✕ Luar Zona'}
                           </span>
                         )}
-                        {app.score ? <div className="text-[10px] text-emerald-700">Nilai: {app.score}</div> : null}
+                        {app.score ? <div className="text-[10px] text-emerald-700 dark:text-emerald-400">Nilai: {app.score}</div> : null}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             app.verification_status === 'terverifikasi'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                               : app.verification_status === 'perlu_perbaikan'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white'
                           }`}
                         >
                           {app.verification_status}
@@ -560,7 +560,7 @@ export const SelectionManagement: React.FC<Props> = ({
                               ? 'bg-emerald-600 text-white'
                               : app.selection_status === 'tidak_lulus'
                               ? 'bg-rose-600 text-white'
-                              : 'bg-slate-200 text-slate-700'
+                              : 'bg-slate-200 dark:bg-slate-700/80 text-slate-700 dark:text-white'
                           }`}
                         >
                           {app.selection_status}
@@ -583,7 +583,7 @@ export const SelectionManagement: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => onUpdateStatus(app.registration_number, 'tidak_lulus')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs font-bold transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
                             title="Set Tidak Lulus Murid Ini"
                           >
                             <XCircle className="w-3.5 h-3.5" />
@@ -594,7 +594,7 @@ export const SelectionManagement: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForLocation(app)}
-                            className="w-7.5 h-7.5 inline-flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
+                            className="w-7.5 h-7.5 inline-flex items-center justify-center bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
                             title="Buka Peta Lokasi Rumah & Zonasi (Terpisah)"
                           >
                             <MapPin className="w-3.5 h-3.5" />
@@ -604,7 +604,7 @@ export const SelectionManagement: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForDetail(app)}
-                            className="w-7.5 h-7.5 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
+                            className="w-7.5 h-7.5 inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
                             title="Lihat Detail Profil Calon Murid (Terpisah)"
                           >
                             <Eye className="w-3.5 h-3.5" />

@@ -538,27 +538,27 @@ export const SystemConfig: React.FC<Props> = ({
           {/* Connection Test Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Card Sheets */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-[#111c2d] p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-slate-900 text-xs">
+                <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white text-xs">
                   <Database className="w-4 h-4 text-emerald-600" />
                   <span>Google Sheets DB</span>
                 </div>
                 {sheetsStatus.result && (
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      sheetsStatus.result.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      sheetsStatus.result.success ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
                     }`}
                   >
                     {sheetsStatus.result.success ? '✓ Connected' : '✕ Failed'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-white">
                 Penyimpanan data siswa, pendaftaran, orang tua, dan audit log.
               </p>
               {sheetsStatus.result && (
-                <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                <div className="text-[11px] text-slate-600 dark:text-white bg-slate-50 dark:bg-[#0e1726] p-2 rounded-lg border border-slate-100 dark:border-slate-800">
                   {sheetsStatus.result.message}
                 </div>
               )}
@@ -566,7 +566,7 @@ export const SystemConfig: React.FC<Props> = ({
                 type="button"
                 onClick={testSheets}
                 disabled={sheetsStatus.loading}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="w-full py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${sheetsStatus.loading ? 'animate-spin' : ''}`} />
                 <span>{sheetsStatus.loading ? 'Menguji...' : 'Test Google Sheets Connection'}</span>
@@ -574,27 +574,27 @@ export const SystemConfig: React.FC<Props> = ({
             </div>
 
             {/* Card Drive */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-[#111c2d] p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-slate-900 text-xs">
+                <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white text-xs">
                   <HardDrive className="w-4 h-4 text-blue-600" />
                   <span>Google Drive Storage</span>
                 </div>
                 {driveStatus.result && (
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      driveStatus.result.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      driveStatus.result.success ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
                     }`}
                   >
                     {driveStatus.result.success ? '✓ Connected' : '✕ Failed'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-white">
                 Penyimpanan berkas dokumen (KK, Akta, Ijazah, Foto) terstruktur otomatis.
               </p>
               {driveStatus.result && (
-                <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                <div className="text-[11px] text-slate-600 dark:text-white bg-slate-50 dark:bg-[#0e1726] p-2 rounded-lg border border-slate-100 dark:border-slate-800">
                   {driveStatus.result.message}
                 </div>
               )}
@@ -603,7 +603,7 @@ export const SystemConfig: React.FC<Props> = ({
                   type="button"
                   onClick={testDrive}
                   disabled={driveStatus.loading}
-                  className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="w-full py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${driveStatus.loading ? 'animate-spin' : ''}`} />
                   <span>{driveStatus.loading ? 'Menguji...' : 'Test Google Drive Connection'}</span>
@@ -611,7 +611,7 @@ export const SystemConfig: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handleSyncDriveDocuments}
-                  className="w-full py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full py-1.5 bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5 text-blue-600" />
                   <span>Upload Ulang Semua Dokumen ke Drive</span>
@@ -620,27 +620,27 @@ export const SystemConfig: React.FC<Props> = ({
             </div>
 
             {/* Card Maps */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-[#111c2d] p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-slate-900 text-xs">
+                <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white text-xs">
                   <MapPin className="w-4 h-4 text-rose-600" />
                   <span>Maps & Geospatial Engine</span>
                 </div>
                 {mapsStatus.result && (
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      mapsStatus.result.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      mapsStatus.result.success ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
                     }`}
                   >
                     {mapsStatus.result.success ? '✓ Connected' : '✕ Failed'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-white">
                 Perhitungan jarak koordinat akurat dan visualisasi radius zonasi.
               </p>
               {mapsStatus.result && (
-                <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                <div className="text-[11px] text-slate-600 dark:text-white bg-slate-50 dark:bg-[#0e1726] p-2 rounded-lg border border-slate-100 dark:border-slate-800">
                   {mapsStatus.result.message}
                 </div>
               )}
@@ -648,7 +648,7 @@ export const SystemConfig: React.FC<Props> = ({
                 type="button"
                 onClick={testMaps}
                 disabled={mapsStatus.loading}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="w-full py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${mapsStatus.loading ? 'animate-spin' : ''}`} />
                 <span>{mapsStatus.loading ? 'Menguji...' : 'Test Maps Connection'}</span>
@@ -657,7 +657,7 @@ export const SystemConfig: React.FC<Props> = ({
           </div>
 
           {/* Dedicated Automated Email Connection Tester */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-hidden">
             <div className="h-1 bg-gradient-to-r from-[#053b2e] via-[#065f46] to-amber-500" />
             <div className="p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -667,22 +667,22 @@ export const SystemConfig: React.FC<Props> = ({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-display font-bold text-sm text-slate-950">
+                      <h4 className="font-display font-bold text-sm text-slate-950 dark:text-white">
                         Tes Koneksi Email Otomatis (GAS Mailer)
                       </h4>
                       {emailStatus.result && (
                         <span
                           className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
                             emailStatus.result.success
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-50 text-rose-800 border-rose-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                              : 'bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
                           }`}
                         >
                           {emailStatus.result.success ? 'Terhubung & Terkirim' : 'Gagal Terhubung'}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-white mt-0.5">
                       Uji pengiriman pesan otomatis (notifikasi verifikasi, pengumuman kelulusan, dan reset kata sandi otomatis) ke kotak masuk email tujuan.
                     </p>
                   </div>
@@ -700,7 +700,7 @@ export const SystemConfig: React.FC<Props> = ({
                     value={testEmailAddress}
                     onChange={(e) => setTestEmailAddress(e.target.value)}
                     placeholder="Masukkan email tujuan tes (contoh: admin@madrasah.sch.id)..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-600 focus:bg-white outline-none transition-colors"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/70 focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-[#0e1726] outline-none transition-colors"
                   />
                 </div>
                 <button
@@ -722,14 +722,14 @@ export const SystemConfig: React.FC<Props> = ({
                 <div
                   className={`p-3 rounded-lg border text-xs leading-relaxed flex items-start gap-2.5 ${
                     emailStatus.result.success
-                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                      : 'bg-rose-50/70 border-rose-200 text-rose-950'
+                      ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
+                      : 'bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-950 dark:text-rose-200'
                   }`}
                 >
                   {emailStatus.result.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
                   )}
                   <div>
                     <div className="font-semibold">
@@ -747,12 +747,12 @@ export const SystemConfig: React.FC<Props> = ({
           </div>
 
           {/* Form Settings */}
-          <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">
+          <form onSubmit={handleSave} className="bg-white dark:bg-[#111c2d] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Parameter Konfigurasi Database & Cloud
               </h3>
-              <span className="text-[11px] text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 font-bold flex items-center gap-1.5">
+              <span className="text-[11px] text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-500/30 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Dapat Diedit & Disinkronkan ke Cloud</span>
               </span>
@@ -760,7 +760,7 @@ export const SystemConfig: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                   Nama Aplikasi Portal
                 </label>
                 <input
@@ -768,12 +768,12 @@ export const SystemConfig: React.FC<Props> = ({
                   value={formData.app_name}
                   onChange={(e) => updateFormField({ app_name: e.target.value })}
                   placeholder="SIPMA"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                   Tagline / Subjudul Aplikasi
                 </label>
                 <input
@@ -781,36 +781,36 @@ export const SystemConfig: React.FC<Props> = ({
                   value={formData.app_tagline || ''}
                   onChange={(e) => updateFormField({ app_tagline: e.target.value })}
                   placeholder="Sistem Penerimaan Murid Madrasah"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 
               {/* Logo Settings */}
               <div className="md:col-span-2">
                 <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-                  <label className="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-800 dark:text-white flex items-center gap-1.5">
                     <ImageIcon className="w-4 h-4 text-emerald-600" />
                     <span>Logo Aplikasi SIPMA (Google Drive & Database Cloud)</span>
                   </label>
                   {formData.app_logo ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                       Tersimpan di Cloud Database
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">
                       Menggunakan Favicon Default
                     </span>
                   )}
                 </div>
-                <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200 space-y-3">
+                <div className="p-4 bg-slate-50/80 dark:bg-[#0e1726]/80 rounded-xl border border-slate-200 dark:border-slate-800/80 space-y-3">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     {formData.app_logo ? (
                       <div className="relative group shrink-0">
                         <img
                           src={normalizeImageUrl(formData.app_logo)}
                           alt="Logo Aplikasi SIPMA"
-                          className="w-20 h-20 object-contain rounded-xl border-2 border-emerald-200 bg-white p-1.5 shadow-sm"
+                          className="w-20 h-20 object-contain rounded-xl border-2 border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-[#111c2d] p-1.5 shadow-sm"
                           referrerPolicy="no-referrer"
                           onError={(e) => handleImageError(e, '/logo.png')}
                         />
@@ -824,7 +824,7 @@ export const SystemConfig: React.FC<Props> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="w-20 h-20 rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-slate-400 text-[10px] text-center p-2 shrink-0">
+                      <div className="w-20 h-20 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111c2d] flex flex-col items-center justify-center text-slate-400 dark:text-white text-[10px] text-center p-2 shrink-0">
                         <ImageIcon className="w-6 h-6 mb-1 text-slate-300" />
                         <span className="font-medium">Belum Ada Logo</span>
                       </div>
@@ -865,7 +865,7 @@ export const SystemConfig: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={handleRemoveLogo}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Hapus Logo</span>
@@ -873,7 +873,7 @@ export const SystemConfig: React.FC<Props> = ({
                         )}
                       </div>
 
-                      <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <p className="text-[11px] text-slate-500 dark:text-white flex items-center gap-1">
                         <Info className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span>Otomatis dioptimalkan & disimpan langsung ke Google Drive dan Google Sheets agar muncul di seluruh perangkat.</span>
                       </p>
@@ -885,7 +885,7 @@ export const SystemConfig: React.FC<Props> = ({
               {/* Editable Database Link 1: GAS Web App URL */}
               <div className="md:col-span-2">
                 <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
-                  <label className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-700 dark:text-white flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Google Apps Script Web App Deployment URL</span>
                   </label>
@@ -895,14 +895,14 @@ export const SystemConfig: React.FC<Props> = ({
                         href={formData.gas_web_app_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-0.5 underline"
+                        className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-bold flex items-center gap-0.5 underline"
                         title="Buka Endpoint Web App di Tab Baru"
                       >
                         <span>Buka URL</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
-                    <span className="text-[10px] text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2 py-0.5 rounded font-bold">
                       Dapat Diubah &bull; Cloud Endpoint
                     </span>
                   </div>
@@ -913,19 +913,19 @@ export const SystemConfig: React.FC<Props> = ({
                     value={formData.gas_web_app_url || ''}
                     onChange={(e) => updateFormField({ gas_web_app_url: e.target.value })}
                     placeholder="https://script.google.com/macros/s/.../exec"
-                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 text-slate-800 border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-colors"
+                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 dark:bg-[#0e1726] text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => handleCopyText(formData.gas_web_app_url, 'gas')}
-                    className="absolute right-2 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    className="absolute right-2 px-2.5 py-1 bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
                     title="Salin URL Web App"
                   >
                     {copiedGasUrl ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedGasUrl ? 'Tersalin' : 'Salin'}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-white mt-1">
                   Masukkan URL Deployment Web App Google Apps Script terbaru, lalu simpan perubahan di bawah.
                 </p>
               </div>
@@ -933,7 +933,7 @@ export const SystemConfig: React.FC<Props> = ({
               {/* Editable Database Link 2: Google Spreadsheet ID */}
               <div>
                 <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
-                  <label className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-700 dark:text-white flex items-center gap-1.5">
                     <Database className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Google Spreadsheet ID (Database)</span>
                   </label>
@@ -943,14 +943,14 @@ export const SystemConfig: React.FC<Props> = ({
                         href={`https://docs.google.com/spreadsheets/d/${formData.spreadsheet_id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-0.5 underline"
+                        className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-bold flex items-center gap-0.5 underline"
                         title="Buka Spreadsheet di Tab Baru"
                       >
                         <span>Buka Sheet</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
-                    <span className="text-[10px] text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2 py-0.5 rounded font-bold">
                       Dapat Diubah
                     </span>
                   </div>
@@ -961,19 +961,19 @@ export const SystemConfig: React.FC<Props> = ({
                     value={formData.spreadsheet_id || ''}
                     onChange={(e) => updateFormField({ spreadsheet_id: extractSpreadsheetId(e.target.value) })}
                     placeholder="Masukkan ID atau Link Google Spreadsheet..."
-                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 text-slate-800 border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-colors"
+                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 dark:bg-[#0e1726] text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => handleCopyText(formData.spreadsheet_id, 'ss')}
-                    className="absolute right-2 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    className="absolute right-2 px-2.5 py-1 bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
                     title="Salin ID Spreadsheet"
                   >
                     {copiedSsId ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedSsId ? 'Tersalin' : 'Salin'}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-white mt-1">
                   Bisa tempel ID Spreadsheet maupun tautan penuh Google Sheet (ID otomatis diekstrak).
                 </p>
               </div>
@@ -981,7 +981,7 @@ export const SystemConfig: React.FC<Props> = ({
               {/* Editable Database Link 3: Google Drive Root Folder ID */}
               <div>
                 <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
-                  <label className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-700 dark:text-white flex items-center gap-1.5">
                     <HardDrive className="w-3.5 h-3.5 text-blue-600" />
                     <span>Google Drive Root Folder ID (Storage)</span>
                   </label>
@@ -991,14 +991,14 @@ export const SystemConfig: React.FC<Props> = ({
                         href={`https://drive.google.com/drive/folders/${formData.drive_root_folder_id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-blue-700 hover:text-blue-800 font-bold flex items-center gap-0.5 underline"
+                        className="text-[11px] text-blue-700 dark:text-blue-400 hover:text-blue-800 font-bold flex items-center gap-0.5 underline"
                         title="Buka Folder Drive di Tab Baru"
                       >
                         <span>Buka Drive</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
-                    <span className="text-[10px] text-blue-800 bg-blue-100/70 border border-blue-200 px-2 py-0.5 rounded font-bold">
+                    <span className="text-[10px] text-blue-800 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 px-2 py-0.5 rounded font-bold">
                       Dapat Diubah
                     </span>
                   </div>
@@ -1009,26 +1009,26 @@ export const SystemConfig: React.FC<Props> = ({
                     value={formData.drive_root_folder_id || ''}
                     onChange={(e) => updateFormField({ drive_root_folder_id: extractDriveFolderId(e.target.value) })}
                     placeholder="Masukkan ID atau Link Folder Google Drive..."
-                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 text-slate-800 border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-colors"
+                    className="w-full pl-3.5 pr-20 py-2.5 rounded-xl font-mono text-xs bg-slate-50 dark:bg-[#0e1726] text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => handleCopyText(formData.drive_root_folder_id, 'drive')}
-                    className="absolute right-2 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    className="absolute right-2 px-2.5 py-1 bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
                     title="Salin ID Folder Drive"
                   >
                     {copiedDriveId ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedDriveId ? 'Tersalin' : 'Salin'}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-white mt-1">
                   Bisa tempel ID Folder maupun tautan penuh folder Google Drive (ID otomatis diekstrak).
                 </p>
               </div>
 
               {/* Quick Save Bar for Database IDs & GAS URL */}
-              <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-                <div className="text-[11px] text-emerald-900 flex items-center gap-2">
+              <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl">
+                <div className="text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     {isDirty
@@ -1049,7 +1049,7 @@ export const SystemConfig: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                   Teks Format Tahun Pelajaran di Halaman Utama &amp; Surat
                 </label>
                 <div className="space-y-1.5">
@@ -1058,12 +1058,12 @@ export const SystemConfig: React.FC<Props> = ({
                     value={formData.academic_year_label || ''}
                     placeholder="Contoh: 2027/2028"
                     onChange={(e) => updateFormField({ academic_year_label: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none text-emerald-950"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none text-emerald-950 dark:text-emerald-200"
                   />
-                  <div className="flex items-center justify-between text-xs text-slate-500 flex-wrap gap-1">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-white flex-wrap gap-1">
                     <span>Teks ini menggantikan tulisan tahun pada: <em>&quot;Penerimaan Peserta Didik Madrasah Tahun Ajaran [Tahun]&quot;</em></span>
                     {formData.academic_year_label && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
                         Preview: Penerimaan Peserta Didik Madrasah Tahun Ajaran {formData.academic_year_label}
                       </span>
                     )}
@@ -1073,7 +1073,7 @@ export const SystemConfig: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                     Tahun Ajaran Penerimaan (Angka / Single Year)
                   </label>
                   <input
@@ -1089,13 +1089,13 @@ export const SystemConfig: React.FC<Props> = ({
                         academic_year_label: (!formData.academic_year_label || formData.academic_year_label.includes('/')) ? autoFormat : formData.academic_year_label,
                       });
                     }}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
-                  <span className="text-[11px] text-slate-400">Digunakan untuk penomoran registrasi &amp; skema basis data</span>
+                  <span className="text-[11px] text-slate-400 dark:text-white">Digunakan untuk penomoran registrasi &amp; skema basis data</span>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                     Batas Ukuran Unggah Dokumen (MB)
                   </label>
                   <input
@@ -1104,24 +1104,24 @@ export const SystemConfig: React.FC<Props> = ({
                     max={25}
                     value={formData.max_file_size_mb}
                     onChange={(e) => updateFormField({ max_file_size_mb: parseInt(e.target.value) || 5 })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
-                  <span className="text-[11px] text-slate-400">Maksimum ukuran tiap berkas pendaftaran calon murid</span>
+                  <span className="text-[11px] text-slate-400 dark:text-white">Maksimum ukuran tiap berkas pendaftaran calon murid</span>
                 </div>
               </div>
 
               {/* Rollover & New Academic Year Management Box */}
-              <div className="bg-gradient-to-br from-emerald-950/5 via-teal-900/5 to-slate-50 p-5 rounded-2xl border border-emerald-300/80 shadow-xs space-y-3.5">
+              <div className="bg-gradient-to-br from-emerald-950/5 via-teal-900/5 to-slate-50 dark:from-[#0f2422] dark:via-[#0f1e29] dark:to-[#111c2d] p-5 rounded-2xl border border-emerald-300/80 dark:border-emerald-500/30 shadow-xs space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-800 to-teal-600 text-white flex items-center justify-center shadow-xs shrink-0">
                       <Archive className="w-5 h-5 text-emerald-100" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-black text-slate-900">
+                      <h4 className="text-sm font-black text-slate-900 dark:text-white">
                         Buka Tahun Pendaftaran Baru & Rollover Arsip Kelulusan
                       </h4>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-white">
                         Pendaftar lolos otomatis diarsipkan permanen ke Google Drive & Sheets, sedangkan pendaftar tidak lolos dihapus bersih saat tahun baru dibuka.
                       </p>
                     </div>
@@ -1142,26 +1142,26 @@ export const SystemConfig: React.FC<Props> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-emerald-100 text-xs">
-                  <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-emerald-100 dark:border-emerald-500/20 text-xs">
+                  <div className="p-3 bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-bold text-emerald-950">
+                      <div className="font-bold text-emerald-950 dark:text-emerald-200">
                         {acceptedAppsCount} Pendaftar Lolos / Diterima
                       </div>
-                      <div className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
+                      <div className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5 leading-relaxed">
                         Data dan berkas pendukung (KK, Akta, Ijazah) disimpan permanen sebagai arsip tahun {formData.academic_year_label || formData.application_year} di Google Drive & Sheets, serta dapat dibuka di menu arsip.
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-3 bg-rose-50/80 border border-rose-200 rounded-xl flex items-start gap-2.5">
-                    <Trash2 className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                  <div className="p-3 bg-rose-50/80 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl flex items-start gap-2.5">
+                    <Trash2 className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-bold text-rose-950">
+                      <div className="font-bold text-rose-950 dark:text-rose-200">
                         {unacceptedAppsCount} Pendaftar Tidak Lolos / Belum Diterima
                       </div>
-                      <div className="text-[11px] text-rose-800 mt-0.5 leading-relaxed">
+                      <div className="text-[11px] text-rose-800 dark:text-rose-300 mt-0.5 leading-relaxed">
                         Otomatis terhapus seluruh datanya dari database server, Google Sheet, dan seluruh berkasnya di Google Drive begitu tahun pendaftaran baru dibuka.
                       </div>
                     </div>
@@ -1170,8 +1170,8 @@ export const SystemConfig: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs text-slate-500 dark:text-white flex items-center gap-1.5">
                 <Info className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>ID Spreadsheet, ID Drive, &amp; URL GAS dapat diubah serta disimpan langsung dari aplikasi dan otomatis tersinkron ke seluruh perangkat.</span>
               </div>
@@ -1192,27 +1192,27 @@ export const SystemConfig: React.FC<Props> = ({
 
       {/* ================= TAB 2: REALTIME CLOUD SYNC ================= */}
       {activeTab === 'realtime' && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#111c2d] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Cloud className="w-4 h-4 text-sky-600" />
                 <span>Manajemen Sinkronisasi Realtime & Vercel Cloud</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-white mt-0.5">
                 Otomatisasi pengiriman dan pengambilan data pendaftaran, siswa, madrasah, dan berkas ke Google Sheets & Drive.
               </p>
             </div>
 
             {lastSyncTime && (
-              <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-white bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl">
                 Terakhir Sinkron: {new Date(lastSyncTime).toLocaleTimeString('id-ID')}
               </span>
             )}
           </div>
 
           {/* Feature: Automated Database Creation & Self-Update */}
-          <div className="p-5 bg-gradient-to-r from-emerald-50 via-[#f6faf7] to-amber-50/40 text-slate-900 rounded-2xl border border-emerald-200 border-t-2 border-t-emerald-700 shadow-xs space-y-4">
+          <div className="p-5 bg-gradient-to-r from-emerald-50 via-[#f6faf7] to-amber-50/40 dark:from-[#0f2422] dark:via-[#111c2d] dark:to-[#1c1a14] text-slate-900 dark:text-white rounded-2xl border border-emerald-200 dark:border-emerald-500/30 border-t-2 border-t-emerald-700 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-700 text-amber-300 border border-amber-400/35 flex items-center justify-center font-bold shrink-0 shadow-2xs">
@@ -1220,12 +1220,12 @@ export const SystemConfig: React.FC<Props> = ({
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-bold text-sm text-emerald-950">Inisialisasi &amp; Update Otomatis Database</h4>
-                    <span className="text-[11px] font-bold text-amber-700">
+                    <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">Inisialisasi &amp; Update Otomatis Database</h4>
+                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
                       · Auto-Create &amp; Auto-Update
                     </span>
                   </div>
-                  <p className="text-xs text-slate-700 mt-0.5">
+                  <p className="text-xs text-slate-700 dark:text-white mt-0.5">
                     Buat seluruh 11 sheet tabel database secara otomatis di Google Spreadsheet kosong lengkap dengan header dan styling, serta sinkronkan data secara otomatis di latar belakang.
                   </p>
                 </div>
@@ -1242,7 +1242,7 @@ export const SystemConfig: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-emerald-200/70 text-[11px] text-slate-700 font-medium">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-emerald-200/70 dark:border-emerald-500/30 text-[11px] text-slate-700 dark:text-white font-medium">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>11 Sheet Terbuat Otomatis</span>
@@ -1316,22 +1316,22 @@ export const SystemConfig: React.FC<Props> = ({
 
       {/* ================= TAB 3: BACKUP & RESTORE DB ================= */}
       {activeTab === 'backup' && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <div className="bg-white dark:bg-[#111c2d] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Database className="w-4 h-4 text-emerald-600" />
               <span>Cadangkan & Pulihkan Seluruh Database (JSON)</span>
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-white mt-0.5">
               Gunakan fitur ini untuk memindahkan database antar perangkat atau sebelum melakukan deploy ke Vercel production.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Export */}
-            <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-              <div className="font-bold text-xs text-slate-900">Unduh Berkas Backup Lengkap</div>
-              <p className="text-xs text-slate-500 leading-relaxed">
+            <div className="p-5 bg-slate-50 dark:bg-[#0e1726] rounded-2xl border border-slate-200 dark:border-slate-800/80 space-y-3">
+              <div className="font-bold text-xs text-slate-900 dark:text-white">Unduh Berkas Backup Lengkap</div>
+              <p className="text-xs text-slate-500 dark:text-white leading-relaxed">
                 Mengekspor seluruh pendaftar, data orang tua, riwayat verifikasi, sekolah, berkas dokumen, dan pengaturan ke format file JSON terenkripsi.
               </p>
               <button
@@ -1348,9 +1348,9 @@ export const SystemConfig: React.FC<Props> = ({
             </div>
 
             {/* Import */}
-            <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-              <div className="font-bold text-xs text-slate-900">Pulihkan / Restore dari Berkas Backup</div>
-              <p className="text-xs text-slate-500 leading-relaxed">
+            <div className="p-5 bg-slate-50 dark:bg-[#0e1726] rounded-2xl border border-slate-200 dark:border-slate-800/80 space-y-3">
+              <div className="font-bold text-xs text-slate-900 dark:text-white">Pulihkan / Restore dari Berkas Backup</div>
+              <p className="text-xs text-slate-500 dark:text-white leading-relaxed">
                 Unggah file JSON backup yang pernah diunduh sebelumnya untuk mengembalikan seluruh pendaftar dan data konfigurasi.
               </p>
               <label className="w-full py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs">
@@ -1392,35 +1392,35 @@ export const SystemConfig: React.FC<Props> = ({
 
       {/* ================= TAB 4: STEP BY STEP GUIDE ================= */}
       {activeTab === 'guide' && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900">
+        <div className="bg-white dark:bg-[#111c2d] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Panduan Integrasi Google Sheets, Google Drive, & Deploy Vercel
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-white mt-0.5">
               Ikuti langkah-langkah berikut untuk menghubungkan SIPMA ke ekosistem Google Cloud dan mendeploy ke Vercel.
             </p>
           </div>
 
           {/* Visual Architecture Card: Google Drive Automated Structure */}
-          <div className="p-5 bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-50 rounded-2xl border border-emerald-200/80 space-y-4">
+          <div className="p-5 bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-50 dark:from-[#0f2422] dark:via-[#0f1e29] dark:to-[#111c2d] rounded-2xl border border-emerald-200/80 dark:border-emerald-500/30 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
                 <HardDrive className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="font-bold text-xs text-emerald-950">
+                <h4 className="font-bold text-xs text-emerald-950 dark:text-emerald-200">
                   Struktur Otomatis Folder Google Drive (Anti-Data Dobel & Rapi)
                 </h4>
-                <p className="text-[11px] text-emerald-800">
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
                   Backend Google Apps Script mengatur berkas secara bertingkat dan otomatis mencegah folder ganda.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-white/90 rounded-xl border border-emerald-200 space-y-2 shadow-2xs">
-                <div className="font-bold text-emerald-900 flex items-center gap-1.5">
+              <div className="p-3.5 bg-white/90 dark:bg-[#111c2d]/90 rounded-xl border border-emerald-200 dark:border-emerald-500/30 space-y-2 shadow-2xs">
+                <div className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-emerald-600" />
                   <span>1. Berkas Calon Murid (PPDB)</span>
                 </div>
@@ -1433,13 +1433,13 @@ export const SystemConfig: React.FC<Props> = ({
                   <div className="pl-12 text-slate-300">├── 📄 [Nama Murid]_[NoReg]_ijazah.pdf</div>
                   <div className="pl-12 text-slate-300">└── 📄 [Nama Murid]_[NoReg]_kk.pdf</div>
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-500 dark:text-white">
                   Seluruh berkas dan pas foto calon murid tersimpan dalam <strong>1 folder tunggal</strong> tanpa masuk ke folder akun pengguna. Jika diunggah ulang, berkas lama otomatis digantikan.
                 </p>
               </div>
 
-              <div className="p-3.5 bg-white/90 rounded-xl border border-blue-200 space-y-2 shadow-2xs">
-                <div className="font-bold text-blue-900 flex items-center gap-1.5">
+              <div className="p-3.5 bg-white/90 dark:bg-[#111c2d]/90 rounded-xl border border-blue-200 dark:border-blue-500/30 space-y-2 shadow-2xs">
+                <div className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-blue-600" />
                   <span>2. Berkas Akun Admin / Operator &amp; Branding</span>
                 </div>
@@ -1454,7 +1454,7 @@ export const SystemConfig: React.FC<Props> = ({
                   <div className="pl-6 text-amber-300">    └── 📁 [Nama Madrasah]/</div>
                   <div className="pl-9 text-slate-300">        └── 📄 Logo_Resmi_[Madrasah].png</div>
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-500 dark:text-white">
                   Folder DATA AKUN PENGGUNA hanya untuk akun Admin &amp; Operator. Data dan foto calon murid tidak dibuatkan folder terpisah di sini.
                 </p>
               </div>
@@ -1463,13 +1463,13 @@ export const SystemConfig: React.FC<Props> = ({
 
           <div className="space-y-4">
             {GAS_SETUP_STEPS.map((s) => (
-              <div key={s.step} className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex gap-4">
+              <div key={s.step} className="p-4 bg-slate-50 dark:bg-[#0e1726] rounded-xl border border-slate-200 dark:border-slate-800/80 flex gap-4">
                 <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                   {s.step}
                 </div>
                 <div className="space-y-1">
-                  <h4 className="font-bold text-xs text-slate-900">{s.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{s.description}</p>
+                  <h4 className="font-bold text-xs text-slate-900 dark:text-white">{s.title}</h4>
+                  <p className="text-xs text-slate-600 dark:text-white leading-relaxed">{s.description}</p>
                 </div>
               </div>
             ))}
@@ -1479,19 +1479,19 @@ export const SystemConfig: React.FC<Props> = ({
 
       {/* ================= TAB 5: CODE.GS GENERATOR ================= */}
       {activeTab === 'code' && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div className="bg-white dark:bg-[#111c2d] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-5">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Kode Sumber Backend Google Apps Script (Code.gs)
                 </h3>
-                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-bold rounded-full border border-emerald-300 flex items-center gap-1">
+                <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold rounded-full border border-emerald-300 dark:border-emerald-500/40 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                   Sintaks Valid (2.399 Baris)
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-white mt-1">
                 Kode backend lengkap 100% utuh tanpa terpotong, siap disimpan ke Google Apps Script tanpa eror sintaks.
               </p>
             </div>
@@ -1520,7 +1520,7 @@ export const SystemConfig: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowFullscreenCode(true)}
-                className="inline-flex items-center gap-2 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 title="Buka kode dalam layar penuh"
               >
                 <Maximize2 className="w-4 h-4" />
@@ -1530,30 +1530,30 @@ export const SystemConfig: React.FC<Props> = ({
           </div>
 
           {/* Validation & Config Status Banner */}
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-emerald-900">
+          <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 font-bold text-emerald-800">
+              <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>ID Konfigurasi Otomatis Tersemat:</span>
               </div>
-              <div className="text-[11px] text-emerald-700 space-y-0.5 pl-6">
-                <div>• SPREADSHEET_ID: <code className="font-mono font-bold bg-emerald-100 px-1 rounded">{formData.spreadsheet_id || 'Belum diisi'}</code></div>
-                <div>• DRIVE_ROOT_FOLDER_ID: <code className="font-mono font-bold bg-emerald-100 px-1 rounded">{formData.drive_root_folder_id || 'Belum diisi'}</code></div>
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 space-y-0.5 pl-6">
+                <div>• SPREADSHEET_ID: <code className="font-mono font-bold bg-emerald-100 dark:bg-emerald-500/15 px-1 rounded">{formData.spreadsheet_id || 'Belum diisi'}</code></div>
+                <div>• DRIVE_ROOT_FOLDER_ID: <code className="font-mono font-bold bg-emerald-100 dark:bg-emerald-500/15 px-1 rounded">{formData.drive_root_folder_id || 'Belum diisi'}</code></div>
               </div>
             </div>
-            <div className="text-[11px] text-emerald-700 sm:text-right bg-white/70 px-3 py-2 rounded-lg border border-emerald-200/80">
+            <div className="text-[11px] text-emerald-700 dark:text-emerald-400 sm:text-right bg-white/70 dark:bg-[#0e1726]/70 px-3 py-2 rounded-lg border border-emerald-200/80 dark:border-emerald-500/30">
               <span className="font-bold">Ukuran Kode:</span> ~104 KB (2.399 Baris)<br />
               <span className="font-bold">Status Engine:</span> Google Apps Script V8 Ready
             </div>
           </div>
 
           {/* Anti-Error Practical Steps */}
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-            <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+          <div className="p-4 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-xl space-y-2">
+            <h4 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
               <Info className="w-4 h-4 text-sky-600" />
               <span>Panduan 4 Langkah Praktis Menyimpan ke Apps Script (Anti-Gagal):</span>
             </h4>
-            <ol className="text-xs text-slate-600 list-decimal list-inside space-y-1.5 leading-relaxed">
+            <ol className="text-xs text-slate-600 dark:text-white list-decimal list-inside space-y-1.5 leading-relaxed">
               <li>
                 Klik tombol <strong>&quot;Unduh File (Code.gs)&quot;</strong> atau <strong>&quot;Salin Seluruh Kode&quot;</strong> di atas.
               </li>
@@ -1561,10 +1561,10 @@ export const SystemConfig: React.FC<Props> = ({
                 Buka Spreadsheet Anda, lalu buka menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>.
               </li>
               <li>
-                Buka file <code className="font-mono bg-slate-200 px-1 rounded">Code.gs</code>. Hapus seluruh isi kode lama: tekan <kbd className="px-1.5 py-0.5 bg-slate-200 border border-slate-300 rounded text-[10px] font-mono">Ctrl+A</kbd> lalu <kbd className="px-1.5 py-0.5 bg-slate-200 border border-slate-300 rounded text-[10px] font-mono">Delete</kbd>.
+                Buka file <code className="font-mono bg-slate-200 dark:bg-slate-700/80 px-1 rounded">Code.gs</code>. Hapus seluruh isi kode lama: tekan <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-700 rounded text-[10px] font-mono">Ctrl+A</kbd> lalu <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-700 rounded text-[10px] font-mono">Delete</kbd>.
               </li>
               <li>
-                Tempelkan: tekan <kbd className="px-1.5 py-0.5 bg-slate-200 border border-slate-300 rounded text-[10px] font-mono">Ctrl+V</kbd> lalu tekan <kbd className="px-1.5 py-0.5 bg-slate-200 border border-slate-300 rounded text-[10px] font-mono">Ctrl+S</kbd> (Simpan). Kode akan langsung tersimpan bersih tanpa eror sintaks.
+                Tempelkan: tekan <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-700 rounded text-[10px] font-mono">Ctrl+V</kbd> lalu tekan <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-700 rounded text-[10px] font-mono">Ctrl+S</kbd> (Simpan). Kode akan langsung tersimpan bersih tanpa eror sintaks.
               </li>
               <li>
                 Klik <strong>Deploy &gt; Manage deployments</strong> &gt; Ikon Pensil (Edit) &gt; Version: <strong>New version</strong> &gt; <strong>Deploy</strong>.
@@ -1589,7 +1589,7 @@ export const SystemConfig: React.FC<Props> = ({
                   <h3 className="font-bold text-sm text-white truncate">
                     Code.gs — Google Apps Script Backend (2.399 Baris)
                   </h3>
-                  <p className="text-[11px] text-slate-400 truncate">
+                  <p className="text-[11px] text-slate-400 dark:text-white truncate">
                     Spreadsheet ID &amp; Drive ID telah terpasang otomatis • Siap disimpan
                   </p>
                 </div>
@@ -1615,7 +1615,7 @@ export const SystemConfig: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setShowFullscreenCode(false)}
-                  className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"
+                  className="p-1.5 text-slate-400 dark:text-white hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"
                   title="Tutup Layar Penuh"
                 >
                   <Minimize2 className="w-5 h-5" />
@@ -1627,7 +1627,7 @@ export const SystemConfig: React.FC<Props> = ({
               <pre>{getFormattedGasCode()}</pre>
             </div>
 
-            <div className="p-3 border-t border-slate-800 bg-slate-900 text-center text-xs text-slate-400">
+            <div className="p-3 border-t border-slate-800 bg-slate-900 text-center text-xs text-slate-400 dark:text-white">
               Tekan <kbd className="px-1.5 py-0.5 bg-slate-800 text-slate-200 rounded border border-slate-700 text-[10px]">Esc</kbd> atau tombol di sudut kanan atas untuk menutup layar penuh.
             </div>
           </div>
@@ -1637,29 +1637,29 @@ export const SystemConfig: React.FC<Props> = ({
       {/* Rollover Academic Year Modal */}
       {showRolloverModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
-                  <Calendar className="w-5 h-5 text-emerald-700" />
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold">
+                  <Calendar className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">Buka Tahun Pendaftaran Baru</h3>
-                  <p className="text-[11px] text-slate-500">Konfirmasi pembukaan tahun ajaran baru & arsip digital</p>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">Buka Tahun Pendaftaran Baru</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-white">Konfirmasi pembukaan tahun ajaran baru & arsip digital</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRolloverModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg p-1 cursor-pointer font-bold"
+                className="text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white text-lg p-1 cursor-pointer font-bold"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-3.5">
-              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-xs text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div>
                   <strong className="block font-bold">Ketentuan & Pembersihan Otomatis:</strong>
                   Saat tahun baru dibuka oleh Admin Pusat:
@@ -1670,14 +1670,14 @@ export const SystemConfig: React.FC<Props> = ({
                     </li>
                     <li>
                       <strong>{unacceptedAppsCount} Pendaftar Tidak Lolos:</strong> Secara otomatis{' '}
-                      <span className="text-rose-700 font-bold underline">terhapus seluruh datanya</span> dari database server, Google Sheet, dan seluruh berkasnya di Google Drive.
+                      <span className="text-rose-700 dark:text-rose-400 font-bold underline">terhapus seluruh datanya</span> dari database server, Google Sheet, dan seluruh berkasnya di Google Drive.
                     </li>
                   </ul>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Tahun Ajaran Baru (Angka / Single Year)
                 </label>
                 <input
@@ -1689,31 +1689,31 @@ export const SystemConfig: React.FC<Props> = ({
                     setNewRolloverYear(ny);
                     setNewRolloverYearLabel(`${ny}/${nextY}`);
                   }}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-sm text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
                   placeholder="2027"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
                   Format Label Tahun Pelajaran di Portal & Surat Resmi
                 </label>
                 <input
                   type="text"
                   value={newRolloverYearLabel}
                   onChange={(e) => setNewRolloverYearLabel(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-sm text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
                   placeholder="2027/2028"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowRolloverModal(false)}
                 disabled={isExecutingRollover}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold cursor-pointer"
               >
                 Batal
               </button>

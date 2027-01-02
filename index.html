@@ -12,8 +12,26 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <!-- Apply saved theme before render to avoid flash -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('sipma_theme');
+          var mode = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          if (mode === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-[#F4F6F5] text-slate-900 antialiased selection:bg-emerald-700 selection:text-white font-['Plus_Jakarta_Sans',sans-serif]">
+  <body class="bg-[#f1f5f9] dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-600 selection:text-white font-['Plus_Jakarta_Sans',sans-serif] transition-colors duration-150">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

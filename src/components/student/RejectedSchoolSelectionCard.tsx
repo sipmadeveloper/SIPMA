@@ -192,7 +192,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-gradient-to-br from-rose-50/90 via-white to-amber-50/50 rounded-2xl border-2 border-rose-200 shadow-sm overflow-hidden p-5 sm:p-7 space-y-6">
+    <div className="bg-gradient-to-br from-rose-50/90 via-white to-amber-50/50 dark:from-[#1e1520] dark:via-[#111c2d] dark:to-[#1e1a14] rounded-2xl border-2 border-rose-200 dark:border-rose-500/30 shadow-sm overflow-hidden p-5 sm:p-7 space-y-6">
       {/* Alert Header */}
       <div className="flex flex-col sm:flex-row items-start gap-4 pb-5 border-b border-rose-200/80">
         <div className="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -200,22 +200,22 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
         </div>
         <div className="flex-1 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40">
               STATUS: DITOLAK / TIDAK LULUS SELEKSI
             </span>
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-xs font-bold text-slate-500 dark:text-white">
               Madrasah Asal: {currentSchool.school_name}
             </span>
           </div>
-          <h3 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
             Pendaftaran Belum Diterima — Silakan Pilih Madrasah Tujuan Baru yang Masih Membuka Slot
           </h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-white leading-relaxed">
             Mohon maaf, pendaftaran Anda di <strong>{currentSchool.school_name}</strong> belum memenuhi kriteria atau batas kuota penerimaan.
           </p>
           {application.verification_notes && (
-            <div className="mt-2 p-3 bg-white/90 rounded-xl border border-rose-200 text-xs text-slate-700">
-              <span className="font-bold text-rose-800 block mb-0.5">Catatan Panitia Verifikator:</span>
+            <div className="mt-2 p-3 bg-white/90 dark:bg-[#111c2d]/90 rounded-xl border border-rose-200 dark:border-rose-500/30 text-xs text-slate-700 dark:text-white">
+              <span className="font-bold text-rose-800 dark:text-rose-300 block mb-0.5">Catatan Panitia Verifikator:</span>
               <p className="italic">{application.verification_notes}</p>
             </div>
           )}
@@ -224,16 +224,16 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
 
       {/* Priority Confirmation Card for Pre-Selected Madrasah Pilihan ke-2 */}
       {secondChoiceOption && (
-        <div className="p-5 rounded-xl border-2 border-amber-400 bg-amber-50/90 space-y-4">
+        <div className="p-5 rounded-xl border-2 border-amber-400 bg-amber-50/90 dark:bg-amber-500/10 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
                 Konfirmasi Perpindahan ke Madrasah Pilihan ke-2 (Cadangan)
               </div>
-              <h4 className="text-base font-black text-slate-950">
+              <h4 className="text-base font-black text-slate-950 dark:text-white">
                 {secondChoiceOption.school.school_name}
               </h4>
-              <p className="text-xs text-slate-700 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-white leading-relaxed">
                 {secondChoiceOption.quotaInfo.is_full
                   ? `Mohon maaf, kuota di madrasah cadangan pilihan ke-2 Anda saat ini sedang penuh (${secondChoiceOption.quotaInfo.applicant_count}/${secondChoiceOption.quotaInfo.total_quota} murid). Silakan pilih madrasah alternatif lain di bawah ini.`
                   : `Karena pendaftaran Anda belum diterima di ${currentSchool.school_name}, mohon konfirmasi apakah Anda bersedia berpindah ke ${secondChoiceOption.school.school_name}. Bila Anda setuju, seluruh data & berkas Anda otomatis dipindahkan ke madrasah pilihan ke-2 tersebut.`}
@@ -243,15 +243,15 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
               <span
                 className={`px-2.5 py-1 rounded-lg font-bold border ${
                   secondChoiceOption.quotaInfo.is_full
-                    ? 'bg-rose-100 text-rose-800 border-rose-300'
-                    : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                    ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-500/40'
+                    : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
                 }`}
               >
                 {secondChoiceOption.quotaInfo.is_full
                   ? 'Kuota Penuh'
                   : `Sisa ${secondChoiceOption.quotaInfo.remaining_slots} Kursi`}
               </span>
-              <span className="text-[11px] text-slate-600 font-medium">
+              <span className="text-[11px] text-slate-600 dark:text-white font-medium">
                 Jarak: {formatDistanceIndonesian(secondChoiceOption.distance)} · {secondChoiceOption.isZonasi ? 'Dalam Zonasi' : 'Luar Zonasi'}
               </span>
             </div>
@@ -271,7 +271,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleDeclineSecondChoice}
-              className="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2.5 bg-white dark:bg-[#111c2d] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
               Tidak, Tolak / Pilih Madrasah Lain
             </button>
@@ -280,10 +280,10 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
       )}
 
       {/* Mandatory Manual Selection Notice */}
-      <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start gap-3 text-xs text-emerald-950">
-        <Info className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+      <div className="p-4 bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl flex items-start gap-3 text-xs text-emerald-950 dark:text-emerald-200">
+        <Info className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-bold text-emerald-900 text-xs sm:text-sm">
+          <p className="font-bold text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm">
             Pemberitahuan Hak Memilih Madrasah Alternatif
           </p>
           <p className="leading-relaxed">
@@ -295,17 +295,17 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
       {/* School Candidates List */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <Building2 className="w-4 h-4 text-emerald-700" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-white flex items-center gap-1.5">
+            <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <span>Pilihan Madrasah Alternatif yang Tersedia:</span>
           </h4>
-          <span className="text-[11px] text-slate-500 font-medium">
+          <span className="text-[11px] text-slate-500 dark:text-white font-medium">
             {schoolOptions.filter((o) => !o.quotaInfo.is_full).length} madrasah membuka slot
           </span>
         </div>
 
         {schoolOptions.length === 0 ? (
-          <div className="p-6 text-center bg-white rounded-xl border border-slate-200 text-xs text-slate-500">
+          <div className="p-6 text-center bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-white">
             Tidak ada madrasah alternatif lain yang terdaftar dalam sistem.
           </div>
         ) : (
@@ -321,10 +321,10 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                   onClick={() => handleSelect(school.school_id, isFull, school.school_name, quotaInfo.applicant_count, quotaInfo.total_quota)}
                   className={`p-4 rounded-xl border-2 transition-all relative flex flex-col justify-between gap-3 ${
                     isSelected
-                      ? 'bg-white border-emerald-600 shadow-md ring-2 ring-emerald-500/20 cursor-pointer'
+                      ? 'bg-white dark:bg-[#111c2d] border-emerald-600 shadow-md ring-2 ring-emerald-500/20 cursor-pointer'
                       : isFull
-                      ? 'bg-slate-100/70 border-rose-200/80 opacity-60 cursor-not-allowed'
-                      : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-300 hover:shadow-xs cursor-pointer'
+                      ? 'bg-slate-100/70 dark:bg-slate-800/60 border-rose-200/80 opacity-60 cursor-not-allowed'
+                      : 'bg-white dark:bg-[#111c2d] hover:bg-slate-50 dark:hover:bg-slate-800/60 border-slate-200 dark:border-slate-800/80 hover:border-emerald-300 hover:shadow-xs cursor-pointer'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -333,34 +333,34 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             school.level === 'MA'
-                              ? 'bg-purple-100 text-purple-800'
+                              ? 'bg-purple-100 dark:bg-purple-500/15 text-purple-800 dark:text-purple-300'
                               : school.level === 'MTs'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300'
+                              : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                           }`}
                         >
                           {school.level}
                         </span>
-                        <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">
+                        <span className="text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800/80">
                           Kode: {code}
                         </span>
                         {isFull ? (
-                          <span className="text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] font-bold bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 px-2 py-0.5 rounded-full flex items-center gap-1">
                             <XCircle className="w-3 h-3 text-rose-600" />
                             Kuota Penuh ({quotaInfo.applicant_count}/{quotaInfo.total_quota})
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 px-2 py-0.5 rounded-full flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             Tersedia: {quotaInfo.remaining_slots} Slot
                           </span>
                         )}
                       </div>
 
-                      <h5 className="font-bold text-sm text-slate-900 leading-snug">
+                      <h5 className="font-bold text-sm text-slate-900 dark:text-white leading-snug">
                         {school.school_name}
                       </h5>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                      <p className="text-[11px] text-slate-500 dark:text-white line-clamp-1">
                         {school.address}, {school.city}
                       </p>
                     </div>
@@ -370,8 +370,8 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                         isSelected
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : isFull
-                          ? 'bg-rose-100 border border-rose-300 text-rose-600'
-                          : 'border-2 border-slate-300 text-transparent'
+                          ? 'bg-rose-100 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-600'
+                          : 'border-2 border-slate-300 dark:border-slate-700 text-transparent'
                       }`}
                     >
                       {isSelected ? (
@@ -383,8 +383,8 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                   </div>
 
                   {/* Distance & Quota Details */}
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1 text-slate-600">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <div className="flex items-center gap-1 text-slate-600 dark:text-white">
                       <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span>
                         Jarak: <strong>{formatDistanceIndonesian(distance)}</strong>
@@ -394,8 +394,8 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         isZonasi
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
+                          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-white'
                       }`}
                     >
                       {isZonasi ? 'Dalam Zonasi' : 'Luar Zonasi'}
@@ -403,7 +403,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
                   </div>
 
                   {isFull && (
-                    <div className="pt-1.5 border-t border-rose-100 text-[10px] font-semibold text-rose-700 flex items-center justify-between">
+                    <div className="pt-1.5 border-t border-rose-100 dark:border-rose-500/20 text-[10px] font-semibold text-rose-700 dark:text-rose-400 flex items-center justify-between">
                       <span>Pendaftaran Ditutup</span>
                       <span>Kuota Terpenuhi</span>
                     </div>
@@ -417,34 +417,34 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
 
       {/* Confirmation & Transfer Action Panel */}
       {selectedOption && (
-        <div className="p-5 bg-white rounded-xl border-2 border-emerald-500 shadow-md space-y-4 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div className="p-5 bg-white dark:bg-[#111c2d] rounded-xl border-2 border-emerald-500 shadow-md space-y-4 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="space-y-1">
-              <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
                 Madrasah Tujuan yang Anda Pilih:
               </span>
-              <h4 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-emerald-700" />
+              <h4 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 <span>{selectedOption.school.school_name}</span>
               </h4>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs bg-emerald-100 text-emerald-900 font-bold px-3 py-1 rounded-lg border border-emerald-300">
+              <span className="text-xs bg-emerald-100 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 font-bold px-3 py-1 rounded-lg border border-emerald-300 dark:border-emerald-500/40">
                 Sisa Kuota: {selectedOption.quotaInfo.remaining_slots} Slot
               </span>
-              <span className="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg border border-slate-200">
+              <span className="text-xs bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white font-semibold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800/80">
                 Jarak: {formatDistanceIndonesian(selectedOption.distance)}
               </span>
             </div>
           </div>
 
-          <div className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div className="text-xs text-slate-600 dark:text-white leading-relaxed bg-slate-50 dark:bg-[#0e1726] p-3 rounded-lg border border-slate-200 dark:border-slate-800/80">
             <strong>Catatan Perpindahan:</strong> Setelah Anda menekan tombol di bawah, nomor registrasi Anda akan diperbarui dengan kode madrasah baru, berkas akan masuk ke dashboard panitia PPDB <strong>{selectedOption.school.school_name}</strong>, dan Anda akan menunggu verifikasi berkas oleh panitia baru.
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label className="block text-xs font-bold text-slate-700 dark:text-white mb-1">
               Pesan / Catatan Tambahan Pemohon (Opsional):
             </label>
             <input
@@ -452,7 +452,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
               value={transferNotes}
               onChange={(e) => setTransferNotes(e.target.value)}
               placeholder="Contoh: Mengajukan pemindahan karena kuota madrasah awal telah penuh."
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
@@ -460,7 +460,7 @@ export const RejectedSchoolSelectionCard: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setSelectedSchoolId(null)}
-              className="w-full sm:w-auto px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-bold text-slate-600 dark:text-white hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               Ganti Pilihan Madrasah
             </button>

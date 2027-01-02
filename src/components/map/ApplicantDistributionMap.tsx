@@ -770,54 +770,54 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
     <div className="space-y-4" id="sipma-applicant-distribution-map-view">
       {/* Top Metric Cards: Kotak Kecil Rapi Responsif Menyesuaikan Layar */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 w-full">
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider truncate">Pendaftar</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-slate-900 leading-tight my-0.5 truncate">{stats.mapped}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">dari {stats.total}</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-white font-bold uppercase tracking-wider truncate">Pendaftar</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-slate-900 dark:text-white leading-tight my-0.5 truncate">{stats.mapped}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">dari {stats.total}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-emerald-50/80 to-white p-2 rounded-xl border border-emerald-200/80 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-emerald-800 font-bold uppercase tracking-wider truncate">Dalam Radius</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-emerald-950 leading-tight my-0.5 truncate">{stats.insideZoning}</div>
-          <div className="text-[8px] sm:text-[9px] text-emerald-700 font-medium truncate">≤ {zoningRadiusKm} km</div>
+        <div className="bg-gradient-to-br from-emerald-50/80 to-white dark:from-[#0f2422] dark:to-[#111c2d] p-2 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-emerald-800 dark:text-emerald-300 font-bold uppercase tracking-wider truncate">Dalam Radius</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-emerald-950 dark:text-emerald-200 leading-tight my-0.5 truncate">{stats.insideZoning}</div>
+          <div className="text-[8px] sm:text-[9px] text-emerald-700 dark:text-emerald-400 font-medium truncate">≤ {zoningRadiusKm} km</div>
         </div>
 
-        <div className="bg-gradient-to-br from-rose-50/80 to-white p-2 rounded-xl border border-rose-200/80 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-rose-800 font-bold uppercase tracking-wider truncate">Luar Radius</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-rose-950 leading-tight my-0.5 truncate">{stats.outsideZoning}</div>
-          <div className="text-[8px] sm:text-[9px] text-rose-700 font-medium truncate">&gt; {zoningRadiusKm} km</div>
+        <div className="bg-gradient-to-br from-rose-50/80 to-white dark:from-[#24141d] dark:to-[#111c2d] p-2 rounded-xl border border-rose-200/80 dark:border-rose-500/30 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-rose-800 dark:text-rose-300 font-bold uppercase tracking-wider truncate">Luar Radius</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-rose-950 dark:text-rose-200 leading-tight my-0.5 truncate">{stats.outsideZoning}</div>
+          <div className="text-[8px] sm:text-[9px] text-rose-700 dark:text-rose-400 font-medium truncate">&gt; {zoningRadiusKm} km</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-teal-800 font-bold uppercase tracking-wider truncate">Jarak Dekat</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-teal-700 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.nearestKm)}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">Minimum</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-teal-800 dark:text-teal-300 font-bold uppercase tracking-wider truncate">Jarak Dekat</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-teal-700 dark:text-teal-400 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.nearestKm)}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">Minimum</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-amber-800 font-bold uppercase tracking-wider truncate">Jarak Jauh</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-amber-700 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.furthestKm)}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">Maksimum</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-amber-800 dark:text-amber-300 font-bold uppercase tracking-wider truncate">Jarak Jauh</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-amber-700 dark:text-amber-400 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.furthestKm)}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">Maksimum</div>
         </div>
 
-        <div className="bg-white p-2 rounded-xl border border-slate-200/90 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
-          <div className="text-[9px] sm:text-[10px] text-indigo-800 font-bold uppercase tracking-wider truncate">Rata-Rata</div>
-          <div className="text-sm sm:text-base md:text-lg font-black text-indigo-700 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.avgDistanceKm)}</div>
-          <div className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">Rerata Siswa</div>
+        <div className="bg-white dark:bg-[#111c2d] p-2 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs text-center flex flex-col justify-center min-w-[70px]">
+          <div className="text-[9px] sm:text-[10px] text-indigo-800 dark:text-indigo-300 font-bold uppercase tracking-wider truncate">Rata-Rata</div>
+          <div className="text-sm sm:text-base md:text-lg font-black text-indigo-700 dark:text-indigo-400 leading-tight my-0.5 truncate">{formatDistanceIndonesian(stats.avgDistanceKm)}</div>
+          <div className="text-[8px] sm:text-[9px] text-slate-400 dark:text-white font-medium truncate">Rerata Siswa</div>
         </div>
       </div>
 
       {/* Control Toolbar: Ringkas Cukup 1 Kotak Filter dengan Banyak Pilihan Kategori */}
-      <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 max-w-full overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 max-w-full overflow-hidden">
         {/* Search input */}
         <div className="relative flex-1 sm:max-w-xs min-w-0">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-white absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama / no. pendaftar di peta..."
-            className="w-full pl-8 pr-3 h-8.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+            className="w-full pl-8 pr-3 h-8.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/70 focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
           />
         </div>
 
@@ -830,7 +830,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
               value={activeCategoryFilter}
               onChange={(e) => handleCategorySelect(e.target.value)}
               aria-label="Pilihan kategori filter peta"
-              className="w-full h-8.5 pl-8 pr-7 bg-slate-50 hover:bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 shadow-2xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer truncate"
+              className="w-full h-8.5 pl-8 pr-7 bg-slate-50 dark:bg-[#0e1726] hover:bg-white border border-slate-200 dark:border-slate-800/80 rounded-lg text-xs font-bold text-slate-800 dark:text-white shadow-2xs focus:bg-white dark:focus:bg-[#0e1726] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer truncate"
             >
               <option value="all">📍 Semua Kategori (Tampilkan Lengkap)</option>
 
@@ -879,7 +879,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="h-8.5 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-8.5 px-2.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 text-rose-700 dark:text-rose-400 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title="Reset seluruh filter ke pengaturan awal"
             >
               Reset
@@ -900,7 +900,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
           <button
             type="button"
             onClick={handleFitAllApplicants}
-            className="inline-flex items-center gap-1.5 h-8.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap active:scale-95"
+            className="inline-flex items-center gap-1.5 h-8.5 px-3 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap active:scale-95"
             title="Sesuaikan zoom layar mencakup seluruh pendaftar"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -913,15 +913,15 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* Map Stage (3 Columns on desktop) */}
         <div className={`${isSidebarOpen ? 'lg:col-span-3' : 'lg:col-span-4'} relative transition-all duration-200`}>
-          <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-md relative bg-slate-100">
+          <div className="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-md relative bg-slate-100 dark:bg-slate-800/80">
             {/* The Leaflet Canvas */}
             <div ref={mapContainerRef} className="w-full h-[520px] sm:h-[620px] z-0" />
 
             {/* Bottom-left interactive Legend Floating Badge */}
-            <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200 shadow-xl max-w-xs text-xs space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                <span className="font-extrabold text-slate-900 text-xs">Legenda & Indikator</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">
+            <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 dark:bg-[#111c2d]/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xl max-w-xs text-xs space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                <span className="font-extrabold text-slate-900 dark:text-white text-xs">Legenda & Indikator</span>
+                <span className="text-[10px] bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold">
                   Radius {zoningRadiusKm} km
                 </span>
               </div>
@@ -945,12 +945,12 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="pt-1.5 border-t border-slate-100 flex items-center gap-2 text-[11px]">
-                <span className="w-4 h-4 rounded-full border-2 border-rose-500 bg-rose-100 flex items-center justify-center text-rose-700 text-[10px] font-black">!</span>
-                <span className="text-slate-700">Titik Berada di Luar Radius Zonasi</span>
+              <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-[11px]">
+                <span className="w-4 h-4 rounded-full border-2 border-rose-500 bg-rose-100 flex items-center justify-center text-rose-700 dark:text-rose-400 text-[10px] font-black">!</span>
+                <span className="text-slate-700 dark:text-white">Titik Berada di Luar Radius Zonasi</span>
               </div>
 
-              <div className="flex items-center gap-2 text-[10px] text-slate-500 pt-0.5">
+              <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-white pt-0.5">
                 <span className="w-4 h-4 rounded bg-[#06382b] border border-[#eab849] flex items-center justify-center text-[10px]">🏛️</span>
                 <span>
                   {isRegionalMode
@@ -964,7 +964,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="absolute top-4 right-4 z-[1000] bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 shadow-md text-xs font-bold text-slate-700 hover:bg-white flex items-center gap-1.5 cursor-pointer"
+              className="absolute top-4 right-4 z-[1000] bg-white/95 dark:bg-[#111c2d]/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-md text-xs font-bold text-slate-700 dark:text-white hover:bg-white flex items-center gap-1.5 cursor-pointer"
               title="Sembunyikan/Tampilkan Daftar Siswa di Samping Peta"
             >
               <Users className="w-3.5 h-3.5 text-emerald-600" />
@@ -975,22 +975,22 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
 
         {/* Sidebar: Interactive Applicant List (1 Column on desktop) */}
         {isSidebarOpen && (
-          <div className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[520px] sm:h-[620px] overflow-hidden">
-            <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div className="lg:col-span-1 bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-sm flex flex-col h-[520px] sm:h-[620px] overflow-hidden">
+            <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0e1726]/80">
               <div>
-                <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                   Daftar Titik ({filteredApplicants.length})
                 </h4>
-                <p className="text-[10px] text-slate-500">Klik calon murid untuk fokus di peta</p>
+                <p className="text-[10px] text-slate-500 dark:text-white">Klik calon murid untuk fokus di peta</p>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                 Live Pin
               </span>
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-1.5">
               {filteredApplicants.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400 space-y-1">
+                <div className="p-6 text-center text-xs text-slate-400 dark:text-white space-y-1">
                   <MapPin className="w-6 h-6 mx-auto text-slate-300 mb-2" />
                   <div>Tidak ada titik pendaftar yang cocok dengan filter aktif.</div>
                 </div>
@@ -1008,38 +1008,38 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
                       onClick={() => handleFocusApplicant(app)}
                       className={`p-2.5 rounded-xl transition-all cursor-pointer text-left space-y-1 ${
                         isSelected
-                          ? 'bg-emerald-50 border border-emerald-300 ring-1 ring-emerald-500/20 shadow-xs'
-                          : 'hover:bg-slate-50 border border-transparent'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 ring-1 ring-emerald-500/20 shadow-xs'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-slate-900 truncate max-w-[140px]">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate max-w-[140px]">
                           {student?.name || app.registration_number}
                         </span>
                         <span
                           className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                            isInside ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            isInside ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300'
                           }`}
                         >
                           {isInside ? 'Dalam Zonasi' : 'Luar Radius'}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white">
                         <span className="font-mono text-[10px]">{app.registration_number}</span>
-                        <span className="font-bold text-slate-800">
+                        <span className="font-bold text-slate-800 dark:text-white">
                           {formatDistanceIndonesian(appDist)}
                         </span>
                       </div>
 
                       {isRegionalMode && (
-                        <div className="text-[10px] text-emerald-800 font-medium truncate">
+                        <div className="text-[10px] text-emerald-800 dark:text-emerald-300 font-medium truncate">
                           {targetSchool.school_name}
                         </div>
                       )}
 
                       <div className="flex items-center justify-between text-[10px] pt-1">
-                        <span className="capitalize font-semibold text-slate-600">Jalur: {app.pathway}</span>
+                        <span className="capitalize font-semibold text-slate-600 dark:text-white">Jalur: {app.pathway}</span>
                         {onSelectApplicant && (
                           <button
                             type="button"
@@ -1047,7 +1047,7 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
                               e.stopPropagation();
                               onSelectApplicant(app.registration_number);
                             }}
-                            className="text-emerald-700 hover:underline font-bold inline-flex items-center gap-0.5"
+                            className="text-emerald-700 dark:text-emerald-400 hover:underline font-bold inline-flex items-center gap-0.5"
                           >
                             <span>Detail</span>
                             <ExternalLink className="w-2.5 h-2.5" />
@@ -1061,8 +1061,8 @@ export const ApplicantDistributionMap: React.FC<Props> = ({
             </div>
 
             {/* Sidebar Footer Stats */}
-            <div className="p-3 bg-slate-50 border-t border-slate-100 text-center text-[11px] text-slate-500 font-medium">
-              Radius Zonasi Aktif: <strong className="text-emerald-700">{zoningRadiusKm} km</strong>
+            <div className="p-3 bg-slate-50 dark:bg-[#0e1726] border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-white font-medium">
+              Radius Zonasi Aktif: <strong className="text-emerald-700 dark:text-emerald-400">{zoningRadiusKm} km</strong>
             </div>
           </div>
         )}

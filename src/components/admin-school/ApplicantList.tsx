@@ -267,36 +267,36 @@ export const ApplicantList: React.FC<Props> = ({
   const getVerificationBadge = (status: VerificationStatus) => {
     switch (status) {
       case 'terverifikasi':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ Terverifikasi</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">✓ Terverifikasi</span>;
       case 'perlu_perbaikan':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⏳ Perlu Perbaikan</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300">⏳ Perlu Perbaikan</span>;
       case 'ditolak':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">✕ Ditolak</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300">✕ Ditolak</span>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">⏳ Menunggu</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white">⏳ Menunggu</span>;
     }
   };
 
   return (
     <div className="space-y-4" id="sipma-applicant-list">
       {/* Search & Practical Compact Filter Toolbar */}
-      <div className="bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs max-w-full overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] p-2 sm:p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/80 shadow-2xs max-w-full overflow-hidden">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2 w-full min-w-0">
           {/* Search Input */}
           <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-white absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama, NIK, NISN, no. pendaftaran..."
-              className="w-full pl-8 pr-7 h-8.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+              className="w-full pl-8 pr-7 h-8.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
@@ -309,8 +309,8 @@ export const ApplicantList: React.FC<Props> = ({
               value={pathwayFilter}
               onChange={(e) => setPathwayFilter(e.target.value)}
               aria-label="Filter Jalur Pendaftaran"
-              className={`h-8.5 px-2 bg-slate-50 border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
-                pathwayFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold' : 'border-slate-300 text-slate-700'
+              className={`h-8.5 px-2 bg-slate-50 dark:bg-[#0e1726] border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
+                pathwayFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-bold' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white'
               }`}
             >
               <option value="all">Semua Jalur</option>
@@ -325,8 +325,8 @@ export const ApplicantList: React.FC<Props> = ({
               value={verificationFilter}
               onChange={(e) => setVerificationFilter(e.target.value)}
               aria-label="Filter Status Verifikasi"
-              className={`h-8.5 px-2 bg-slate-50 border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
-                verificationFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold' : 'border-slate-300 text-slate-700'
+              className={`h-8.5 px-2 bg-slate-50 dark:bg-[#0e1726] border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
+                verificationFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-bold' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white'
               }`}
             >
               <option value="all">Verifikasi: Semua</option>
@@ -341,8 +341,8 @@ export const ApplicantList: React.FC<Props> = ({
               value={selectionFilter}
               onChange={(e) => setSelectionFilter(e.target.value as any)}
               aria-label="Filter Hasil Seleksi"
-              className={`h-8.5 px-2 bg-slate-50 border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
-                selectionFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold' : 'border-slate-300 text-slate-700'
+              className={`h-8.5 px-2 bg-slate-50 dark:bg-[#0e1726] border rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer shrink-0 whitespace-nowrap ${
+                selectionFilter !== 'all' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-bold' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white'
               }`}
               title="Filter hasil seleksi"
             >
@@ -362,7 +362,7 @@ export const ApplicantList: React.FC<Props> = ({
                   setVerificationFilter('all');
                   setSelectionFilter('all');
                 }}
-                className="h-8.5 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="h-8.5 px-2.5 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 title="Bersihkan Semua Filter"
               >
                 Reset
@@ -384,13 +384,13 @@ export const ApplicantList: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleExportCurrent}
-              className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg text-emerald-700 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
+              className="inline-flex items-center justify-center w-8.5 h-8.5 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-500/40 rounded-lg text-emerald-700 dark:text-emerald-400 transition-all shadow-2xs cursor-pointer shrink-0 active:scale-95"
               title="Langsung unduh data pendaftar dalam format spreadsheet Excel (.xlsx)"
               aria-label="Unduh File Excel"
             >
               <span className="relative inline-flex items-center justify-center">
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                <ArrowDown className="w-2.5 h-2.5 text-emerald-700 absolute -bottom-1 -right-1 bg-white rounded-full ring-1 ring-emerald-500 stroke-[3]" />
+                <ArrowDown className="w-2.5 h-2.5 text-emerald-700 dark:text-emerald-400 absolute -bottom-1 -right-1 bg-white dark:bg-[#111c2d] rounded-full ring-1 ring-emerald-500 stroke-[3]" />
               </span>
             </button>
           </div>
@@ -398,16 +398,16 @@ export const ApplicantList: React.FC<Props> = ({
       </div>
 
       {/* Modern Data Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
+              <tr className="bg-slate-50/80 dark:bg-[#0e1726]/80 border-b border-slate-200 dark:border-slate-800/80 text-slate-600 dark:text-white font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-12 text-center">No</th>
                 <th className="py-3.5 px-4">No. Pendaftaran</th>
                 <th
                   onClick={() => toggleSort('name')}
-                  className="py-3.5 px-4 cursor-pointer hover:text-slate-900 select-none"
+                  className="py-3.5 px-4 cursor-pointer hover:text-slate-900 dark:text-white dark:hover:text-white select-none"
                 >
                   <div className="flex items-center gap-1">
                     <span>Nama Calon Murid</span>
@@ -417,7 +417,7 @@ export const ApplicantList: React.FC<Props> = ({
                 <th className="py-3.5 px-4">Jalur</th>
                 <th
                   onClick={() => toggleSort('distance')}
-                  className="py-3.5 px-4 cursor-pointer hover:text-slate-900 select-none"
+                  className="py-3.5 px-4 cursor-pointer hover:text-slate-900 dark:text-white dark:hover:text-white select-none"
                 >
                   <div className="flex items-center gap-1">
                     <span>Jarak Zonasi</span>
@@ -430,10 +430,10 @@ export const ApplicantList: React.FC<Props> = ({
                 <th className="py-3.5 px-4 text-center whitespace-nowrap min-w-[270px]">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {filteredApps.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400 dark:text-white">
                     Tidak ditemukan data pendaftar yang sesuai kriteria pencarian.
                   </td>
                 </tr>
@@ -450,14 +450,14 @@ export const ApplicantList: React.FC<Props> = ({
                       id={`applicant-row-${app.registration_number}`}
                       className={`transition-colors ${
                         isHighlighted
-                          ? 'bg-emerald-50/90 ring-2 ring-emerald-500/50'
-                          : 'hover:bg-slate-50/80'
+                          ? 'bg-emerald-50/90 dark:bg-emerald-500/10 ring-2 ring-emerald-500/50'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
                       }`}
                     >
-                      <td className="py-3.5 px-4 text-center font-mono text-slate-400">
+                      <td className="py-3.5 px-4 text-center font-mono text-slate-400 dark:text-white">
                         {(safePage - 1) * pageSize + index + 1}
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">
                         <div className="flex items-center gap-1.5">
                           <span>{app.registration_number}</span>
                           {isHighlighted && (
@@ -468,7 +468,7 @@ export const ApplicantList: React.FC<Props> = ({
                         </div>
                         {app.is_auto_rerouted && (
                           <span
-                            className="inline-flex items-center gap-1 text-[10px] bg-sky-100 text-sky-800 font-bold px-1.5 py-0.5 rounded mt-0.5"
+                            className="inline-flex items-center gap-1 text-[10px] bg-sky-100 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 font-bold px-1.5 py-0.5 rounded mt-0.5"
                             title={app.reroute_reason || 'Pelimpahan berkas otomatis'}
                           >
                             🔄 Pelimpahan Otomatis
@@ -476,7 +476,7 @@ export const ApplicantList: React.FC<Props> = ({
                         )}
                         {app.transferred_by_student && (
                           <span
-                            className="inline-flex items-center gap-1 text-[10px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mt-0.5"
+                            className="inline-flex items-center gap-1 text-[10px] bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 font-bold px-1.5 py-0.5 rounded mt-0.5"
                             title={app.reroute_reason || 'Pilihan mandiri murid setelah tertolak dari madrasah sebelumnya'}
                           >
                             ✨ Pilihan Mandiri Murid
@@ -488,7 +488,7 @@ export const ApplicantList: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForDetail(app)}
-                            className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs hover:ring-2 hover:ring-emerald-500 cursor-pointer transition-all"
+                            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/80 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs hover:ring-2 hover:ring-emerald-500 cursor-pointer transition-all"
                             title="Klik untuk melihat Detail Profil Calon Murid (Terpisah)"
                           >
                             {student?.photo_url ? (
@@ -498,19 +498,19 @@ export const ApplicantList: React.FC<Props> = ({
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <User className="w-4 h-4 text-slate-400" />
+                              <User className="w-4 h-4 text-slate-400 dark:text-white" />
                             )}
                           </button>
                           <div className="min-w-0 max-w-[180px] sm:max-w-[260px]">
                             <button
                               type="button"
                               onClick={() => setSelectedAppForDetail(app)}
-                              className="font-bold text-slate-900 truncate hover:text-emerald-700 hover:underline cursor-pointer text-left block w-full"
+                              className="font-bold text-slate-900 dark:text-white truncate hover:text-emerald-700 hover:underline cursor-pointer text-left block w-full"
                               title="Klik untuk melihat Detail Profil Calon Murid (Terpisah)"
                             >
                               {student?.name || '-'}
                             </button>
-                            <div className="text-[11px] text-slate-500 font-mono truncate">NIK: {student?.nik || '-'}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-white font-mono truncate">NIK: {student?.nik || '-'}</div>
                           </div>
                         </div>
                       </td>
@@ -518,28 +518,28 @@ export const ApplicantList: React.FC<Props> = ({
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase inline-block ${
                             app.pathway === 'zonasi'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
                               : app.pathway === 'afirmasi'
-                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/30'
                               : app.pathway === 'prestasi'
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30'
+                              : 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30'
                           }`}
                         >
                           {app.pathway}
                         </span>
                         {app.pathway === 'prestasi' && app.achievement_name && (
-                          <div className="text-[10px] text-amber-800 truncate max-w-[130px] mt-0.5" title={app.achievement_name}>
+                          <div className="text-[10px] text-amber-800 dark:text-amber-300 truncate max-w-[130px] mt-0.5" title={app.achievement_name}>
                             🏆 {app.achievement_name}
                           </div>
                         )}
                         {app.pathway === 'mutasi' && app.mutation_parent_instansi && (
-                          <div className="text-[10px] text-blue-800 truncate max-w-[130px] mt-0.5" title={app.mutation_parent_instansi}>
+                          <div className="text-[10px] text-blue-800 dark:text-blue-300 truncate max-w-[130px] mt-0.5" title={app.mutation_parent_instansi}>
                             🏢 {app.mutation_parent_instansi}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-slate-800">
+                      <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-white">
                         <button
                           type="button"
                           onClick={() => setSelectedAppForLocation(app)}
@@ -554,8 +554,8 @@ export const ApplicantList: React.FC<Props> = ({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                             isZonasiCompliant
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30'
+                              : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/30'
                           }`}
                           title={`Jarak: ${formatDistanceIndonesian(app.distance_km)} | Batas Radius: ${effectiveRadius} km`}
                         >
@@ -567,10 +567,10 @@ export const ApplicantList: React.FC<Props> = ({
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
                             app.final_status === 'lulus'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                               : app.final_status === 'tidak_lulus'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
+                              : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-white'
                           }`}
                         >
                           {app.final_status ? app.final_status.replace('_', ' ') : 'proses'}
@@ -593,7 +593,7 @@ export const ApplicantList: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForLocation(app)}
-                            className="w-8.5 h-8.5 flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                            className="w-8.5 h-8.5 flex items-center justify-center bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                             title="Buka Peta Lokasi Rumah & Kepatuhan Zonasi (Terpisah)"
                           >
                             <MapPin className="w-4 h-4" />
@@ -603,7 +603,7 @@ export const ApplicantList: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForDocuments(app)}
-                            className="w-8.5 h-8.5 flex items-center justify-center bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                            className="w-8.5 h-8.5 flex items-center justify-center bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/25 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                             title="Buka & Unduh Berkas Persyaratan Pendaftar (Terpisah)"
                           >
                             <Download className="w-4 h-4" />
@@ -613,7 +613,7 @@ export const ApplicantList: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAppForDetail(app)}
-                            className="w-8.5 h-8.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                            className="w-8.5 h-8.5 flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white border border-slate-300 dark:border-slate-700 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                             title="Lihat Detail Lengkap Profil Calon Murid (Terpisah)"
                           >
                             <Eye className="w-4 h-4" />
@@ -623,7 +623,7 @@ export const ApplicantList: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setResetPasswordApp(app)}
-                            className="w-8.5 h-8.5 flex items-center justify-center bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                            className="w-8.5 h-8.5 flex items-center justify-center bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                             title="Reset Kata Sandi Akun Murid Ini (Terpisah)"
                           >
                             <KeyRound className="w-4 h-4" />
@@ -634,7 +634,7 @@ export const ApplicantList: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => onViewPrint(app.registration_number)}
-                              className="w-8.5 h-8.5 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                              className="w-8.5 h-8.5 flex items-center justify-center bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 text-indigo-800 dark:text-indigo-300 border border-indigo-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                               title="Langsung Unduh Bukti Pendaftaran PDF (Tanpa Preview)"
                             >
                               <Download className="w-4 h-4" />
@@ -646,7 +646,7 @@ export const ApplicantList: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => setAppToDelete(app)}
-                              className="w-8.5 h-8.5 flex items-center justify-center bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+                              className="w-8.5 h-8.5 flex items-center justify-center bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
                               title="Hapus Data Pendaftar Ini Permanen (Terpisah)"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -676,17 +676,17 @@ export const ApplicantList: React.FC<Props> = ({
       {/* Export Excel (.xlsx) Filtered Modal */}
       {isExportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-5 animate-in zoom-in-95 duration-150 my-auto">
+          <div className="bg-white dark:bg-[#111c2d] rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-5 animate-in zoom-in-95 duration-150 my-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
                   <FileSpreadsheet className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Unduh Data Lengkap Excel (.xlsx)
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-white mt-0.5">
                     Format spreadsheet resmi Microsoft Excel yang rapi & terstruktur (Bukan CSV)
                   </p>
                 </div>
@@ -694,7 +694,7 @@ export const ApplicantList: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setIsExportModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <XCircle className="w-5 h-5" />
               </button>
@@ -702,7 +702,7 @@ export const ApplicantList: React.FC<Props> = ({
 
             {/* Filter selection options */}
             <div className="space-y-2.5">
-              <label className="text-xs font-bold text-slate-700 block">
+              <label className="text-xs font-bold text-slate-700 dark:text-white block">
                 Pilih Cakupan Data Pendaftar:
               </label>
 
@@ -711,8 +711,8 @@ export const ApplicantList: React.FC<Props> = ({
                 onClick={() => setExportChoice('lulus')}
                 className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
                   exportChoice === 'lulus'
-                    ? 'border-emerald-500 bg-emerald-50/60 shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                    ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10 shadow-xs'
+                    : 'border-slate-200 dark:border-slate-800/80 hover:border-slate-300 bg-white dark:bg-[#111c2d]'
                 }`}
               >
                 <input
@@ -724,14 +724,14 @@ export const ApplicantList: React.FC<Props> = ({
                 />
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Khusus Siswa yang Lolos (Diterima)
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-mono">
                       {countLulus} Siswa
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-white mt-1 leading-relaxed">
                     Hanya mengunduh berkas dan data pendaftar yang status akhirnya <strong>LULUS SELEKSI</strong> untuk kebutuhan daftar ulang & arsip siswa baru.
                   </p>
                 </div>
@@ -742,8 +742,8 @@ export const ApplicantList: React.FC<Props> = ({
                 onClick={() => setExportChoice('all')}
                 className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
                   exportChoice === 'all'
-                    ? 'border-emerald-500 bg-emerald-50/60 shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                    ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10 shadow-xs'
+                    : 'border-slate-200 dark:border-slate-800/80 hover:border-slate-300 bg-white dark:bg-[#111c2d]'
                 }`}
               >
                 <input
@@ -755,14 +755,14 @@ export const ApplicantList: React.FC<Props> = ({
                 />
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Seluruh Pendaftar Madrasah
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-white font-mono">
                       {countTotal} Siswa
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-white mt-1 leading-relaxed">
                     Mengunduh seluruh calon murid (status lolos, tidak lolos, maupun masih dalam proses verifikasi) lengkap dengan statistik.
                   </p>
                 </div>
@@ -773,8 +773,8 @@ export const ApplicantList: React.FC<Props> = ({
                 onClick={() => setExportChoice('filtered')}
                 className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
                   exportChoice === 'filtered'
-                    ? 'border-emerald-500 bg-emerald-50/60 shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                    ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10 shadow-xs'
+                    : 'border-slate-200 dark:border-slate-800/80 hover:border-slate-300 bg-white dark:bg-[#111c2d]'
                 }`}
               >
                 <input
@@ -786,14 +786,14 @@ export const ApplicantList: React.FC<Props> = ({
                 />
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Sesuai Filter Tabel Saat Ini
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-mono">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300 font-mono">
                       {filteredApps.length} Siswa
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-white mt-1 leading-relaxed">
                     Mengunduh data pendaftar yang sedang tampil berdasarkan filter pencarian, jalur, atau status verifikasi aktif.
                   </p>
                 </div>
@@ -801,22 +801,22 @@ export const ApplicantList: React.FC<Props> = ({
             </div>
 
             {/* Information Notice */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-[11px] text-slate-600 space-y-1">
-              <div className="font-bold text-slate-800 flex items-center gap-1.5">
+            <div className="p-3 bg-slate-50 dark:bg-[#0e1726] border border-slate-200 dark:border-slate-800/80 rounded-2xl text-[11px] text-slate-600 dark:text-white space-y-1">
+              <div className="font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Format Standar Resmi Excel (.xlsx)</span>
               </div>
-              <p className="text-slate-500 text-[10px] leading-relaxed">
+              <p className="text-slate-500 dark:text-white text-[10px] leading-relaxed">
                 Menyertakan 50+ data kolom lengkap (Biodata Siswa, NIK, NISN, Orang Tua/Wali, Sekolah Asal, Titik Zonasi, Jalur & Nilai Skor, Status Verifikasi, Hasil Seleksi) beserta Lembar Rekapitulasi Statistik.
               </p>
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setIsExportModalOpen(false)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Batal
               </button>
@@ -844,30 +844,30 @@ export const ApplicantList: React.FC<Props> = ({
       {/* Delete Confirmation Modal */}
       {appToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 space-y-4 my-auto">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Hapus Data Pendaftar?
               </h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-white mt-1 leading-relaxed">
                 Anda akan menghapus data pendaftaran <strong>{students[appToDelete.registration_number]?.name || appToDelete.registration_number}</strong> (No: {appToDelete.registration_number}).
               </p>
-              <div className="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 space-y-1">
+              <div className="mt-3 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl text-xs text-rose-800 dark:text-rose-300 space-y-1">
                 <p>
                   Data pendaftaran, seluruh data siswa di database, baris pada seluruh lembar <strong>Google Sheets</strong>, serta seluruh berkas dan <strong>folder data siswa di Google Drive</strong> akan <strong>dihapus permanen secara otomatis</strong>.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setAppToDelete(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Batal
               </button>

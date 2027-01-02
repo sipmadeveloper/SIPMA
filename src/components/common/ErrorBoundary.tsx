@@ -32,21 +32,21 @@ export class ErrorBoundary extends Component<Props, State> {
   override render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full p-6 rounded-2xl border border-slate-200 shadow-xl text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#111c2d] max-w-lg w-full p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xl text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-500/15 text-rose-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Terjadi Kendala Teknis</h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Terjadi Kendala Teknis</h2>
+              <p className="text-xs text-slate-500 dark:text-white mt-1">
                 Aplikasi mengalami kendala sementara saat merender tampilan. Silakan muat ulang halaman.
               </p>
             </div>
             {this.state.error && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-left text-xs font-mono text-rose-800 overflow-x-auto max-h-48 whitespace-pre-wrap break-all">
-                <div className="font-bold text-rose-900 mb-1">{this.state.error.name}: {this.state.error.message}</div>
-                <div className="text-[10px] text-rose-700 opacity-80">{this.state.error.stack}</div>
+              <div className="p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl text-left text-xs font-mono text-rose-800 dark:text-rose-300 overflow-x-auto max-h-48 whitespace-pre-wrap break-all">
+                <div className="font-bold text-rose-900 dark:text-rose-200 mb-1">{this.state.error.name}: {this.state.error.message}</div>
+                <div className="text-[10px] text-rose-700 dark:text-rose-400 opacity-80">{this.state.error.stack}</div>
               </div>
             )}
             <button

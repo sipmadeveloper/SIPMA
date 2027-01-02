@@ -286,6 +286,23 @@ export default function App() {
     setAuditLogs(logList);
     setAnnouncements(ancList);
     setSettings(setObj);
+
+    const latestUser = storageService.getCurrentUser();
+    if (latestUser) {
+      setCurrentUser((prev) => {
+        if (!prev) return latestUser;
+        if (
+          prev.user_id === latestUser.user_id &&
+          prev.registration_number === latestUser.registration_number &&
+          prev.school_id === latestUser.school_id &&
+          prev.name === latestUser.name &&
+          prev.photo_url === latestUser.photo_url
+        ) {
+          return prev;
+        }
+        return latestUser;
+      });
+    }
   }, [handleNewApplicantIncoming]);
 
   useEffect(() => {
@@ -755,7 +772,7 @@ export default function App() {
   }, [schools.length, applications, documents, auditLogs.length, currentSchool?.school_id, currentUser?.school_id]);
 
   return (
-    <div className="min-h-screen madrasah-bg-canvas flex flex-col font-sans selection:bg-emerald-700 selection:text-white text-slate-900">
+    <div className="min-h-screen madrasah-bg-canvas flex flex-col font-sans selection:bg-emerald-700 selection:text-white text-slate-900 dark:text-white">
       {/* App Splash Screen on initial boot / sync */}
       {isAppInitialLoading && (
         <AppSplashScreen settings={settings} />
@@ -1099,12 +1116,12 @@ export default function App() {
 
               if (!app || !student) {
                 return (
-                  <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md mx-auto">
-                    <p className="text-sm font-semibold text-slate-700">Data pendaftaran dengan nomor <strong>{printRegNumber}</strong> tidak ditemukan.</p>
+                  <div className="p-8 text-center bg-white dark:bg-[#111c2d] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-md mx-auto">
+                    <p className="text-sm font-semibold text-slate-700 dark:text-white">Data pendaftaran dengan nomor <strong className="dark:text-white">{printRegNumber}</strong> tidak ditemukan.</p>
                     <button
                       type="button"
                       onClick={() => updateViewMode(currentUser ? 'app' : 'landing')}
-                      className="block mx-auto mt-4 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                      className="block mx-auto mt-4 px-5 py-2.5 bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"
                     >
                       Kembali ke Beranda
                     </button>
@@ -1150,79 +1167,79 @@ export default function App() {
 
       {/* ================= STATUS SEARCH QUICK MODAL ================= */}
       {searchModalOpen && searchResultApp && searchResultStudent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in my-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#111c2d] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in fade-in my-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-bold text-sm text-slate-900">Hasil Pengecekan Pendaftaran</h3>
+                <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">Hasil Pengecekan Pendaftaran</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSearchModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1.5 text-slate-400 dark:text-white hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                <div className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 rounded-xl border border-emerald-200 dark:border-emerald-500/30">
+                <div className="text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-300 tracking-wider">
                   Nama Calon Peserta Didik
                 </div>
-                <div className="text-base font-black text-slate-900 mt-0.5">
+                <div className="text-base font-black text-slate-900 dark:text-white mt-0.5">
                   {searchResultStudent.name}
                 </div>
-                <div className="text-slate-600 font-mono text-[11px]">
+                <div className="text-slate-600 dark:text-white font-mono text-[11px]">
                   No. Pendaftaran: <strong>{searchResultApp.registration_number}</strong> | NIK: {searchResultStudent.nik}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                  <div className="text-slate-500 font-semibold text-[11px]">Jalur Pendaftaran:</div>
-                  <div className="font-bold text-slate-900 uppercase mt-0.5">
+                <div className="p-3 bg-slate-50 dark:bg-[#0e1726] rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-white font-semibold text-[11px]">Jalur Pendaftaran:</div>
+                  <div className="font-bold text-slate-900 dark:text-white uppercase mt-0.5">
                     Jalur {searchResultApp.pathway}
                   </div>
                 </div>
 
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                  <div className="text-slate-500 font-semibold text-[11px]">Jarak ke Madrasah:</div>
-                  <div className="font-bold text-slate-900 mt-0.5">
+                <div className="p-3 bg-slate-50 dark:bg-[#0e1726] rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-white font-semibold text-[11px]">Jarak ke Madrasah:</div>
+                  <div className="font-bold text-slate-900 dark:text-white mt-0.5">
                     {formatDistanceIndonesian(searchResultApp.distance_km)}
                   </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                <div className="text-slate-500 font-semibold text-[11px]">Status Verifikasi Berkas:</div>
-                <div className="font-bold text-slate-900 capitalize">
+              <div className="p-3 bg-slate-50 dark:bg-[#0e1726] rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-slate-500 dark:text-white font-semibold text-[11px]">Status Verifikasi Berkas:</div>
+                <div className="font-bold text-slate-900 dark:text-white capitalize">
                   {searchResultApp.verification_status ? searchResultApp.verification_status.replace('_', ' ') : 'Menunggu'}
                 </div>
                 {searchResultApp.verification_notes && (
-                  <div className="text-amber-800 text-[11px] bg-amber-50 p-2 rounded-lg border border-amber-200 mt-1">
+                  <div className="text-amber-800 dark:text-amber-200 text-[11px] bg-amber-50 dark:bg-amber-500/10 p-2 rounded-lg border border-amber-200 dark:border-amber-500/30 mt-1">
                     Catatan: {searchResultApp.verification_notes}
                   </div>
                 )}
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                <div className="text-slate-500 font-semibold text-[11px]">Status Akhir / Kelulusan:</div>
-                <div className="text-sm font-black uppercase text-emerald-700">
+              <div className="p-3 bg-slate-50 dark:bg-[#0e1726] rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-slate-500 dark:text-white font-semibold text-[11px]">Status Akhir / Kelulusan:</div>
+                <div className="text-sm font-black uppercase text-emerald-700 dark:text-emerald-400">
                   {searchResultApp.final_status ? searchResultApp.final_status.replace('_', ' ') : 'Proses'}
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => {
                   setSearchModalOpen(false);
                   handleViewPrint(searchResultApp.registration_number);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
                 title="Langsung unduh berkas Bukti Pendaftaran (PDF) tanpa preview"
               >
                 <Download className="w-3.5 h-3.5" />

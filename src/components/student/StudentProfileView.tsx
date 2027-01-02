@@ -323,31 +323,31 @@ export const StudentProfileView: React.FC<Props> = ({
   return (
     <div className="w-full space-y-6" id="sipma-student-profile-view">
       {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white dark:bg-[#111c2d] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="text-xs font-bold text-slate-700 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer w-fit"
+          className="text-xs font-bold text-slate-700 dark:text-white hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer w-fit"
         >
           ← Kembali ke Dashboard
         </button>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500 font-mono bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            No. Pendaftaran: <strong className="text-emerald-800 font-bold">{student.registration_number}</strong>
+          <span className="text-xs text-slate-500 dark:text-white font-mono bg-slate-50 dark:bg-[#0e1726] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80">
+            No. Pendaftaran: <strong className="text-emerald-800 dark:text-emerald-300 font-bold">{student.registration_number}</strong>
           </span>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 bg-white px-5 pt-3 rounded-2xl border shadow-xs gap-3">
+      <div className="flex border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#111c2d] px-5 pt-3 rounded-2xl border shadow-xs gap-3">
         <button
           type="button"
           onClick={() => setActiveTab('profile')}
           className={`pb-3 px-3 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
             activeTab === 'profile'
-              ? 'border-emerald-600 text-emerald-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-emerald-600 text-emerald-800 dark:text-emerald-300'
+              : 'border-transparent text-slate-500 dark:text-white hover:text-slate-800 dark:hover:text-white'
           }`}
         >
           <UserIcon className="w-4 h-4" />
@@ -359,8 +359,8 @@ export const StudentProfileView: React.FC<Props> = ({
           onClick={() => setActiveTab('password')}
           className={`pb-3 px-3 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
             activeTab === 'password'
-              ? 'border-emerald-600 text-emerald-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-emerald-600 text-emerald-800 dark:text-emerald-300'
+              : 'border-transparent text-slate-500 dark:text-white hover:text-slate-800 dark:hover:text-white'
           }`}
         >
           <KeyRound className="w-4 h-4" />
@@ -370,14 +370,14 @@ export const StudentProfileView: React.FC<Props> = ({
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs font-bold text-emerald-900 flex items-center gap-2 shadow-xs animate-in fade-in">
+        <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/40 rounded-2xl text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-2 shadow-xs animate-in fade-in">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-300 rounded-2xl text-xs font-bold text-rose-900 flex items-center gap-2 shadow-xs animate-in fade-in">
+        <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/40 rounded-2xl text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center gap-2 shadow-xs animate-in fade-in">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -387,13 +387,13 @@ export const StudentProfileView: React.FC<Props> = ({
       {activeTab === 'profile' && (
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Photo Upload Section */}
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-            <div className="border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Camera className="w-5 h-5 text-emerald-700" />
+          <div className="bg-white dark:bg-[#111c2d] p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Camera className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 Foto Profil Calon Murid
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-white mt-0.5">
                 Unggah pas foto resmi calon peserta didik (disarankan rasio 3x4 atau persegi, latar belakang merah/biru/polos).
               </p>
             </div>
@@ -401,7 +401,7 @@ export const StudentProfileView: React.FC<Props> = ({
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
               {/* Avatar Preview */}
               <div className="relative group">
-                <div className="w-32 h-40 sm:w-36 sm:h-48 rounded-2xl border-2 border-dashed border-slate-300 overflow-hidden bg-slate-50 flex items-center justify-center shadow-sm">
+                <div className="w-32 h-40 sm:w-36 sm:h-48 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-[#0e1726] flex items-center justify-center shadow-sm">
                   {photoUrl ? (
                     <img
                       src={normalizeImageUrl(photoUrl)}
@@ -411,12 +411,12 @@ export const StudentProfileView: React.FC<Props> = ({
                       onError={(e) => handleImageError(e)}
                     />
                   ) : (
-                    <div className="text-center p-4 text-slate-400 flex flex-col items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-slate-200/80 flex items-center justify-center mb-2 text-slate-400 shadow-2xs">
+                    <div className="text-center p-4 text-slate-400 dark:text-white flex flex-col items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-slate-200/80 dark:bg-slate-700/70 flex items-center justify-center mb-2 text-slate-400 dark:text-white shadow-2xs">
                         <UserIcon className="w-9 h-9" />
                       </div>
-                      <span className="text-xs font-semibold text-slate-600">Belum Ada Foto</span>
-                      <span className="block text-[10px] text-slate-400 mt-0.5">Pas Foto 3 x 4 cm</span>
+                      <span className="text-xs font-semibold text-slate-600 dark:text-white">Belum Ada Foto</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-white mt-0.5">Pas Foto 3 x 4 cm</span>
                     </div>
                   )}
                 </div>
@@ -453,7 +453,7 @@ export const StudentProfileView: React.FC<Props> = ({
                   </label>
                 </div>
 
-                <div className="text-[11px] text-slate-500 space-y-1">
+                <div className="text-[11px] text-slate-500 dark:text-white space-y-1">
                   <p>• Format yang didukung: <strong>JPG, PNG, WEBP</strong> (Maks. 3 MB)</p>
                   <p>• Foto ini akan otomatis ditampilkan pada <strong>Kartu Bukti Pendaftaran Resmi</strong> dan identitas akun murid.</p>
                 </div>
@@ -462,33 +462,33 @@ export const StudentProfileView: React.FC<Props> = ({
           </div>
 
           {/* Identity Information Section */}
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <BadgeCheck className="w-5 h-5 text-emerald-700" />
+          <div className="bg-white dark:bg-[#111c2d] p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-5">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <BadgeCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 Data Pribadi Calon Peserta Didik
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-white mt-0.5">
                 Informasi dasar akun pendaftaran calon murid.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
               <div className="md:col-span-2">
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">
                   Nama Lengkap Calon Murid *
                 </label>
                 <input
                   type="text"
                   value={student.name}
                   onChange={(e) => setStudent({ ...student, name: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">
                   Nomor WhatsApp / HP Calon Murid *
                 </label>
                 <input
@@ -500,25 +500,25 @@ export const StudentProfileView: React.FC<Props> = ({
                   onChange={(e) => setStudent({ ...student, phone: formatPhoneOnChange(e.target.value) })}
                   onBlur={() => setStudent({ ...student, phone: normalizeIndonesianPhone(student.phone) })}
                   placeholder="081234567890"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">
                   Alamat Email Terdaftar
                 </label>
                 <input
                   type="email"
                   value={student.email || currentUser?.email || ''}
                   readOnly
-                  className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/80 rounded-xl text-sm text-slate-500 dark:text-white outline-none cursor-not-allowed"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">
                   Nomor Induk Kependudukan (NIK) *
                 </label>
                 <input
@@ -526,13 +526,13 @@ export const StudentProfileView: React.FC<Props> = ({
                   maxLength={16}
                   value={student.nik}
                   onChange={(e) => setStudent({ ...student, nik: e.target.value.replace(/\D/g, '') })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">
                   Nomor Induk Siswa Nasional (NISN)
                 </label>
                 <input
@@ -541,16 +541,16 @@ export const StudentProfileView: React.FC<Props> = ({
                   value={student.nisn || ''}
                   onChange={(e) => setStudent({ ...student, nisn: e.target.value.replace(/\D/g, '') })}
                   placeholder="10 Digit NISN"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Jenis Kelamin</label>
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">Jenis Kelamin</label>
                 <select
                   value={student.gender}
                   onChange={(e) => setStudent({ ...student, gender: e.target.value as 'L' | 'P' })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none cursor-pointer"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none cursor-pointer"
                 >
                   <option value="L">Laki-laki</option>
                   <option value="P">Perempuan</option>
@@ -558,11 +558,11 @@ export const StudentProfileView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Agama</label>
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">Agama</label>
                 <select
                   value={student.religion}
                   onChange={(e) => setStudent({ ...student, religion: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none cursor-pointer"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none cursor-pointer"
                 >
                   <option value="Islam">Islam</option>
                   <option value="Kristen">Kristen</option>
@@ -574,58 +574,58 @@ export const StudentProfileView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Tempat Lahir</label>
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">Tempat Lahir</label>
                 <input
                   type="text"
                   value={student.birth_place || ''}
                   onChange={(e) => setStudent({ ...student, birth_place: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Tanggal Lahir</label>
+                <label className="block font-bold text-slate-700 dark:text-white mb-1">Tanggal Lahir</label>
                 <input
                   type="date"
                   value={student.birth_date || ''}
                   onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Account & Registration Summary Card */}
-          <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-xs space-y-4">
-            <h4 className="font-bold text-slate-900 flex items-center gap-2">
-              <SchoolIcon className="w-4 h-4 text-emerald-700" />
+          <div className="bg-slate-50 dark:bg-[#0e1726] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 text-xs space-y-4">
+            <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <SchoolIcon className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
               Informasi Registrasi PPDB
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="p-3 bg-white rounded-xl border border-slate-200">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Nomor Registrasi</div>
-                <div className="font-mono font-bold text-emerald-800 text-sm mt-0.5">
+              <div className="p-3 bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80">
+                <div className="text-[10px] text-slate-400 dark:text-white font-bold uppercase">Nomor Registrasi</div>
+                <div className="font-mono font-bold text-emerald-800 dark:text-emerald-300 text-sm mt-0.5">
                   {student.registration_number}
                 </div>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-slate-200">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Madrasah Tujuan</div>
-                <div className="font-bold text-slate-900 text-sm mt-0.5">
+              <div className="p-3 bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80">
+                <div className="text-[10px] text-slate-400 dark:text-white font-bold uppercase">Madrasah Tujuan</div>
+                <div className="font-bold text-slate-900 dark:text-white text-sm mt-0.5">
                   {application?.school_id ? (
                     school.school_name
                   ) : (
-                    <span className="text-amber-700 font-semibold italic text-xs">
+                    <span className="text-amber-700 dark:text-amber-400 font-semibold italic text-xs">
                       - (Belum Memilih Madrasah)
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-slate-200">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Jalur & Status</div>
-                <div className="font-bold text-slate-900 text-sm mt-0.5 capitalize">
+              <div className="p-3 bg-white dark:bg-[#111c2d] rounded-xl border border-slate-200 dark:border-slate-800/80">
+                <div className="text-[10px] text-slate-400 dark:text-white font-bold uppercase">Jalur & Status</div>
+                <div className="font-bold text-slate-900 dark:text-white text-sm mt-0.5 capitalize">
                   Jalur {application.pathway} ({application.final_status})
                 </div>
               </div>
@@ -637,7 +637,7 @@ export const StudentProfileView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onBack}
-              className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               Batal
             </button>
@@ -655,13 +655,13 @@ export const StudentProfileView: React.FC<Props> = ({
 
       {/* TAB 2: Change / Reset Password */}
       {activeTab === 'password' && (
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-emerald-700" />
+        <div className="bg-white dark:bg-[#111c2d] p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs space-y-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
               Kelola Kata Sandi Akun Siswa
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-white mt-0.5">
               Reset otomatis atau ubah kata sandi akun pendaftaran Anda secara mandiri untuk menjaga keamanan akun.
             </p>
           </div>
@@ -686,13 +686,13 @@ export const StudentProfileView: React.FC<Props> = ({
 
           {/* HASIL RESET KATA SANDI BARU */}
           {resetResultPassword && (
-            <div className="p-3.5 bg-emerald-50 border-2 border-emerald-400 rounded-xl space-y-2 animate-in fade-in">
-              <div className="flex items-center gap-2 text-emerald-900">
+            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-500/10 border-2 border-emerald-400 rounded-xl space-y-2 animate-in fade-in">
+              <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="font-bold text-xs">Kata Sandi Baru Akun Anda Berhasil Disimpan:</span>
               </div>
-              <div className="flex items-center justify-between bg-white px-3.5 py-2 rounded-lg border border-slate-200">
-                <span className="font-mono font-black text-emerald-800 text-sm sm:text-base tracking-wider select-all">
+              <div className="flex items-center justify-between bg-white dark:bg-[#111c2d] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800/80">
+                <span className="font-mono font-black text-emerald-800 dark:text-emerald-300 text-sm sm:text-base tracking-wider select-all">
                   {resetResultPassword}
                 </span>
                 <button
@@ -704,7 +704,7 @@ export const StudentProfileView: React.FC<Props> = ({
                   <span>{copiedResetPassword ? 'Disalin!' : 'Salin Sandi'}</span>
                 </button>
               </div>
-              <p className="text-[10px] text-slate-500 italic">
+              <p className="text-[10px] text-slate-500 dark:text-white italic">
                 * Harap catat kata sandi baru ini. Sandi lama di database telah diganti dan Anda dapat login menggunakan no. pendaftaran dan sandi baru ini.
               </p>
             </div>
@@ -712,19 +712,19 @@ export const StudentProfileView: React.FC<Props> = ({
 
           {/* DIVIDER */}
           <div className="relative flex py-1 items-center">
-            <div className="grow border-t border-slate-200"></div>
-            <span className="shrink mx-3 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+            <div className="grow border-t border-slate-200 dark:border-slate-800/80"></div>
+            <span className="shrink mx-3 text-slate-400 dark:text-white text-[10px] font-bold uppercase tracking-wider">
               Atau Ubah Kata Sandi Secara Manual
             </span>
-            <div className="grow border-t border-slate-200"></div>
+            <div className="grow border-t border-slate-200 dark:border-slate-800/80"></div>
           </div>
 
           <form onSubmit={handleChangePassword} className="space-y-6">
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex items-start gap-2.5">
-            <Shield className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-emerald-950 dark:text-emerald-200 text-xs flex items-start gap-2.5">
+            <Shield className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <span className="font-bold block">Tips Keamanan Kata Sandi</span>
-              <p className="text-[11px] text-emerald-800">
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
                 Gunakan minimal 6 karakter. Pastikan Anda mengingat atau mencatat kata sandi baru ini. Anda dapat masuk ke SIPMA menggunakan email terdaftar atau nomor pendaftaran Anda.
               </p>
             </div>
@@ -732,23 +732,23 @@ export const StudentProfileView: React.FC<Props> = ({
 
           <div className="space-y-4 max-w-lg text-xs">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                 Kata Sandi Lama
-                <span className="text-[11px] text-slate-400 font-normal ml-1">(Opsional jika baru pertama kali login)</span>
+                <span className="text-[11px] text-slate-400 dark:text-white font-normal ml-1">(Opsional jika baru pertama kali login)</span>
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-3 pointer-events-none" />
                 <input
                   type={showOldPassword ? 'text' : 'password'}
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
                   placeholder="Masukkan kata sandi lama Anda..."
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowOldPassword(!showOldPassword)}
-                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                   title={showOldPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                 >
                   {showOldPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -757,23 +757,23 @@ export const StudentProfileView: React.FC<Props> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                 Kata Sandi Baru (Minimal 6 Karakter) *
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <KeyRound className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-3 pointer-events-none" />
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Masukkan kata sandi baru..."
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                   title={showNewPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                 >
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -782,23 +782,23 @@ export const StudentProfileView: React.FC<Props> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-white mb-1">
                 Konfirmasi Kata Sandi Baru *
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-3 pointer-events-none" />
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ketik ulang kata sandi baru..."
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-[#0e1726] border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-[#0e1726] outline-none"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+                  className="absolute right-2.5 top-2.5 p-1 text-slate-400 dark:text-white hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer transition-colors"
                   title={showConfirmPassword ? 'Sembunyikan Kata Sandi' : 'Tampilkan Kata Sandi'}
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -807,11 +807,11 @@ export const StudentProfileView: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               Batal
             </button>

@@ -245,13 +245,13 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
       {/* Top Search & Current Location */}
       <div className="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
         <form onSubmit={handleSearch} className="w-full lg:flex-1 lg:max-w-md relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-white absolute left-3 top-3 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama madrasah atau alamat (misal: Kebayoran Baru)..."
-            className="w-full pl-9 pr-24 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+            className="w-full pl-9 pr-24 py-2 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
           />
           <button
             type="submit"
@@ -267,7 +267,7 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
             type="button"
             onClick={handleGetCurrentLocation}
             disabled={isLocating}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-sm font-semibold rounded-lg shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-100 text-blue-800 border border-blue-200 text-sm font-semibold rounded-lg shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Navigation className={`w-4 h-4 text-blue-600 ${isLocating ? 'animate-spin' : ''}`} />
             <span>{isLocating ? 'Mendeteksi Lokasi...' : 'Gunakan Lokasi Sekarang'}</span>
@@ -285,24 +285,24 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
       </div>
 
       {/* Map */}
-      <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm relative">
+      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800/80 shadow-sm relative">
         <div ref={mapContainerRef} className="w-full h-80 sm:h-96" />
       </div>
 
       {detectedAddress && (
-        <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-950 flex items-start gap-2">
+        <div className="p-3 bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs text-emerald-950 dark:text-emerald-200 flex items-start gap-2">
           <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <div>
-            <div className="font-bold text-emerald-900">Alamat Terdeteksi Otomatis:</div>
-            <div className="text-emerald-800 mt-0.5">{detectedAddress.displayName}</div>
+            <div className="font-bold text-emerald-900 dark:text-emerald-200">Alamat Terdeteksi Otomatis:</div>
+            <div className="text-emerald-800 dark:text-emerald-300 mt-0.5">{detectedAddress.displayName}</div>
           </div>
         </div>
       )}
 
       {/* Parameter Setting Controls */}
-      <form onSubmit={handleManualCoordinateSubmit} className="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <form onSubmit={handleManualCoordinateSubmit} className="bg-slate-50 dark:bg-[#0e1726] p-4 rounded-xl border border-slate-200 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-white mb-1">
             Latitude Madrasah
           </label>
           <input
@@ -310,12 +310,12 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
             step="0.000001"
             value={lat}
             onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-mono outline-none"
+            className="w-full px-3 py-2 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-mono outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-white mb-1">
             Longitude Madrasah
           </label>
           <input
@@ -323,12 +323,12 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
             step="0.000001"
             value={lng}
             onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-mono outline-none"
+            className="w-full px-3 py-2 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-mono outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-white mb-1">
             Radius Maksimal Zonasi (Kilometer)
           </label>
           <div className="flex gap-2">
@@ -343,11 +343,11 @@ export const SchoolLocationSettingMap: React.FC<Props> = ({
                 setRadiusKm(val);
                 if (circleRef.current) circleRef.current.setRadius(val * 1000);
               }}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-semibold outline-none"
+              className="w-full px-3 py-2 bg-white dark:bg-[#111c2d] border border-slate-300 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 font-semibold outline-none"
             />
             <button
               type="submit"
-              className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-semibold shrink-0"
+              className="px-3 py-2 bg-slate-200 dark:bg-slate-700/80 hover:bg-slate-300 text-slate-800 dark:text-white rounded-lg text-xs font-semibold shrink-0"
               title="Perbarui Tampilan Peta"
             >
               <RefreshCw className="w-4 h-4" />

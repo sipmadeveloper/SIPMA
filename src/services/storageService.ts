@@ -2889,12 +2889,13 @@ class StorageService {
     }
 
     // Determine if registration number needs to be upgraded/updated with the madrasah code
+    const oldRegNum = app.registration_number || currentRegNum;
     const rawCode = school.school_code || (school.school_id ? school.school_id.replace(/^SCH-/, '') : 'MAN01');
     const schoolCode = rawCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'MAN01';
     const codePrefix = `SIPMA-${schoolCode}-`;
 
-    let newRegNum = currentRegNum;
-    if (!currentRegNum.startsWith(codePrefix)) {
+    let newRegNum = oldRegNum;
+    if (!oldRegNum.startsWith(codePrefix)) {
       newRegNum = this.generateRegistrationNumber(newSchoolId);
     }
 
@@ -2917,71 +2918,88 @@ class StorageService {
     // Update user record
     const users = this.getUsers();
     const uIndex = users.findIndex(
-      (u) => u.registration_number === currentRegNum || (app.user_id && u.user_id === app.user_id)
+      (u) =>
+        u.registration_number === oldRegNum ||
+        u.registration_number === currentRegNum ||
+        (app.user_id && u.user_id === app.user_id)
     );
     if (uIndex >= 0) {
       users[uIndex].registration_number = newRegNum;
       users[uIndex].school_id = newSchoolId;
       users[uIndex].updated_at = new Date().toISOString();
       safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      this.memCache.users = users;
 
       const currentUser = this.getCurrentUser();
       if (
         currentUser &&
-        (currentUser.registration_number === currentRegNum || currentUser.user_id === users[uIndex].user_id)
+        (currentUser.registration_number === oldRegNum ||
+          currentUser.registration_number === currentRegNum ||
+          currentUser.user_id === users[uIndex].user_id)
       ) {
-        this.setCurrentUser({
+        const updatedCur = {
           ...currentUser,
           registration_number: newRegNum,
           school_id: newSchoolId,
-        });
+        };
+        this.setCurrentUser(updatedCur);
+        this.memCache.currentUser = updatedCur;
       }
     }
 
     // Migrate student profile
     const students = this.getStudentsMap();
-    if (students[currentRegNum]) {
-      const studentData = { ...students[currentRegNum], registration_number: newRegNum };
+    const stuKey = students[oldRegNum] ? oldRegNum : students[currentRegNum] ? currentRegNum : '';
+    if (stuKey) {
+      const studentData = { ...students[stuKey], registration_number: newRegNum };
       students[newRegNum] = studentData;
-      if (currentRegNum !== newRegNum) {
-        delete students[currentRegNum];
+      if (stuKey !== newRegNum) {
+        delete students[stuKey];
       }
       safeSetItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      this.memCache.students = students;
     }
 
     // Migrate related details (parents, schoolOrigins, addresses, documents)
-    if (currentRegNum !== newRegNum) {
+    if (oldRegNum !== newRegNum || currentRegNum !== newRegNum) {
       const parents = this.getParentsMap();
-      if (parents[currentRegNum]) {
-        parents[newRegNum] = parents[currentRegNum];
-        delete parents[currentRegNum];
+      const parKey = parents[oldRegNum] ? oldRegNum : parents[currentRegNum] ? currentRegNum : '';
+      if (parKey && parKey !== newRegNum) {
+        parents[newRegNum] = parents[parKey];
+        delete parents[parKey];
         safeSetItem(STORAGE_KEYS.PARENTS, JSON.stringify(parents));
+        this.memCache.parents = parents;
       }
 
       const origins = this.getSchoolOriginsMap();
-      if (origins[currentRegNum]) {
-        origins[newRegNum] = origins[currentRegNum];
-        delete origins[currentRegNum];
+      const oriKey = origins[oldRegNum] ? oldRegNum : origins[currentRegNum] ? currentRegNum : '';
+      if (oriKey && oriKey !== newRegNum) {
+        origins[newRegNum] = origins[oriKey];
+        delete origins[oriKey];
         safeSetItem(STORAGE_KEYS.SCHOOL_ORIGINS, JSON.stringify(origins));
+        this.memCache.school_origins = origins;
       }
 
       const addresses = this.getAddressesMap();
-      if (addresses[currentRegNum]) {
-        addresses[newRegNum] = addresses[currentRegNum];
-        delete addresses[currentRegNum];
+      const addrKey = addresses[oldRegNum] ? oldRegNum : addresses[currentRegNum] ? currentRegNum : '';
+      if (addrKey && addrKey !== newRegNum) {
+        addresses[newRegNum] = addresses[addrKey];
+        delete addresses[addrKey];
         safeSetItem(STORAGE_KEYS.ADDRESSES, JSON.stringify(addresses));
+        this.memCache.addresses = addresses;
       }
 
       const docs = this.getDocuments();
       let docsChanged = false;
       docs.forEach((doc) => {
-        if (doc.registration_number === currentRegNum) {
+        if (doc.registration_number === oldRegNum || doc.registration_number === currentRegNum) {
           doc.registration_number = newRegNum;
           docsChanged = true;
         }
       });
       if (docsChanged) {
         safeSetItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+        this.memCache.documents = docs;
       }
     }
 
